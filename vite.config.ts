@@ -2,8 +2,8 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import type { ProxyOptions } from 'vite'
 import type { Plugin } from 'vite'
-import { HttpsProxyAgent } from 'https-proxy-agent'
 import { PROVIDER_PRESETS, proxyTargetOf } from './src/lib/model-providers.ts'
+import { modelProxyFailureBody, upstreamAgentFor } from './server/upstream-proxy.ts'
 import { fileServiceHandler } from './server/file-service.ts'
 import { mcpSnapshotHandler } from './server/mcp-snapshot.ts'
 
@@ -16,55 +16,9 @@ import { mcpSnapshotHandler } from './server/mcp-snapshot.ts'
  * 只转发 src/lib/model-providers.ts 里登记的服务商前缀（白名单），
  * 未登记的路径不会被转发，避免 dev server 变成任意地址的开放代理。
  *
- * 部分受限网络需要通过环境变量 HTTPS_PROXY 出网；这里只读取地址，不打印任何请求头或 key。
- * 本机 / 内网地址与 NO_PROXY 命中的目标不会走出口代理（否则会被代理侧拒绝成 502）。
+ * 出口代理（HTTPS_PROXY）、NO_PROXY 与本机 / 内网直连规则见 server/upstream-proxy.ts，
+ * 桌面端 Electron 主进程复用同一份实现。
  */
-const upstreamProxy = process.env.HTTPS_PROXY || process.env.https_proxy
-const proxyAgent = upstreamProxy ? new HttpsProxyAgent(upstreamProxy) : undefined
-
-/** 本机 / 内网地址：这些目标不能塞进公网出口代理，否则会被代理侧拒绝（403 / 502） */
-const LOOPBACK_OR_PRIVATE =
-  /^(localhost|0\.0\.0\.0|::1|\[::1\])$|^127\.|^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\.|^169\.254\./
-
-/** NO_PROXY / no_proxy：支持 *、主机名、.域名 与 host:port */
-const noProxyRules = (process.env.NO_PROXY || process.env.no_proxy || '')
-  .split(',')
-  .map((rule) => rule.trim().toLowerCase())
-  .filter(Boolean)
-
-function matchesNoProxy(hostname: string, port: string): boolean {
-  return noProxyRules.some((rule) => {
-    if (rule === '*') return true
-    let ruleHost = rule
-    let rulePort = ''
-    const sep = rule.lastIndexOf(':')
-    if (sep > 0 && !rule.includes(']')) {
-      const tail = rule.slice(sep + 1)
-      if (/^\d+$/.test(tail)) {
-        ruleHost = rule.slice(0, sep)
-        rulePort = tail
-      }
-    }
-    if (rulePort && rulePort !== port) return false
-    const name = ruleHost.replace(/^\[|\]$/g, '').replace(/^\*?\./, '')
-    if (!name) return false
-    return hostname === name || hostname.endsWith(`.${name}`)
-  })
-}
-
-/**
- * 单个上游该不该经 HTTPS_PROXY：本机、内网与 NO_PROXY 命中一律直连。
- * 之前所有上游都无条件走出口代理，agent 环境变量指向不可用的代理时，
- * 每个服务商都会在 Vite 里变成 502；本地 mock 也会被代理拒绝。
- */
-function agentFor(target: string) {
-  if (!proxyAgent) return undefined
-  const origin = new URL(target)
-  const hostname = origin.hostname.toLowerCase()
-  const port = origin.port || (origin.protocol === 'http:' ? '80' : '443')
-  if (LOOPBACK_OR_PRIVATE.test(hostname) || matchesNoProxy(hostname, port)) return undefined
-  return proxyAgent
-}
 
 /**
  * 上游连接失败时回可诊断的 JSON：Vite 默认只回空 body 的 502，
@@ -74,20 +28,11 @@ function proxyErrorReporter(target: string): ProxyOptions['configure'] {
   return (proxy) => {
     proxy.on('error', (error, _req, res) => {
       const origin = new URL(target)
-      const code = (error as NodeJS.ErrnoException).code ?? 'PROXY_ERROR'
-      console.error(`[model-proxy] 连接 ${origin.host} 失败：${code} ${error.message}`)
+      const body = modelProxyFailureBody(origin.host, error)
+      console.error(`[model-proxy] 连接 ${origin.host} 失败：${body.error.code} ${error.message}`)
       if (!('writeHead' in res) || res.headersSent || res.writableEnded) return
       res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' })
-      res.end(
-        JSON.stringify({
-          error: {
-            source: 'mindflow-model-proxy',
-            target: origin.host,
-            code,
-            message: `同源代理无法连接 ${origin.host}：${error.message}`,
-          },
-        }),
-      )
+      res.end(JSON.stringify(body))
     })
   }
 }
@@ -175,7 +120,7 @@ for (const preset of PROVIDER_PRESETS) {
     changeOrigin: true,
     secure: true,
     ws: false,
-    agent: agentFor(target),
+    agent: upstreamAgentFor(target),
     rewrite: (path: string) => (path.startsWith(prefix) ? path.slice(prefix.length) : path),
     configure: proxyErrorReporter(target),
   }

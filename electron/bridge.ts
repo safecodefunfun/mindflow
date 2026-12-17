@@ -5,3 +5,4 @@
  */
 export { fileServiceHandler, FILE_API_PREFIX } from '../server/file-service.ts'
 export { PROVIDER_PRESETS } from '../src/lib/model-providers.ts'
+export { modelProxyFailureBody, upstreamAgentFor } from '../server/upstream-proxy.ts'

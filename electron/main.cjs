@@ -114,7 +114,7 @@ async function startLocalServer() {
     }
 
     if (url.pathname.startsWith('/model-proxy')) {
-      handleModelProxy(req, res, proxyTargets, url.pathname)
+      handleModelProxy(req, res, proxyTargets, url.pathname, bridge)
       return
     }
 
@@ -144,8 +144,11 @@ function findProxyTarget(prefixes, pathname) {
 /**
  * 模型代理：只转发 src/lib/model-providers.ts 里登记的服务商前缀，
  * 未登记的 /model-proxy 路径直接 404，避免桌面端变成任意地址的转发器。
+ *
+ * 受限网络经 HTTPS_PROXY 出网，本机 / 内网与 NO_PROXY 命中的目标直连；
+ * 规则与 Vite 开发服务器共用 server/upstream-proxy.ts（打包进 bridge.cjs）。
  */
-function handleModelProxy(req, res, proxyTargets, pathname) {
+function handleModelProxy(req, res, proxyTargets, pathname, bridge) {
   const target = findProxyTarget(proxyTargets, pathname)
 
   if (!target) {
@@ -165,6 +168,7 @@ function handleModelProxy(req, res, proxyTargets, pathname) {
   delete upstreamHeaders.connection
 
   const client = origin.protocol === 'http:' ? http : https
+  const agent = bridge.upstreamAgentFor(origin)
   const upstream = client.request(
     {
       protocol: origin.protocol,
@@ -173,6 +177,7 @@ function handleModelProxy(req, res, proxyTargets, pathname) {
       method: req.method,
       path: upstreamPath,
       headers: upstreamHeaders,
+      ...(agent ? { agent } : {}),
     },
     (upstreamRes) => {
       const responseHeaders = { ...upstreamRes.headers }
@@ -185,13 +190,19 @@ function handleModelProxy(req, res, proxyTargets, pathname) {
   )
 
   upstream.on('error', (error) => {
+    const body = bridge.modelProxyFailureBody(origin.host, error)
+    console.error(`[model-proxy] 连接 ${origin.host} 失败：${body.error.code} ${error.message}`)
     if (res.headersSent) {
       res.destroy()
       return
     }
-    sendJson(res, 502, { error: { message: `模型服务连接失败：${error.message}` } })
+    sendJson(res, 502, body)
   })
-  req.on('close', () => upstream.destroy())
+  // 只在浏览器侧提前断开时终止上游；不能监听 req 的 close：
+  // Node 里请求体读完就会触发 close，会把还在等待响应的上游请求直接打断（socket hang up → 全部 502）
+  res.on('close', () => {
+    if (!res.writableEnded) upstream.destroy()
+  })
   req.pipe(upstream)
 }
 
