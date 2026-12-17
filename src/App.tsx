@@ -1888,7 +1888,7 @@ function App() {
       .replace(/[:T]/g, '-')
     const link = document.createElement('a')
     link.href = url
-    link.download = `MindFlow-v3-${stamp}.mindflow.json`
+    link.download = `MindFlow-v${payload.version}-${stamp}.mindflow.json`
     document.body.appendChild(link)
     link.click()
     link.remove()

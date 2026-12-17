@@ -918,10 +918,13 @@ function syncEntryTitle(
 export function updateMindmapRoot(lib: Library, docId: string, root: Block): Library {
   const active = findDoc(lib, docId)
   if (!active) return lib
-  const title = docTitleOf(root)
+  const base = docTitleOf(root)
+  // 重名时同步给根节点追加序号，保证库内标题唯一（与侧栏重命名一致）
+  const title = uniqueDocTitle(lib.docs, base, docId)
+  const nextRoot = title === base ? root : { ...root, text: title }
   const docs = lib.docs.map((doc) =>
     doc.id === docId
-      ? { ...doc, root, title, updatedAt: Date.now() }
+      ? { ...doc, root: nextRoot, title, updatedAt: Date.now() }
       : doc,
   )
   const synced = syncEntryTitle(docs, docId, title)

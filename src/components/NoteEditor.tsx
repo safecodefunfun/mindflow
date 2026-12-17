@@ -788,7 +788,8 @@ export function NoteEditor({
     if (event.key === 'Enter') {
       event.preventDefault()
       // 有选区时按行尾提交，保留整行内容（插入块后示例文字被选中时直接回车即可渲染）
-      const caretEnd = Math.max(element.selectionStart, element.selectionEnd)
+      const hasSelection = element.selectionStart !== element.selectionEnd
+      const caretEnd = hasSelection ? value.length : element.selectionStart
       const before = value.slice(0, caretEnd)
       const after = value.slice(caretEnd)
       let inserted = after
