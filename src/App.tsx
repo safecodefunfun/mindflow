@@ -876,6 +876,8 @@ function App() {
       const current = libRef.current
       const target = findDoc(current, pageId)
       if (!target || target.view === view) return
+      // 记住「切进文档视图前停留的导图页面」，返回导图时优先回到它
+      if (view === 'document' && target.view === 'map') setMarkdownOrigin(pageId)
       commit(
         {
           ...current,
@@ -1420,7 +1422,13 @@ function App() {
 
   const backToMindmap = useCallback(() => {
     const current = libRef.current
+    const active = findDoc(current, activeDocIdRef.current)
     const origin = markdownOrigin ? findDoc(current, markdownOrigin) : null
+    // 当前页面只是用「文档」视图查看的导图页：切回它自己的导图视图
+    if (origin && active && origin.id === active.id) {
+      switchPageView(active.id, 'map')
+      return
+    }
     if (origin && origin.view === 'map') {
       openDoc(origin.id, { fit: true })
       return
@@ -1430,8 +1438,13 @@ function App() {
       openDoc(fallback.id, { fit: true })
       return
     }
+    // 库里没有导图页面时，把当前页面切回导图视图，避免凭空新建空白页面
+    if (active) {
+      switchPageView(active.id, 'map')
+      return
+    }
     createMindmap()
-  }, [createMindmap, markdownOrigin, openDoc])
+  }, [createMindmap, markdownOrigin, openDoc, switchPageView])
 
   const renameDocument = useCallback(
     (docId: string, title: string) => {
@@ -2855,7 +2868,7 @@ function App() {
         />
       ) : null}
 
-      {brokenOpen ? (
+      {brokenOpen && !retarget ? (
         <BrokenLinksModal
           items={brokenLinks}
           onClose={() => setBrokenOpen(false)}

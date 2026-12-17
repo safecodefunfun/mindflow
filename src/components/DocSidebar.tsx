@@ -287,15 +287,22 @@ export function DocSidebar({
     id: string,
   ) => {
     const rect = event.currentTarget.getBoundingClientRect()
-    const menuWidth = 220
+    // .move-menu 的宽度随内容在 168–220 之间变化：按最窄宽度右对齐，
+    // 并限制在侧栏内，否则菜单会压到左侧图标栏底下、菜单文字被遮住
+    const menuWidth = 168
     const menuHeight = 264
+    const sidebarLeft =
+      event.currentTarget.closest('.sidebar')?.getBoundingClientRect().left ?? 0
     setMoveMenu((current) =>
       current?.type === type && current.id === id
         ? null
         : {
             type,
             id,
-            left: Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)),
+            left: Math.max(
+              sidebarLeft + 4,
+              Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8),
+            ),
             top: Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - menuHeight)),
           },
     )

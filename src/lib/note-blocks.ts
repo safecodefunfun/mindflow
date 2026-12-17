@@ -103,10 +103,14 @@ export function classifyLine(line: string): NoteBlock {
   return { type: 'paragraph', text: line }
 }
 
-/** 只允许 http(s) 链接，避免 javascript: 等危险协议 */
+/** 只允许 http(s) 链接与同源相对路径，避免 javascript: 等危险协议 */
 export function safeUrl(raw: string): string | null {
   const value = raw.trim()
-  return /^https?:\/\//i.test(value) ? value : null
+  if (/^https?:\/\//i.test(value)) return value
+  // 上传到文件服务的链接是 /file-api/files/… 这种同源相对路径，需要放行；
+  // 但要排除 //host 的协议相对写法，否则会变成任意站点
+  if (value.startsWith('/') && !value.startsWith('//')) return value
+  return null
 }
 
 /** 图片允许 http(s) 与常见位图 data URL（不执行 SVG / HTML） */

@@ -190,7 +190,8 @@ function parseItem(raw: string): Block {
       : { kind: 'doc', docId: `@${title}` }
     return node
   }
-  const entry = /^\[([^\]]*)\]\(([^)]+\.md)\)$/.exec(content)
+  // 路径用贪婪匹配：标题里可能带括号（如「会议纪要(1)」），不能在第一处 ) 就截断
+  const entry = /^\[([^\]]*)\]\((.+\.md)\)$/.exec(content)
   if (entry) {
     node.text = entry[1]
     node.entry = `@${entry[2]}`
@@ -393,8 +394,16 @@ export function parseLibrary(vault: VaultData): Library {
             : { kind: 'doc', docId }
       }
       if (node.entry?.startsWith('@')) {
-        const title = decodeURIComponent(node.entry.slice(1).replace(/\.md$/, ''))
-        node.entry = titleToId.get(title) ?? ''
+        const raw = node.entry.slice(1).replace(/\.md$/, '')
+        // 标题里可能出现 % 等字符，decodeURIComponent 会抛 URIError；解码失败时按原样匹配，
+        // 否则一处标题异常会让整库解析失败、刷新后回退到备份
+        let title = raw
+        try {
+          title = decodeURIComponent(raw)
+        } catch {
+          title = raw
+        }
+        node.entry = titleToId.get(title) ?? titleToId.get(raw) ?? ''
       }
       node.children.forEach(walk)
     }
