@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MindFlow · Ray 品牌与图标系统</title>
+<link rel="icon" href="logo/svg/mark.svg" type="image/svg+xml">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --ink:#1A1D1B; --ink2:#5C6660; --ink3:#8B938C; --ink4:#AEB5AE;
+  --line:#E3E7E0; --line2:#EDF0E9; --bg:#F6F7F3; --card:#FFFFFF;
+  --green:#2E9E60; --green-d:#1E7A46; --green-t:#E6F2E9; --rail:#171A18;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Inter","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+}
+html{-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding:0 44px}
+img,svg{display:block}
+a{color:inherit;text-decoration:none}
+.i,.glyph{display:inline-flex;align-items:center;justify-content:center;flex:none}
+.i svg,.glyph svg,.logo svg{width:100%;height:100%}
+
+.top{position:sticky;top:0;z-index:20;background:rgba(246,247,243,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em}
+.brand .glyph{width:24px;height:24px}
+.brand small{font-weight:450;color:var(--ink3);letter-spacing:.02em}
+.top nav{display:flex;gap:26px;font-size:13px;color:var(--ink2)}
+.top nav a{text-decoration:none;transition:color .18s}
+.top nav a:hover{color:var(--ink)}
+.tag{font-family:var(--mono);font-size:11px;color:var(--ink3);letter-spacing:.04em}
+
+.cover{display:grid;grid-template-columns:1.02fr .98fr;gap:48px;align-items:center;padding:70px 0 66px;border-top:0}
+.eyebrow{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin-bottom:22px}
+.eyebrow i{width:6px;height:6px;border-radius:2px;background:var(--green);display:inline-block}
+h1{font-size:49px;line-height:1.16;letter-spacing:-.03em;font-weight:500;margin:0 0 20px}
+h1 em{font-style:normal;color:var(--green-d)}
+.lede{font-size:15.5px;color:var(--ink2);max-width:46ch;margin:0 0 30px}
+.kpis{display:flex;gap:32px;flex-wrap:wrap}
+.kpi b{display:block;font-size:22px;font-weight:600;letter-spacing:-.02em}
+.kpi span{font-size:10.5px;color:var(--ink3);font-family:var(--mono);letter-spacing:.06em}
+.cover-art{background:#fff;border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:0 24px 50px -34px rgba(26,29,27,.3)}
+.cover-art svg{width:100%;height:auto}
+
+section{padding:54px 0;border-top:1px solid var(--line)}
+.shead{display:flex;align-items:baseline;gap:16px;margin-bottom:10px}
+.snum{font-family:var(--mono);font-size:11px;color:var(--green-d);letter-spacing:.1em}
+h2{font-size:26px;letter-spacing:-.025em;font-weight:600;margin:0}
+.sdesc{color:var(--ink2);max-width:66ch;margin:8px 0 28px;font-size:14.5px}
+h3{font-size:12.5px;font-weight:600;letter-spacing:.03em;color:var(--ink);margin:40px 0 14px;display:flex;align-items:center;gap:10px}
+h3::before{content:"";width:14px;height:1px;background:var(--ink4)}
+.note{font-size:12.5px;color:var(--ink3);margin-top:12px}
+code{font-family:var(--mono);font-size:11.5px;background:var(--bg);padding:1px 5px;border-radius:4px;color:var(--ink2)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.pad{padding:20px}
+.stage{display:flex;align-items:center;justify-content:center;background:var(--bg);border-radius:12px;min-height:120px}
+.stage.dark{background:var(--rail)}
+.cap{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:12px;font-size:12px;color:var(--ink2)}
+.cap b{font-weight:500;color:var(--ink);font-size:12.5px}
+
+.logo-big svg{width:84px;height:84px}
+.lockup-stage{background:var(--bg);border-radius:12px;padding:26px 24px;display:flex;align-items:center;justify-content:center;min-height:110px}
+.lockup-stage svg{height:44px;width:auto}
+.spec{width:100%;border-collapse:collapse;font-size:12.5px}
+.spec th,.spec td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
+.spec th{font-weight:400;color:var(--ink3);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-family:var(--mono)}
+.spec td:first-child{white-space:nowrap;color:var(--ink)}
+.spec tr:last-child td{border-bottom:0}
+
+.appframe{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff}
+.toolbar{display:flex;align-items:center;gap:2px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;flex-wrap:wrap}
+.tb{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;color:var(--ink)}
+.tb.on{background:var(--green-t);color:var(--green-d)}
+.tb .i{width:18px;height:18px}
+.sep{width:1px;height:16px;background:var(--line);margin:0 7px}
+.railwrap{display:flex;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.rail{width:86px;background:var(--rail);padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+.rail .logo{width:30px;height:30px;margin:2px 0 12px;color:#F4F6F2}
+.ritem{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:9px 2px;border-radius:10px;color:#98A19A;font-size:9px;letter-spacing:.02em}
+.ritem .i{width:20px;height:20px}
+.ritem.on{background:#F4F6F2;color:#171A18}
+.rail .spacer{flex:1}
+.railstage{flex:1;padding:24px;display:flex;flex-direction:column;gap:12px;background:#FBFCFA}
+.skel{height:9px;border-radius:5px;background:#EDF0EA}
+.skel.t{height:15px;width:36%;background:#E4E8E0}
+
+.grp{margin-bottom:26px}
+.icons{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--line2);border-left:1px solid var(--line2);border-radius:14px;overflow:hidden;background:#fff}
+.icell{margin:0;padding:20px 8px 15px;display:flex;flex-direction:column;align-items:center;gap:12px;border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);transition:background .18s}
+.icell:hover{background:var(--bg)}
+.icell .glyph{width:var(--s);height:var(--s);color:var(--ink)}
+.icell figcaption{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.icell .en{font-family:var(--mono);font-size:9.5px;color:var(--ink3);letter-spacing:.02em}
+.icell .cn{font-size:11px;color:var(--ink2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 11px 6px 7px;font-size:11px;color:var(--ink2)}
+.chip .i{width:24px;height:24px}
+.strip{display:flex;align-items:center;gap:2px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:#fff;width:max-content;max-width:100%;flex-wrap:wrap;color:var(--ink)}
+.strip .i{width:24px;height:24px}
+.sizes{display:flex;align-items:flex-end;gap:26px;padding:24px 26px;border:1px solid var(--line);border-radius:14px;background:#fff;flex-wrap:wrap}
+.sizes .set{display:flex;flex-direction:column;align-items:center;gap:8px}
+.sizes .set span:last-child{font-family:var(--mono);font-size:10px;color:var(--ink3)}
+.sizes .set .i{color:var(--ink)}
+
+.raycell{display:flex;flex-direction:column;align-items:center;gap:14px}
+.raycell .stage{width:100%;min-height:170px}
+.raycell h4{margin:0;font-size:12.5px;font-weight:600;text-align:center}
+.raycell p{margin:2px 0 0;font-size:11.5px;color:var(--ink3);text-align:center}
+.ladder{display:flex;align-items:flex-end;justify-content:center;gap:30px;padding:26px;border:1px solid var(--line);border-radius:14px;background:#fff;flex-wrap:wrap}
+.ladder figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.ladder figcaption{font-family:var(--mono);font-size:10px;color:var(--ink3)}
+.zoom{display:flex;gap:22px;align-items:center;padding:22px;border:1px solid var(--line);border-radius:14px;background:#fff;flex-wrap:wrap}
+.zoom img{border:1px dashed var(--line);border-radius:4px}
+.zoom .big{width:104px;height:104px;flex:none}
+.zoom .big svg{width:100%;height:100%}
+.zoom .txt{font-size:12.5px;color:var(--ink2);max-width:44ch}
+.illus{display:grid;grid-template-columns:1fr 1.4fr;gap:14px}
+.illus .stage{min-height:220px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.illus img{max-width:100%;height:auto}
+
+@keyframes pulse{0%,100%{opacity:.28}45%{opacity:1}}
+@keyframes rise{0%,100%{opacity:.22;transform:translateY(1.5px)}45%{opacity:1;transform:translateY(0)}}
+.anim svg{width:112px;height:112px}
+.ld circle:nth-of-type(1){animation:pulse 1.3s ease-in-out infinite 0s}
+.ld circle:nth-of-type(2){animation:pulse 1.3s ease-in-out infinite .18s}
+.ld circle:nth-of-type(3){animation:pulse 1.3s ease-in-out infinite .36s}
+.th circle:nth-of-type(1){animation:rise 2s ease-in-out infinite 0s}
+.th circle:nth-of-type(2){animation:rise 2s ease-in-out infinite .18s}
+.th circle:nth-of-type(3){animation:rise 2s ease-in-out infinite .36s}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.rule{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.rule .demo{height:116px;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.rule .body{padding:12px 14px 15px}
+.rule .body b{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.rule .body p{margin:5px 0 0;font-size:11.5px;color:var(--ink3);line-height:1.5}
+.ok b::before{content:"✓";color:var(--green-d);font-size:11px}
+.no b::before{content:"✕";color:#B4553F;font-size:11px}
+.squash{width:84px;height:36px}
+.squash svg{width:100%;height:100%}
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.sw{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.sw .top{height:60px}
+.sw .info{padding:9px 11px 11px}
+.sw .info b{display:block;font-size:11.5px;font-weight:600}
+.sw .info code{font-size:10px}
+.titlebar{display:flex;align-items:center;gap:9px;background:var(--rail);border-radius:10px;padding:9px 14px;color:#DDE2DC;font-size:12px;letter-spacing:.01em}
+.titlebar .dots{display:flex;gap:5px;margin-right:6px}
+.titlebar .dots i{width:8px;height:8px;border-radius:50%;background:#3B423D;display:block}
+.titlebar .mg{width:16px;height:16px;color:#F4F6F2}
+.griddiagram{display:flex;gap:26px;align-items:center}
+.griddiagram svg{width:170px;height:170px;flex:none}
+.griddiagram .txt{font-size:12.5px;color:var(--ink2)}
+
+.tree{font-family:var(--mono);font-size:11.5px;color:var(--ink2);background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px;line-height:1.85;white-space:pre;overflow-x:auto;margin:0}
+.tree i{font-style:normal;color:var(--ink4)}
+.tree b{font-weight:500;color:var(--ink)}
+footer{padding:40px 0 56px;border-top:1px solid var(--line);color:var(--ink3);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+@media (max-width:900px){
+  .wrap{padding:0 20px}.cover{grid-template-columns:1fr;gap:28px;padding:44px 0}h1{font-size:34px}
+  .g3,.g4,.rules,.illus{grid-template-columns:1fr 1fr}.icons{grid-template-columns:repeat(4,1fr)}
+  .swatches{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><span class="glyph"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <rect x="1.4" y="1.4" width="21.2" height="21.2" rx="6.6" fill="#1A1D1B"/><path d="M6.1 17.3V9.5c0-1.9 2.2-2.4 3.1-.75L12 12.9" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M12 12.9l2.8-4.15c.9-1.65 3.1-1.15 3.1.75v7.8" stroke="#2E9E60" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
+</span>MindFlow <small>Brand Kit</small></div>
+  <nav><a href="#logo">标记</a><a href="#icons">图标</a><a href="#ray">Ray</a><a href="#rules">规范</a><a href="#files">文件</a></nav>
+  <span class="tag">v1.0 / 2026.12</span>
+</div></header>
+
+<div class="wrap">
+  <section class="cover">
+    <div>
+      <div class="eyebrow"><i></i>MindFlow · Ray assistant identity</div>
+      <h1>一个安静的<em>思维工作台</em>，<br>和一束叫 Ray 的光。</h1>
+      <p class="lede">MindFlow 把思维导图、Markdown 文档、知识库与关系图谱收进同一个深色图标栏。这套视觉用圆角与 1.5px 等粗线建立秩序，只让绿色标记「当前所在」；Ray 则出现在空状态、欢迎页与问答入口。</p>
+      <div class="kpis">
+        <div class="kpi"><b>28</b><span>ICONS</span></div>
+        <div class="kpi"><b>2</b><span>ICON STATES</span></div>
+        <div class="kpi"><b>6</b><span>RAY STATES</span></div>
+        <div class="kpi"><b>24</b><span>GRID / 1.5PX</span></div>
+      </div>
+    </div>
+    <div class="cover-art"><svg xmlns="http://www.w3.org/2000/svg" width="480" height="280" viewBox="0 0 480 280" fill="none">
+<circle cx="168" cy="140" r="110" fill="#EFF3EC"/>
+<circle cx="168" cy="140" r="110" stroke="#E1E7DD" stroke-width="1"/>
+<rect x="318" y="58" width="128" height="74" rx="12" fill="#FFFFFF" stroke="#E3E7E0"/>
+<rect x="332" y="74" width="46" height="5" rx="2.5" fill="#D7DCD4"/>
+<rect x="332" y="88" width="86" height="5" rx="2.5" fill="#E4E8E1"/>
+<rect x="332" y="102" width="70" height="5" rx="2.5" fill="#E4E8E1"/>
+<rect x="332" y="116" width="54" height="5" rx="2.5" fill="#E4E8E1"/>
+<rect x="348" y="168" width="124" height="68" rx="12" fill="#FFFFFF" stroke="#E3E7E0"/>
+<circle cx="376" cy="200" r="6.5" fill="none" stroke="#9FA89E" stroke-width="1.5"/>
+<circle cx="418" cy="186" r="5" fill="none" stroke="#9FA89E" stroke-width="1.5"/>
+<circle cx="424" cy="220" r="5" fill="none" stroke="#9FA89E" stroke-width="1.5"/>
+<path d="M382 197 414 188M382 204 419 218" stroke="#AEB6AC" stroke-width="1.5" stroke-linecap="round"/>
+<g stroke="#C6CEC4" stroke-width="1.4" stroke-dasharray="3 6" stroke-linecap="round" fill="none">
+<path d="M242 106c24-10 40-14 62-18"/>
+<path d="M246 180c28 6 52 12 74 20"/>
+</g>
+<rect x="112" y="85" width="112" height="110" rx="39.2" fill="#1A1D1B"/><rect x="142.91" y="124.76" width="10.3" height="21.67" rx="5.15" fill="#F4F6F2"/><rect x="182.78" y="124.76" width="10.3" height="21.67" rx="5.15" fill="#F4F6F2"/><path d="M153.66 160.35 Q168 173 182.34 160.35" fill="none" stroke="#F4F6F2" stroke-width="5.5" stroke-linecap="round"/>
+<rect x="107.74" y="79.28" width="120.62" height="17.16" rx="8.62" fill="#1E7A46"/><rect x="124.88" y="50.68" width="86.24" height="40.04" rx="15.79" fill="#2E9E60"/>
+</svg></div>
+  </section>
+
+  <section id="logo">
+    <div class="shead"><span class="snum">01</span><h2>应用标记 / Logo</h2></div>
+    <p class="sdesc">标记把「M」画成一条带圆角肩部的折线：左半是流程，右半是知识节点流；只用绿色点亮右半，作为整个系统里最克制的一处彩色。</p>
+    <div class="grid g3">
+      <div class="card pad"><div class="stage logo-big"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <rect x="1.4" y="1.4" width="21.2" height="21.2" rx="6.6" fill="#1A1D1B"/><path d="M6.1 17.3V9.5c0-1.9 2.2-2.4 3.1-.75L12 12.9" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M12 12.9l2.8-4.15c.9-1.65 3.1-1.15 3.1.75v7.8" stroke="#2E9E60" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
+</div>
+        <div class="cap"><b>主标记</b><code>mark.svg</code></div></div>
+      <div class="card pad"><div class="stage dark logo-big"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <rect x="1.4" y="1.4" width="21.2" height="21.2" rx="6.6" fill="#F4F6F2"/><path d="M6.1 17.3V9.5c0-1.9 2.2-2.4 3.1-.75L12 12.9" stroke="#1A1D1B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M12 12.9l2.8-4.15c.9-1.65 3.1-1.15 3.1.75v7.8" stroke="#2E9E60" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
+</div>
+        <div class="cap"><b>反白 / 深色底</b><code>mark-inverse.svg</code></div></div>
+      <div class="card pad"><div class="stage dark logo-big"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <rect x="1.4" y="1.4" width="21.2" height="21.2" rx="6.6" fill="#1A1D1B"/><path d="M6.1 17.3V9.5c0-1.9 2.2-2.4 3.1-.75L12 12.9" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M12 12.9l2.8-4.15c.9-1.65 3.1-1.15 3.1.75v7.8" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
+</div>
+        <div class="cap"><b>单色</b><code>mark-mono.svg</code></div></div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card pad"><div class="lockup-stage"><svg xmlns="http://www.w3.org/2000/svg" width="171" height="40" viewBox="0 0 171 40" fill="none">
+  <g transform="translate(1,2) scale(1.5)"><rect x="1.4" y="1.4" width="21.2" height="21.2" rx="6.6" fill="#1A1D1B"/><path d="M6.1 17.3V9.5c0-1.9 2.2-2.4 3.1-.75L12 12.9" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M12 12.9l2.8-4.15c.9-1.65 3.1-1.15 3.1.75v7.8" stroke="#2E9E60" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+  <path d="M55.616 14.732000000000001 59.022 29.5H62.922L66.276 14.732000000000001V29.5H70.176V10.546H64.3L60.972 25.626L57.54 10.546H51.716V29.5H55.616Z M76.72800000000001 15.46H73.08800000000001V29.5H76.72800000000001ZM76.72800000000001 10.546H73.08800000000001V13.796000000000001H76.72800000000001Z M79.9 15.46V29.5H83.54V21.076C83.54 19.412 84.684 18.32 86.478 18.32C88.038 18.32 88.818 19.178 88.818 20.842V29.5H92.458V20.088C92.458 16.968 90.768 15.226 87.752 15.226C85.854 15.226 84.58 15.902000000000001 83.54 17.488V15.46Z M104.366 29.5H108.006V10.546H104.366V17.28C103.456 15.876000000000001 102.25999999999999 15.226 100.492 15.226C97.138 15.226 94.59 18.450000000000003 94.59 22.688000000000002C94.59 24.586 95.16199999999999 26.51 96.098 27.862000000000002C97.06 29.24 98.776 30.098 100.492 30.098C102.25999999999999 30.098 103.456 29.474 104.366 28.07ZM101.298 18.268C103.144 18.268 104.366 20.036 104.366 22.740000000000002C104.366 25.288 103.118 27.056 101.298 27.056C99.478 27.056 98.23 25.262 98.23 22.688000000000002C98.23 20.062 99.478 18.268 101.298 18.268Z M115.234 21.336H123.52799999999999V18.086H115.234V13.796000000000001H124.646V10.546H111.334V29.5H115.234Z M130.36599999999999 10.546H126.726V29.5H130.36599999999999Z M139.72599999999997 15.226C135.43599999999998 15.226 132.80999999999997 18.060000000000002 132.80999999999997 22.662C132.80999999999997 27.29 135.43599999999998 30.098 139.75199999999998 30.098C144.04199999999997 30.098 146.694 27.29 146.694 22.766C146.694 18.008000000000003 144.11999999999998 15.226 139.72599999999997 15.226ZM139.75199999999998 18.164C141.75399999999996 18.164 143.05399999999997 19.958 143.05399999999997 22.714C143.05399999999997 25.34 141.70199999999997 27.16 139.75199999999998 27.16C137.77599999999998 27.16 136.45 25.366 136.45 22.662C136.45 19.958 137.77599999999998 18.164 139.75199999999998 18.164Z M163.41199999999998 29.5 167.39 15.46H163.62L161.488 25.288L159.38199999999998 15.46H155.742L153.60999999999999 25.288L151.374 15.46H147.60399999999998L151.55599999999998 29.5H155.29999999999998L157.536 19.594L159.642 29.5Z" fill="#1A1D1B"/>
+</svg>
+</div>
+        <div class="cap"><b>横向组合</b><code>lockup-mindflow.svg</code></div></div>
+      <div class="card pad"><div class="lockup-stage"><svg xmlns="http://www.w3.org/2000/svg" width="120" height="56" viewBox="0 0 120 56" fill="none">
+  <g transform="translate(2,8) scale(1.72)">
+<path d="M13.4 6.3Q17.2 2.1 21.7 1.2Q19.6 6 15.4 8.3Z" fill="#2E9E60"/>
+<rect x="3.4" y="6.2" width="16.4" height="15.4" rx="5.7" fill="#1A1D1B"/>
+<circle cx="8.6" cy="13.2" r="1.65" fill="#F4F6F2"/>
+<circle cx="14.4" cy="13.2" r="1.65" fill="#F4F6F2"/>
+<path d="M9.1 16.5q2.1 2 4.2 0" fill="none" stroke="#F4F6F2" stroke-width="1.35" stroke-linecap="round"/>
+</g>
+  <path d="M64.67 25.119H69.658C71.543 25.119 72.355 25.872999999999998 72.355 27.613V28.483C72.326 29.034 72.326 29.556 72.326 29.875C72.326 31.876 72.44200000000001 32.485 72.964 33.5H77.63300000000001V32.717C76.96600000000001 32.34 76.705 31.905 76.705 30.977C76.589 24.741999999999997 76.473 24.451999999999998 73.776 23.292C76.154 22.363999999999997 77.343 20.653 77.343 18.072C77.343 16.39 76.763 14.852999999999998 75.748 13.808999999999997C74.791 12.823 73.457 12.358999999999998 71.659 12.358999999999998H60.32V33.5H64.67ZM64.67 21.494V15.983999999999998H69.919C71.166 15.983999999999998 71.659 16.099999999999998 72.21000000000001 16.535C72.732 16.97 72.993 17.695 72.993 18.680999999999997C72.993 19.695999999999998 72.732 20.508 72.21000000000001 20.942999999999998C71.717 21.349 71.166 21.494 69.919 21.494Z M93.699 33.007C93.003 32.34 92.771 31.876 92.771 31.093V22.393C92.771 19.203 90.596 17.579 86.362 17.579C82.128 17.579 79.924 19.377 79.663 23.002H83.578C83.781 21.378 84.44800000000001 20.856 86.449 20.856C88.015 20.856 88.798 21.378 88.798 22.421999999999997C88.798 22.944 88.537 23.378999999999998 88.102 23.64C87.551 23.93 87.551 23.93 85.55 24.249L83.926 24.539C80.82300000000001 25.061 79.315 26.656 79.315 29.469C79.315 32.282 81.2 34.167 84.071 34.167C85.811 34.167 87.377 33.442 88.827 31.934C88.827 32.746 88.914 33.036 89.291 33.5H93.699ZM88.798 27.207C88.798 29.556 87.638 30.89 85.57900000000001 30.89C84.216 30.89 83.375 30.165 83.375 29.005C83.375 27.787 84.013 27.207 85.695 26.859L87.087 26.598C88.16 26.395 88.334 26.337 88.798 26.105Z M105.61800000000001 17.84 102.37 29.237000000000002 98.91900000000001 17.84H94.453L100.28200000000001 34.138C100.28200000000001 35.762 99.26700000000001 36.864 97.75900000000001 36.864C97.44000000000001 36.864 97.179 36.806 96.686 36.69V39.735C97.295 39.822 97.643 39.851 98.13600000000001 39.851C99.18 39.851 100.34 39.648 101.06500000000001 39.358000000000004C102.19600000000001 38.894 102.68900000000001 38.256 103.35600000000001 36.371L109.79400000000001 17.84Z" fill="#1A1D1B"/>
+  <path d="M64.981 44.451C64.876 43.065 63.9625 42.2355 62.5345 42.2355C60.8335 42.2355 59.857 43.3485 59.857 45.2805C59.857 47.1495 60.8335 48.2415 62.5135 48.2415C63.889 48.2415 64.8445 47.391 64.981 46.0365H63.574C63.3955 46.7715 63.1015 47.055 62.5135 47.055C61.768 47.055 61.327 46.3935 61.327 45.2805C61.327 44.7345 61.432 44.241 61.6105 43.905C61.7785 43.59 62.104 43.422 62.524 43.422C63.1225 43.422 63.406 43.7055 63.574 44.451Z M71.6485 42.2355C69.916 42.2355 68.8555 43.38 68.8555 45.2385C68.8555 47.1075 69.916 48.2415 71.659 48.2415C73.3915 48.2415 74.4625 47.1075 74.4625 45.2805C74.4625 43.359 73.423 42.2355 71.6485 42.2355ZM71.659 43.422C72.4675 43.422 72.9925 44.1465 72.9925 45.2595C72.9925 46.32 72.4465 47.055 71.659 47.055C70.861 47.055 70.3255 46.3305 70.3255 45.2385C70.3255 44.1465 70.861 43.422 71.659 43.422Z M80.1325 42.33H78.6625V50.289H80.1325V47.328C80.48949999999999 47.958 80.9935 48.252 81.7075 48.252C83.0725 48.252 84.0805 46.971 84.0805 45.249C84.0805 44.451 83.8495 43.653 83.4715 43.128C83.0935 42.5925 82.39 42.2355 81.7075 42.2355C80.9935 42.2355 80.48949999999999 42.54 80.1325 43.17ZM81.3715 43.464C82.117 43.464 82.6105 44.178 82.6105 45.27C82.6105 46.3095 82.1065 47.0235 81.3715 47.0235C80.626 47.0235 80.1325 46.3095 80.1325 45.249C80.1325 44.178 80.626 43.464 81.3715 43.464Z M89.7925 42.33H88.3225V48.0H89.7925ZM89.7925 40.3455H88.3225V41.658H89.7925Z M95.8615 40.3455H94.39150000000001V48.0H95.8615Z M102.9175 42.2355C101.185 42.2355 100.12450000000001 43.38 100.12450000000001 45.2385C100.12450000000001 47.1075 101.185 48.2415 102.92800000000001 48.2415C104.6605 48.2415 105.73150000000001 47.1075 105.73150000000001 45.2805C105.73150000000001 43.359 104.69200000000001 42.2355 102.9175 42.2355ZM102.92800000000001 43.422C103.7365 43.422 104.26150000000001 44.1465 104.26150000000001 45.2595C104.26150000000001 46.32 103.7155 47.055 102.92800000000001 47.055C102.13000000000001 47.055 101.59450000000001 46.3305 101.59450000000001 45.2385C101.59450000000001 44.1465 102.13000000000001 43.422 102.92800000000001 43.422Z M112.483 42.4455H111.664V40.923H110.194V42.4455H109.46950000000001V43.422H110.194V46.908C110.194 47.8005 110.6665 48.2415 111.63250000000001 48.2415C111.9685 48.2415 112.21000000000001 48.21 112.483 48.126V47.097C112.336 47.118 112.2625 47.1285 112.147 47.1285C111.7585 47.1285 111.664 47.013 111.664 46.509V43.422H112.483Z" fill="#6E776F"/>
+</svg>
+</div>
+        <div class="cap"><b>助手组合</b><code>lockup-ray.svg</code></div></div>
+    </div>
+    <div class="card pad" style="margin-top:14px">
+      <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span>
+        <span class="mg"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <path d="M6.1 17.3V9.5c0-1.9 2.2-2.4 3.1-.75L12 12.9" stroke="#F4F6F2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M12 12.9l2.8-4.15c.9-1.65 3.1-1.15 3.1.75v7.8" stroke="#F4F6F2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
+</span><span>MindFlow — 产品知识库</span></div>
+      <div class="cap"><b>窗口标题栏</b><code>mark-glyph-white.svg · 16px</code></div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card pad"><div class="stage"><img src="logo/png/app-icon-512.png" width="108" height="108" alt="app icon" style="border-radius:25px"></div>
+        <div class="cap"><b>应用图标</b><code>app-icon.svg / 512 / 1024</code></div></div>
+      <div class="card pad">
+        <table class="spec">
+          <tr><th>项目</th><th>规格</th></tr>
+          <tr><td>底板</td><td>21.2 × 21.2，圆角 <code>6.6</code></td></tr>
+          <tr><td>字形描边</td><td><code>2.1</code>，圆角端点 / 圆角连接</td></tr>
+          <tr><td>安全空间</td><td>四周留白 ≥ 底板边长 <code>1/4</code></td></tr>
+          <tr><td>最小尺寸</td><td>带底板 <code>24px</code>；单独字形 <code>16px</code></td></tr>
+          <tr><td>配色</td><td>墨底板 + 白字形 + 单段绿 <code>#2E9E60</code></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="icons">
+    <div class="shead"><span class="snum">02</span><h2>图标系统</h2></div>
+    <p class="sdesc">全部图标在 24 × 24 网格绘制：有效区 20 × 20、描边 1.5px、圆角端点与圆角连接。线性版本用于常规状态，双色版本用于选中 / 激活。</p>
+
+    <h3>真实语境：工具栏与深色图标栏</h3>
+    <div class="railwrap">
+      <div class="rail"><span class="logo"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <rect x="1.4" y="1.4" width="21.2" height="21.2" rx="6.6" fill="#F4F6F2"/><path d="M6.1 17.3V9.5c0-1.9 2.2-2.4 3.1-.75L12 12.9" stroke="#1A1D1B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M12 12.9l2.8-4.15c.9-1.65 3.1-1.15 3.1.75v7.8" stroke="#2E9E60" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
+</span><span class="ritem"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · ai-chat · line -->
+  <path d="M7.2 4.4h9.6a3 3 0 0 1 3 3v5.9a3 3 0 0 1-3 3h-6.5l-4 3.3v-3.3H7.2a3 3 0 0 1-3-3V7.4a3 3 0 0 1 3-3z"/>
+  <path d="M12 7.8c.5 1.9 1.3 2.7 3.2 3.2-1.9.5-2.7 1.3-3.2 3.2-.5-1.9-1.3-2.7-3.2-3.2 1.9-.5 2.7-1.3 3.2-3.2z" fill="currentColor" stroke="none"/>
+</svg>
+</span>Ray</span><span class="ritem on"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · knowledge-base · line -->
+  <path d="M12 3.6 3.9 7.9 12 12.2 20.1 7.9Z"/>
+  <path d="M3.9 11.9 12 16.2 20.1 11.9"/>
+  <path d="M3.9 15.9 12 20.2 20.1 15.9"/>
+</svg>
+</span>知识库</span><span class="ritem"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · note · line -->
+  <path d="M5.4 5.5a2.1 2.1 0 0 1 2.1-2.1h9.0a2.1 2.1 0 0 1 2.1 2.1v7.9l-5.1 5.1H7.5a2.1 2.1 0 0 1-2.1-2.1z"/>
+  <path d="M18.6 13.4h-2.7a2.4 2.4 0 0 0-2.4 2.4v2.7"/>
+  <path d="M8.5 8.3h5.2"/>
+  <path d="M8.5 11.6h2.9"/>
+</svg>
+</span>笔记</span><span class="ritem"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · graph · line -->
+  <circle cx="6.3" cy="7.5" r="2.45"/>
+  <circle cx="17.4" cy="9.3" r="2.05"/>
+  <circle cx="10.2" cy="16.6" r="2.45"/>
+  <path d="M8.5 8.0 15.4 8.9"/>
+  <path d="M7.1 9.7 9.4 14.3"/>
+  <path d="M12.2 15.7 15.9 10.8"/>
+</svg>
+</span>图谱</span><span class="spacer"></span>
+        <span class="ritem"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · settings · line -->
+  <path d="M9.90 6.22L10.41 6.06L10.70 3.80L13.30 3.80L13.59 6.06L14.10 6.22L15.95 7.29L16.35 7.65L18.45 6.78L19.75 9.03L17.94 10.41L18.06 10.93L18.06 13.07L17.94 13.59L19.75 14.97L18.45 17.22L16.35 16.35L15.95 16.71L14.10 17.78L13.59 17.94L13.30 20.20L10.70 20.20L10.41 17.94L9.90 17.78L8.05 16.71L7.65 16.35L5.55 17.22L4.25 14.97L6.06 13.59L5.94 13.07L5.94 10.93L6.06 10.41L4.25 9.03L5.55 6.78L7.65 7.65L8.05 7.29Z"/>
+  <circle cx="12.0" cy="12.0" r="3.0"/>
+</svg>
+</span>设置</span></div>
+      <div class="railstage">
+        <div class="toolbar"><span class="tb"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · file-tree · line -->
+  <path d="M5.2 5.9v12.2"/>
+  <path d="M5.2 5.9h7.4"/>
+  <path d="M5.2 12h7.4"/>
+  <path d="M5.2 18.1h7.4"/>
+  <rect x="12.6" y="3.9" width="6.4" height="4.0" rx="1.2"/>
+  <rect x="12.6" y="10.0" width="6.4" height="4.0" rx="1.2"/>
+  <rect x="12.6" y="16.1" width="6.4" height="4.0" rx="1.2"/>
+</svg>
+</span></span><span class="tb"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · plus · line -->
+  <path d="M12 5.2v13.6"/>
+  <path d="M5.2 12h13.6"/>
+</svg>
+</span></span><span class="sep"></span><span class="tb"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · search · line -->
+  <circle cx="10.7" cy="10.7" r="5.6"/>
+  <path d="M14.9 14.9 19.6 19.6"/>
+</svg>
+</span></span><span class="tb"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · undo · line -->
+  <path d="M4.8 10.2h10.5a4.6 4.6 0 0 1 0 9.2h-4.2"/>
+  <path d="M8.2 6.6 4.6 10.2l3.6 3.6"/>
+</svg>
+</span></span><span class="tb"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · redo · line -->
+  <path d="M19.2 10.2H8.7a4.6 4.6 0 0 0 0 9.2h4.2"/>
+  <path d="M15.8 6.6 19.4 10.2l-3.6 3.6"/>
+</svg>
+</span></span><span class="sep"></span><span class="tb"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · tag · line -->
+  <path d="M4.5 10.9V6.1A1.6 1.6 0 0 1 6.1 4.5h4.8c.42 0 .83.17 1.13.47l8.3 8.3c.62.62.62 1.64 0 2.26l-4.4 4.4c-.62.62-1.64.62-2.26 0l-8.3-8.3a1.6 1.6 0 0 1-.47-1.13z"/>
+  <circle cx="8.35" cy="8.35" r="1.05" fill="currentColor" stroke="none"/>
+</svg>
+</span></span><span class="tb"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · link · line -->
+  <path d="M13.4 10.6 10.6 13.4"/>
+  <path d="M13.9 7.9 15.6 6.2a3.6 3.6 0 0 1 5.1 5.1l-1.7 1.7"/>
+  <path d="M10.1 16.1 8.4 17.8a3.6 3.6 0 0 1-5.1-5.1l1.7-1.7"/>
+</svg>
+</span></span><span class="tb on"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · graph · line -->
+  <circle cx="6.3" cy="7.5" r="2.45"/>
+  <circle cx="17.4" cy="9.3" r="2.05"/>
+  <circle cx="10.2" cy="16.6" r="2.45"/>
+  <path d="M8.5 8.0 15.4 8.9"/>
+  <path d="M7.1 9.7 9.4 14.3"/>
+  <path d="M12.2 15.7 15.9 10.8"/>
+</svg>
+</span></span><span class="tb"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · split · line -->
+  <rect x="4.0" y="5.0" width="16.0" height="14.0" rx="2.3"/>
+  <path d="M12 5.0v14.0"/>
+</svg>
+</span></span><span class="sep"></span><span class="tb"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · reading · line -->
+  <path d="M12 6.6C10.1 5.2 7.3 4.5 4.4 4.8v13.6c2.9-.3 5.7.4 7.6 1.8 1.9-1.4 4.7-2.1 7.6-1.8V4.8c-2.9-.3-5.7.4-7.6 1.8z"/>
+  <path d="M12 6.6v13.6"/>
+</svg>
+</span></span><span class="tb"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · more · line -->
+  <circle cx="6.1" cy="12.0" r="1.3" fill="currentColor" stroke="none"/>
+  <circle cx="12.0" cy="12.0" r="1.3" fill="currentColor" stroke="none"/>
+  <circle cx="17.9" cy="12.0" r="1.3" fill="currentColor" stroke="none"/>
+</svg>
+</span></span></div>
+        <div class="skel t"></div><div class="skel"></div><div class="skel" style="width:82%"></div>
+        <div class="skel" style="width:64%"></div>
+      </div>
+    </div>
+
+    <h3>28 个线性图标</h3>
+    <div class="grp"><h3>导航与结构</h3><div class="icons"><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · file-tree · line -->
+  <path d="M5.2 5.9v12.2"/>
+  <path d="M5.2 5.9h7.4"/>
+  <path d="M5.2 12h7.4"/>
+  <path d="M5.2 18.1h7.4"/>
+  <rect x="12.6" y="3.9" width="6.4" height="4.0" rx="1.2"/>
+  <rect x="12.6" y="10.0" width="6.4" height="4.0" rx="1.2"/>
+  <rect x="12.6" y="16.1" width="6.4" height="4.0" rx="1.2"/>
+</svg>
+</div><figcaption><span class="en">file-tree</span><span class="cn">文件树</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · folder · line -->
+  <path d="M3.7 7.6a2.1 2.1 0 0 1 2.1-2.1h2.8c.6 0 1.2.25 1.6.7l.75.9h7.2a2.1 2.1 0 0 1 2.1 2.1v7a2.1 2.1 0 0 1-2.1 2.1H5.8a2.1 2.1 0 0 1-2.1-2.1z"/>
+  <path d="M3.9 9.6h16.2"/>
+</svg>
+</div><figcaption><span class="en">folder</span><span class="cn">文件夹</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · markdown · line -->
+  <path d="M6.5 3.6h6.8l4.2 4.2v11.4a1.7 1.7 0 0 1-1.7 1.7H6.5a1.7 1.7 0 0 1-1.7-1.7V5.3a1.7 1.7 0 0 1 1.7-1.7z"/>
+  <path d="M13.3 3.6v4.2h4.2"/>
+  <path d="M7.5 17.2v-3.2l1.85 2 1.85-2v3.2"/>
+  <path d="M14.9 13.7v3.5m0 0 1.15-1.15M14.9 17.2l-1.15-1.15"/>
+</svg>
+</div><figcaption><span class="en">markdown</span><span class="cn">Markdown 文档</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · mindmap · line -->
+  <rect x="8.9" y="9.2" width="6.3" height="5.6" rx="1.8"/>
+  <path d="M8.9 10.6C6.7 10.6 6.7 8.3 5.9 6.8"/>
+  <path d="M8.9 13.4C6.7 13.4 6.7 15.7 5.9 17.2"/>
+  <path d="M15.2 12h2.6"/>
+  <circle cx="4.7" cy="5.9" r="1.55" fill="currentColor" stroke="none"/>
+  <circle cx="4.7" cy="18.1" r="1.55" fill="currentColor" stroke="none"/>
+  <circle cx="19.3" cy="12.0" r="1.55" fill="currentColor" stroke="none"/>
+</svg>
+</div><figcaption><span class="en">mindmap</span><span class="cn">思维导图</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · knowledge-base · line -->
+  <path d="M12 3.6 3.9 7.9 12 12.2 20.1 7.9Z"/>
+  <path d="M3.9 11.9 12 16.2 20.1 11.9"/>
+  <path d="M3.9 15.9 12 20.2 20.1 15.9"/>
+</svg>
+</div><figcaption><span class="en">knowledge-base</span><span class="cn">知识库</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · note · line -->
+  <path d="M5.4 5.5a2.1 2.1 0 0 1 2.1-2.1h9.0a2.1 2.1 0 0 1 2.1 2.1v7.9l-5.1 5.1H7.5a2.1 2.1 0 0 1-2.1-2.1z"/>
+  <path d="M18.6 13.4h-2.7a2.4 2.4 0 0 0-2.4 2.4v2.7"/>
+  <path d="M8.5 8.3h5.2"/>
+  <path d="M8.5 11.6h2.9"/>
+</svg>
+</div><figcaption><span class="en">note</span><span class="cn">笔记</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · graph · line -->
+  <circle cx="6.3" cy="7.5" r="2.45"/>
+  <circle cx="17.4" cy="9.3" r="2.05"/>
+  <circle cx="10.2" cy="16.6" r="2.45"/>
+  <path d="M8.5 8.0 15.4 8.9"/>
+  <path d="M7.1 9.7 9.4 14.3"/>
+  <path d="M12.2 15.7 15.9 10.8"/>
+</svg>
+</div><figcaption><span class="en">graph</span><span class="cn">关系图谱</span></figcaption></figure></div></div><div class="grp"><h3>检索与操作</h3><div class="icons"><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · search · line -->
+  <circle cx="10.7" cy="10.7" r="5.6"/>
+  <path d="M14.9 14.9 19.6 19.6"/>
+</svg>
+</div><figcaption><span class="en">search</span><span class="cn">搜索</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · filter · line -->
+  <path d="M4.9 5.6h14.2l-5.6 6.5v5.5l-3.2 1.9v-7.4z"/>
+</svg>
+</div><figcaption><span class="en">filter</span><span class="cn">筛选</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · tag · line -->
+  <path d="M4.5 10.9V6.1A1.6 1.6 0 0 1 6.1 4.5h4.8c.42 0 .83.17 1.13.47l8.3 8.3c.62.62.62 1.64 0 2.26l-4.4 4.4c-.62.62-1.64.62-2.26 0l-8.3-8.3a1.6 1.6 0 0 1-.47-1.13z"/>
+  <circle cx="8.35" cy="8.35" r="1.05" fill="currentColor" stroke="none"/>
+</svg>
+</div><figcaption><span class="en">tag</span><span class="cn">标签</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · link · line -->
+  <path d="M13.4 10.6 10.6 13.4"/>
+  <path d="M13.9 7.9 15.6 6.2a3.6 3.6 0 0 1 5.1 5.1l-1.7 1.7"/>
+  <path d="M10.1 16.1 8.4 17.8a3.6 3.6 0 0 1-5.1-5.1l1.7-1.7"/>
+</svg>
+</div><figcaption><span class="en">link</span><span class="cn">引用 / 链接</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · broken-link · line -->
+  <path d="M13.6 10.4 10.4 13.6"/>
+  <path d="M14.2 8.1 15.7 6.6a3.4 3.4 0 0 1 4.8 4.8l-1.6 1.6"/>
+  <path d="M9.8 15.9 8.3 17.4a3.4 3.4 0 0 1-4.8-4.8l1.6-1.6"/>
+  <path d="M9.9 9.9 12 12"/>
+  <path d="M12 12l2.1 2.1"/>
+</svg>
+</div><figcaption><span class="en">broken-link</span><span class="cn">失效引用</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · split · line -->
+  <rect x="4.0" y="5.0" width="16.0" height="14.0" rx="2.3"/>
+  <path d="M12 5.0v14.0"/>
+</svg>
+</div><figcaption><span class="en">split</span><span class="cn">分屏</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · reading · line -->
+  <path d="M12 6.6C10.1 5.2 7.3 4.5 4.4 4.8v13.6c2.9-.3 5.7.4 7.6 1.8 1.9-1.4 4.7-2.1 7.6-1.8V4.8c-2.9-.3-5.7.4-7.6 1.8z"/>
+  <path d="M12 6.6v13.6"/>
+</svg>
+</div><figcaption><span class="en">reading</span><span class="cn">阅读模式</span></figcaption></figure></div></div><div class="grp"><h3>系统与反馈</h3><div class="icons"><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · ai-chat · line -->
+  <path d="M7.2 4.4h9.6a3 3 0 0 1 3 3v5.9a3 3 0 0 1-3 3h-6.5l-4 3.3v-3.3H7.2a3 3 0 0 1-3-3V7.4a3 3 0 0 1 3-3z"/>
+  <path d="M12 7.8c.5 1.9 1.3 2.7 3.2 3.2-1.9.5-2.7 1.3-3.2 3.2-.5-1.9-1.3-2.7-3.2-3.2 1.9-.5 2.7-1.3 3.2-3.2z" fill="currentColor" stroke="none"/>
+</svg>
+</div><figcaption><span class="en">ai-chat</span><span class="cn">AI 问答</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · settings · line -->
+  <path d="M9.90 6.22L10.41 6.06L10.70 3.80L13.30 3.80L13.59 6.06L14.10 6.22L15.95 7.29L16.35 7.65L18.45 6.78L19.75 9.03L17.94 10.41L18.06 10.93L18.06 13.07L17.94 13.59L19.75 14.97L18.45 17.22L16.35 16.35L15.95 16.71L14.10 17.78L13.59 17.94L13.30 20.20L10.70 20.20L10.41 17.94L9.90 17.78L8.05 16.71L7.65 16.35L5.55 17.22L4.25 14.97L6.06 13.59L5.94 13.07L5.94 10.93L6.06 10.41L4.25 9.03L5.55 6.78L7.65 7.65L8.05 7.29Z"/>
+  <circle cx="12.0" cy="12.0" r="3.0"/>
+</svg>
+</div><figcaption><span class="en">settings</span><span class="cn">设置</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · help · line -->
+  <circle cx="12.0" cy="12.0" r="8.0"/>
+  <path d="M9.7 9.4a2.4 2.4 0 1 1 3.5 2.2c-.75.42-1.2.95-1.2 1.75v.5"/>
+  <circle cx="12.0" cy="17.1" r="1.0" fill="currentColor" stroke="none"/>
+</svg>
+</div><figcaption><span class="en">help</span><span class="cn">帮助</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · plus · line -->
+  <path d="M12 5.2v13.6"/>
+  <path d="M5.2 12h13.6"/>
+</svg>
+</div><figcaption><span class="en">plus</span><span class="cn">新建</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · import · line -->
+  <path d="M12 4.2v9.3"/>
+  <path d="M8.8 10.4 12 13.6l3.2-3.2"/>
+  <path d="M4.7 15.3v2.6a2.1 2.1 0 0 0 2.1 2.1h10.4a2.1 2.1 0 0 0 2.1-2.1v-2.6"/>
+</svg>
+</div><figcaption><span class="en">import</span><span class="cn">导入</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · export · line -->
+  <path d="M12 13.7V4.4"/>
+  <path d="M8.8 7.6 12 4.4l3.2 3.2"/>
+  <path d="M4.7 15.3v2.6a2.1 2.1 0 0 0 2.1 2.1h10.4a2.1 2.1 0 0 0 2.1-2.1v-2.6"/>
+</svg>
+</div><figcaption><span class="en">export</span><span class="cn">导出</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · timelapse · line -->
+  <circle cx="13.4" cy="12.2" r="7.4"/>
+  <path d="M13.4 8.5v3.9l2.7 1.6"/>
+  <path d="M3.3 9.9h2.2"/>
+  <path d="M2.9 12.2h3.2"/>
+  <path d="M3.3 14.5h2.2"/>
+</svg>
+</div><figcaption><span class="en">timelapse</span><span class="cn">时光动画</span></figcaption></figure></div></div><div class="grp"><h3>编辑与传输</h3><div class="icons"><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · undo · line -->
+  <path d="M4.8 10.2h10.5a4.6 4.6 0 0 1 0 9.2h-4.2"/>
+  <path d="M8.2 6.6 4.6 10.2l3.6 3.6"/>
+</svg>
+</div><figcaption><span class="en">undo</span><span class="cn">撤销</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · redo · line -->
+  <path d="M19.2 10.2H8.7a4.6 4.6 0 0 0 0 9.2h4.2"/>
+  <path d="M15.8 6.6 19.4 10.2l-3.6 3.6"/>
+</svg>
+</div><figcaption><span class="en">redo</span><span class="cn">重做</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · send · line -->
+  <path d="M20.3 3.7 3.6 10.4l6.9 2.8 2.8 7.1z"/>
+  <path d="M10.5 13.2 20.3 3.7"/>
+</svg>
+</div><figcaption><span class="en">send</span><span class="cn">发送</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · attachment · line -->
+  <path d="M17.9 10.7l-7.2 7.2a4.1 4.1 0 0 1-5.8-5.8l7.6-7.6a2.75 2.75 0 0 1 3.9 3.9l-7.6 7.6a1.4 1.4 0 0 1-2-2l6.9-6.9"/>
+</svg>
+</div><figcaption><span class="en">attachment</span><span class="cn">附件</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · more · line -->
+  <circle cx="6.1" cy="12.0" r="1.3" fill="currentColor" stroke="none"/>
+  <circle cx="12.0" cy="12.0" r="1.3" fill="currentColor" stroke="none"/>
+  <circle cx="17.9" cy="12.0" r="1.3" fill="currentColor" stroke="none"/>
+</svg>
+</div><figcaption><span class="en">more</span><span class="cn">更多</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · close · line -->
+  <path d="M6.5 6.5 17.5 17.5"/>
+  <path d="M17.5 6.5 6.5 17.5"/>
+</svg>
+</div><figcaption><span class="en">close</span><span class="cn">关闭</span></figcaption></figure><figure class="icell"><div class="glyph" style="--s:30px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · chevron · line -->
+  <path d="M9.9 6.7 15.2 12l-5.3 5.3"/>
+</svg>
+</div><figcaption><span class="en">chevron</span><span class="cn">折叠 / 展开</span></figcaption></figure></div></div>
+
+    <h3>激活 / 选中变体（双色）</h3>
+    <div class="chips"><div class="chip"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E7A46" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · ai-chat · active -->
+  <rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6.4" fill="#E6F2E9"/>
+  <path d="M7.2 4.4h9.6a3 3 0 0 1 3 3v5.9a3 3 0 0 1-3 3h-6.5l-4 3.3v-3.3H7.2a3 3 0 0 1-3-3V7.4a3 3 0 0 1 3-3z"/>
+  <path d="M12 7.8c.5 1.9 1.3 2.7 3.2 3.2-1.9.5-2.7 1.3-3.2 3.2-.5-1.9-1.3-2.7-3.2-3.2 1.9-.5 2.7-1.3 3.2-3.2z" fill="#1E7A46" stroke="none"/>
+</svg>
+</span>AI 问答</div><div class="chip"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E7A46" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · knowledge-base · active -->
+  <rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6.4" fill="#E6F2E9"/>
+  <path d="M12 3.6 3.9 7.9 12 12.2 20.1 7.9Z"/>
+  <path d="M3.9 11.9 12 16.2 20.1 11.9"/>
+  <path d="M3.9 15.9 12 20.2 20.1 15.9"/>
+</svg>
+</span>知识库</div><div class="chip"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E7A46" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · note · active -->
+  <rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6.4" fill="#E6F2E9"/>
+  <path d="M5.4 5.5a2.1 2.1 0 0 1 2.1-2.1h9.0a2.1 2.1 0 0 1 2.1 2.1v7.9l-5.1 5.1H7.5a2.1 2.1 0 0 1-2.1-2.1z"/>
+  <path d="M18.6 13.4h-2.7a2.4 2.4 0 0 0-2.4 2.4v2.7"/>
+  <path d="M8.5 8.3h5.2"/>
+  <path d="M8.5 11.6h2.9"/>
+</svg>
+</span>笔记</div><div class="chip"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E7A46" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · graph · active -->
+  <rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6.4" fill="#E6F2E9"/>
+  <circle cx="6.3" cy="7.5" r="2.45"/>
+  <circle cx="17.4" cy="9.3" r="2.05"/>
+  <circle cx="10.2" cy="16.6" r="2.45"/>
+  <path d="M8.5 8.0 15.4 8.9"/>
+  <path d="M7.1 9.7 9.4 14.3"/>
+  <path d="M12.2 15.7 15.9 10.8"/>
+</svg>
+</span>关系图谱</div><div class="chip"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E7A46" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · mindmap · active -->
+  <rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6.4" fill="#E6F2E9"/>
+  <rect x="8.9" y="9.2" width="6.3" height="5.6" rx="1.8"/>
+  <path d="M8.9 10.6C6.7 10.6 6.7 8.3 5.9 6.8"/>
+  <path d="M8.9 13.4C6.7 13.4 6.7 15.7 5.9 17.2"/>
+  <path d="M15.2 12h2.6"/>
+  <circle cx="4.7" cy="5.9" r="1.55" fill="#1E7A46" stroke="none"/>
+  <circle cx="4.7" cy="18.1" r="1.55" fill="#1E7A46" stroke="none"/>
+  <circle cx="19.3" cy="12.0" r="1.55" fill="#1E7A46" stroke="none"/>
+</svg>
+</span>思维导图</div><div class="chip"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E7A46" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · search · active -->
+  <rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6.4" fill="#E6F2E9"/>
+  <circle cx="10.7" cy="10.7" r="5.6"/>
+  <path d="M14.9 14.9 19.6 19.6"/>
+</svg>
+</span>搜索</div><div class="chip"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E7A46" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · settings · active -->
+  <rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6.4" fill="#E6F2E9"/>
+  <path d="M9.90 6.22L10.41 6.06L10.70 3.80L13.30 3.80L13.59 6.06L14.10 6.22L15.95 7.29L16.35 7.65L18.45 6.78L19.75 9.03L17.94 10.41L18.06 10.93L18.06 13.07L17.94 13.59L19.75 14.97L18.45 17.22L16.35 16.35L15.95 16.71L14.10 17.78L13.59 17.94L13.30 20.20L10.70 20.20L10.41 17.94L9.90 17.78L8.05 16.71L7.65 16.35L5.55 17.22L4.25 14.97L6.06 13.59L5.94 13.07L5.94 10.93L6.06 10.41L4.25 9.03L5.55 6.78L7.65 7.65L8.05 7.29Z"/>
+  <circle cx="12.0" cy="12.0" r="3.0"/>
+</svg>
+</span>设置</div><div class="chip"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E7A46" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · timelapse · active -->
+  <rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6.4" fill="#E6F2E9"/>
+  <circle cx="13.4" cy="12.2" r="7.4"/>
+  <path d="M13.4 8.5v3.9l2.7 1.6"/>
+  <path d="M3.3 9.9h2.2"/>
+  <path d="M2.9 12.2h3.2"/>
+  <path d="M3.3 14.5h2.2"/>
+</svg>
+</span>时光动画</div></div>
+
+    <h3>24px 实际大小</h3>
+    <div class="strip"><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · file-tree · line -->
+  <path d="M5.2 5.9v12.2"/>
+  <path d="M5.2 5.9h7.4"/>
+  <path d="M5.2 12h7.4"/>
+  <path d="M5.2 18.1h7.4"/>
+  <rect x="12.6" y="3.9" width="6.4" height="4.0" rx="1.2"/>
+  <rect x="12.6" y="10.0" width="6.4" height="4.0" rx="1.2"/>
+  <rect x="12.6" y="16.1" width="6.4" height="4.0" rx="1.2"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · folder · line -->
+  <path d="M3.7 7.6a2.1 2.1 0 0 1 2.1-2.1h2.8c.6 0 1.2.25 1.6.7l.75.9h7.2a2.1 2.1 0 0 1 2.1 2.1v7a2.1 2.1 0 0 1-2.1 2.1H5.8a2.1 2.1 0 0 1-2.1-2.1z"/>
+  <path d="M3.9 9.6h16.2"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · markdown · line -->
+  <path d="M6.5 3.6h6.8l4.2 4.2v11.4a1.7 1.7 0 0 1-1.7 1.7H6.5a1.7 1.7 0 0 1-1.7-1.7V5.3a1.7 1.7 0 0 1 1.7-1.7z"/>
+  <path d="M13.3 3.6v4.2h4.2"/>
+  <path d="M7.5 17.2v-3.2l1.85 2 1.85-2v3.2"/>
+  <path d="M14.9 13.7v3.5m0 0 1.15-1.15M14.9 17.2l-1.15-1.15"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · mindmap · line -->
+  <rect x="8.9" y="9.2" width="6.3" height="5.6" rx="1.8"/>
+  <path d="M8.9 10.6C6.7 10.6 6.7 8.3 5.9 6.8"/>
+  <path d="M8.9 13.4C6.7 13.4 6.7 15.7 5.9 17.2"/>
+  <path d="M15.2 12h2.6"/>
+  <circle cx="4.7" cy="5.9" r="1.55" fill="currentColor" stroke="none"/>
+  <circle cx="4.7" cy="18.1" r="1.55" fill="currentColor" stroke="none"/>
+  <circle cx="19.3" cy="12.0" r="1.55" fill="currentColor" stroke="none"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · knowledge-base · line -->
+  <path d="M12 3.6 3.9 7.9 12 12.2 20.1 7.9Z"/>
+  <path d="M3.9 11.9 12 16.2 20.1 11.9"/>
+  <path d="M3.9 15.9 12 20.2 20.1 15.9"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · note · line -->
+  <path d="M5.4 5.5a2.1 2.1 0 0 1 2.1-2.1h9.0a2.1 2.1 0 0 1 2.1 2.1v7.9l-5.1 5.1H7.5a2.1 2.1 0 0 1-2.1-2.1z"/>
+  <path d="M18.6 13.4h-2.7a2.4 2.4 0 0 0-2.4 2.4v2.7"/>
+  <path d="M8.5 8.3h5.2"/>
+  <path d="M8.5 11.6h2.9"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · search · line -->
+  <circle cx="10.7" cy="10.7" r="5.6"/>
+  <path d="M14.9 14.9 19.6 19.6"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · filter · line -->
+  <path d="M4.9 5.6h14.2l-5.6 6.5v5.5l-3.2 1.9v-7.4z"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · tag · line -->
+  <path d="M4.5 10.9V6.1A1.6 1.6 0 0 1 6.1 4.5h4.8c.42 0 .83.17 1.13.47l8.3 8.3c.62.62.62 1.64 0 2.26l-4.4 4.4c-.62.62-1.64.62-2.26 0l-8.3-8.3a1.6 1.6 0 0 1-.47-1.13z"/>
+  <circle cx="8.35" cy="8.35" r="1.05" fill="currentColor" stroke="none"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · link · line -->
+  <path d="M13.4 10.6 10.6 13.4"/>
+  <path d="M13.9 7.9 15.6 6.2a3.6 3.6 0 0 1 5.1 5.1l-1.7 1.7"/>
+  <path d="M10.1 16.1 8.4 17.8a3.6 3.6 0 0 1-5.1-5.1l1.7-1.7"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · graph · line -->
+  <circle cx="6.3" cy="7.5" r="2.45"/>
+  <circle cx="17.4" cy="9.3" r="2.05"/>
+  <circle cx="10.2" cy="16.6" r="2.45"/>
+  <path d="M8.5 8.0 15.4 8.9"/>
+  <path d="M7.1 9.7 9.4 14.3"/>
+  <path d="M12.2 15.7 15.9 10.8"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · settings · line -->
+  <path d="M9.90 6.22L10.41 6.06L10.70 3.80L13.30 3.80L13.59 6.06L14.10 6.22L15.95 7.29L16.35 7.65L18.45 6.78L19.75 9.03L17.94 10.41L18.06 10.93L18.06 13.07L17.94 13.59L19.75 14.97L18.45 17.22L16.35 16.35L15.95 16.71L14.10 17.78L13.59 17.94L13.30 20.20L10.70 20.20L10.41 17.94L9.90 17.78L8.05 16.71L7.65 16.35L5.55 17.22L4.25 14.97L6.06 13.59L5.94 13.07L5.94 10.93L6.06 10.41L4.25 9.03L5.55 6.78L7.65 7.65L8.05 7.29Z"/>
+  <circle cx="12.0" cy="12.0" r="3.0"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · plus · line -->
+  <path d="M12 5.2v13.6"/>
+  <path d="M5.2 12h13.6"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · import · line -->
+  <path d="M12 4.2v9.3"/>
+  <path d="M8.8 10.4 12 13.6l3.2-3.2"/>
+  <path d="M4.7 15.3v2.6a2.1 2.1 0 0 0 2.1 2.1h10.4a2.1 2.1 0 0 0 2.1-2.1v-2.6"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · export · line -->
+  <path d="M12 13.7V4.4"/>
+  <path d="M8.8 7.6 12 4.4l3.2 3.2"/>
+  <path d="M4.7 15.3v2.6a2.1 2.1 0 0 0 2.1 2.1h10.4a2.1 2.1 0 0 0 2.1-2.1v-2.6"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · split · line -->
+  <rect x="4.0" y="5.0" width="16.0" height="14.0" rx="2.3"/>
+  <path d="M12 5.0v14.0"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · reading · line -->
+  <path d="M12 6.6C10.1 5.2 7.3 4.5 4.4 4.8v13.6c2.9-.3 5.7.4 7.6 1.8 1.9-1.4 4.7-2.1 7.6-1.8V4.8c-2.9-.3-5.7.4-7.6 1.8z"/>
+  <path d="M12 6.6v13.6"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · undo · line -->
+  <path d="M4.8 10.2h10.5a4.6 4.6 0 0 1 0 9.2h-4.2"/>
+  <path d="M8.2 6.6 4.6 10.2l3.6 3.6"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · redo · line -->
+  <path d="M19.2 10.2H8.7a4.6 4.6 0 0 0 0 9.2h4.2"/>
+  <path d="M15.8 6.6 19.4 10.2l-3.6 3.6"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · send · line -->
+  <path d="M20.3 3.7 3.6 10.4l6.9 2.8 2.8 7.1z"/>
+  <path d="M10.5 13.2 20.3 3.7"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · attachment · line -->
+  <path d="M17.9 10.7l-7.2 7.2a4.1 4.1 0 0 1-5.8-5.8l7.6-7.6a2.75 2.75 0 0 1 3.9 3.9l-7.6 7.6a1.4 1.4 0 0 1-2-2l6.9-6.9"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · more · line -->
+  <circle cx="6.1" cy="12.0" r="1.3" fill="currentColor" stroke="none"/>
+  <circle cx="12.0" cy="12.0" r="1.3" fill="currentColor" stroke="none"/>
+  <circle cx="17.9" cy="12.0" r="1.3" fill="currentColor" stroke="none"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · close · line -->
+  <path d="M6.5 6.5 17.5 17.5"/>
+  <path d="M17.5 6.5 6.5 17.5"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · chevron · line -->
+  <path d="M9.9 6.7 15.2 12l-5.3 5.3"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · timelapse · line -->
+  <circle cx="13.4" cy="12.2" r="7.4"/>
+  <path d="M13.4 8.5v3.9l2.7 1.6"/>
+  <path d="M3.3 9.9h2.2"/>
+  <path d="M2.9 12.2h3.2"/>
+  <path d="M3.3 14.5h2.2"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · broken-link · line -->
+  <path d="M13.6 10.4 10.4 13.6"/>
+  <path d="M14.2 8.1 15.7 6.6a3.4 3.4 0 0 1 4.8 4.8l-1.6 1.6"/>
+  <path d="M9.8 15.9 8.3 17.4a3.4 3.4 0 0 1-4.8-4.8l1.6-1.6"/>
+  <path d="M9.9 9.9 12 12"/>
+  <path d="M12 12l2.1 2.1"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · ai-chat · line -->
+  <path d="M7.2 4.4h9.6a3 3 0 0 1 3 3v5.9a3 3 0 0 1-3 3h-6.5l-4 3.3v-3.3H7.2a3 3 0 0 1-3-3V7.4a3 3 0 0 1 3-3z"/>
+  <path d="M12 7.8c.5 1.9 1.3 2.7 3.2 3.2-1.9.5-2.7 1.3-3.2 3.2-.5-1.9-1.3-2.7-3.2-3.2 1.9-.5 2.7-1.3 3.2-3.2z" fill="currentColor" stroke="none"/>
+</svg>
+</span><span class="i"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · help · line -->
+  <circle cx="12.0" cy="12.0" r="8.0"/>
+  <path d="M9.7 9.4a2.4 2.4 0 1 1 3.5 2.2c-.75.42-1.2.95-1.2 1.75v.5"/>
+  <circle cx="12.0" cy="17.1" r="1.0" fill="currentColor" stroke="none"/>
+</svg>
+</span></div>
+    <p class="note">这一行按 24px 原大显示，用于检验小尺寸清晰度；32 / 48 导出保持同一笔宽比例。</p>
+
+    <h3>导出尺寸</h3>
+    <div class="sizes"><div class="set"><span class="i" style="width:24px;height:24px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · mindmap · line -->
+  <rect x="8.9" y="9.2" width="6.3" height="5.6" rx="1.8"/>
+  <path d="M8.9 10.6C6.7 10.6 6.7 8.3 5.9 6.8"/>
+  <path d="M8.9 13.4C6.7 13.4 6.7 15.7 5.9 17.2"/>
+  <path d="M15.2 12h2.6"/>
+  <circle cx="4.7" cy="5.9" r="1.55" fill="currentColor" stroke="none"/>
+  <circle cx="4.7" cy="18.1" r="1.55" fill="currentColor" stroke="none"/>
+  <circle cx="19.3" cy="12.0" r="1.55" fill="currentColor" stroke="none"/>
+</svg>
+</span><span>24</span></div><div class="set"><span class="i" style="width:32px;height:32px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · mindmap · line -->
+  <rect x="8.9" y="9.2" width="6.3" height="5.6" rx="1.8"/>
+  <path d="M8.9 10.6C6.7 10.6 6.7 8.3 5.9 6.8"/>
+  <path d="M8.9 13.4C6.7 13.4 6.7 15.7 5.9 17.2"/>
+  <path d="M15.2 12h2.6"/>
+  <circle cx="4.7" cy="5.9" r="1.55" fill="currentColor" stroke="none"/>
+  <circle cx="4.7" cy="18.1" r="1.55" fill="currentColor" stroke="none"/>
+  <circle cx="19.3" cy="12.0" r="1.55" fill="currentColor" stroke="none"/>
+</svg>
+</span><span>32</span></div><div class="set"><span class="i" style="width:48px;height:48px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · mindmap · line -->
+  <rect x="8.9" y="9.2" width="6.3" height="5.6" rx="1.8"/>
+  <path d="M8.9 10.6C6.7 10.6 6.7 8.3 5.9 6.8"/>
+  <path d="M8.9 13.4C6.7 13.4 6.7 15.7 5.9 17.2"/>
+  <path d="M15.2 12h2.6"/>
+  <circle cx="4.7" cy="5.9" r="1.55" fill="currentColor" stroke="none"/>
+  <circle cx="4.7" cy="18.1" r="1.55" fill="currentColor" stroke="none"/>
+  <circle cx="19.3" cy="12.0" r="1.55" fill="currentColor" stroke="none"/>
+</svg>
+</span><span>48</span></div><div class="set"><span class="i" style="width:24px;height:24px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E7A46" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · mindmap · active -->
+  <rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6.4" fill="#E6F2E9"/>
+  <rect x="8.9" y="9.2" width="6.3" height="5.6" rx="1.8"/>
+  <path d="M8.9 10.6C6.7 10.6 6.7 8.3 5.9 6.8"/>
+  <path d="M8.9 13.4C6.7 13.4 6.7 15.7 5.9 17.2"/>
+  <path d="M15.2 12h2.6"/>
+  <circle cx="4.7" cy="5.9" r="1.55" fill="#1E7A46" stroke="none"/>
+  <circle cx="4.7" cy="18.1" r="1.55" fill="#1E7A46" stroke="none"/>
+  <circle cx="19.3" cy="12.0" r="1.55" fill="#1E7A46" stroke="none"/>
+</svg>
+</span><span>24 active</span></div><div class="set"><span class="i" style="width:48px;height:48px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E7A46" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · mindmap · active -->
+  <rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6.4" fill="#E6F2E9"/>
+  <rect x="8.9" y="9.2" width="6.3" height="5.6" rx="1.8"/>
+  <path d="M8.9 10.6C6.7 10.6 6.7 8.3 5.9 6.8"/>
+  <path d="M8.9 13.4C6.7 13.4 6.7 15.7 5.9 17.2"/>
+  <path d="M15.2 12h2.6"/>
+  <circle cx="4.7" cy="5.9" r="1.55" fill="#1E7A46" stroke="none"/>
+  <circle cx="4.7" cy="18.1" r="1.55" fill="#1E7A46" stroke="none"/>
+  <circle cx="19.3" cy="12.0" r="1.55" fill="#1E7A46" stroke="none"/>
+</svg>
+</span><span>48 active</span></div></div>
+  </section>
+
+  <section id="ray">
+    <div class="shead"><span class="snum">03</span><h2>Ray 形象</h2></div>
+    <p class="sdesc">Ray 是一个圆角方块头的小助手：一顶两级绿的几何帽子、两只竖向圆角眼、一条弧线嘴。帽子由「帽冠 + 帽檐」两块圆角矩形拼成，没有任何写实细节。它足够简单——缩到 24px 只剩四个形状时，仍然认得出。</p>
+    <div class="grid g4"><div class="raycell"><div class="stage"><img src="ray/png/ray-avatar-128.png" width="128" height="128" alt="正面头像"></div><div><h4>正面头像</h4><p>默认状态，浅色界面通用</p></div></div><div class="raycell"><div class="stage dark"><img src="ray/png/ray-avatar-dark-128.png" width="128" height="128" alt="深色背景"></div><div><h4>深色背景</h4><p>图标栏 / 深色面板 / 启动图</p></div></div><div class="raycell"><div class="stage"><img src="ray/png/ray-thinking-128.png" width="128" height="128" alt="思考态"></div><div><h4>思考态</h4><p>等待首个 token 时使用</p></div></div><div class="raycell"><div class="stage"><img src="ray/png/ray-loading-128.png" width="128" height="128" alt="加载态"></div><div><h4>加载态</h4><p>三点依次呼吸，可循环</p></div></div></div>
+
+    <h3>尺寸阶梯</h3>
+    <div class="ladder"><figure><img src="ray/png/ray-avatar-24.png" width="24" height="24" alt="24"><figcaption>24 px</figcaption></figure><figure><img src="ray/png/ray-avatar-64.png" width="64" height="64" alt="64"><figcaption>64 px</figcaption></figure><figure><img src="ray/png/ray-avatar-128.png" width="128" height="128" alt="128"><figcaption>128 px</figcaption></figure><figure><img src="ray/png/ray-avatar-256.png" width="256" height="256" alt="256"><figcaption>256 px</figcaption></figure></div>
+    <p class="note">24 使用简化版，其余为 128 原图等比导出；512 用于启动图与分享卡片，文件在 <code>ray/png/</code> 下。</p>
+
+    <h3>动效建议</h3>
+    <div class="grid g2">
+      <div class="card pad"><div class="stage ld anim"><svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+<rect x="24" y="32" width="78" height="77" rx="27.3" fill="#1A1D1B"/><circle cx="48.57" cy="72.04" r="5.62" fill="#F4F6F2" opacity="1"/><circle cx="63" cy="72.04" r="5.62" fill="#F4F6F2" opacity="0.72"/><circle cx="77.43" cy="72.04" r="5.62" fill="#F4F6F2" opacity="0.45"/><rect x="21.04" y="28" width="84.01" height="12.01" rx="6.01" fill="#1E7A46"/><rect x="32.97" y="7.98" width="60.06" height="28.03" rx="11" fill="#2E9E60"/>
+</svg></div>
+        <div class="cap"><b>加载态</b><code>1.3s · 三点依次呼吸</code></div></div>
+      <div class="card pad"><div class="stage th anim"><svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+<rect x="24" y="32" width="78" height="77" rx="27.3" fill="#1A1D1B"/><path d="M52.7 67.42 H45.53" stroke="#F4F6F2" stroke-width="4.24" stroke-linecap="round"/><path d="M73.3 67.42 H80.47" stroke="#F4F6F2" stroke-width="4.24" stroke-linecap="round"/><path d="M56.6 85.9 Q63 89.37 69.4 85.9" fill="none" stroke="#F4F6F2" stroke-width="3.85" stroke-linecap="round"/><rect x="21.04" y="28" width="84.01" height="12.01" rx="6.01" fill="#1E7A46"/><rect x="32.97" y="7.98" width="60.06" height="28.03" rx="11" fill="#2E9E60"/><circle cx="106.68" cy="68.96" r="4.8" fill="#1A1D1B" opacity="1.0"/><circle cx="112.92" cy="60.49" r="3.9" fill="#1A1D1B" opacity="0.75"/><circle cx="117.6" cy="52.79" r="2.9" fill="#1A1D1B" opacity="0.55"/>
+</svg></div>
+        <div class="cap"><b>思考态</b><code>2s · 三个灰点依次浮起</code></div></div>
+    </div>
+    <p class="note">动效刻意做得很轻：只改变透明度与 1.5px 位移，不做旋转、弹跳或缩放；与界面的取数节奏一致，不抢注意力。实现方式见本页样式（<code>@keyframes</code>），在真实应用里用同一份 SVG 加 CSS 即可。</p>
+
+    <h3>24px 简化方案</h3>
+    <div class="zoom">
+      <div class="big"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+<rect x="3.3" y="5.1" width="17.4" height="3.1" rx="1.55" fill="#1E7A46"/>
+<rect x="6.5" y="1.2" width="11" height="5.8" rx="2.7" fill="#2E9E60"/>
+<rect x="3.3" y="6.3" width="17.4" height="14.5" rx="5.5" fill="#1A1D1B"/>
+<circle cx="8.5" cy="12.7" r="1.7" fill="#F4F6F2"/>
+<circle cx="15.5" cy="12.7" r="1.7" fill="#F4F6F2"/>
+<path d="M9.2 16.3q2.8 2.2 5.6 0" fill="none" stroke="#F4F6F2" stroke-width="1.4" stroke-linecap="round"/>
+</svg></div>
+      <div class="txt">
+        <b style="color:var(--ink);display:block;margin-bottom:6px">单独绘制，不是缩放</b>
+        头部放大到 17.4px、帽子放大到 11 × 5.8px 并把帽檐加厚到 3.1px、眼睛由竖条改为 3.4px 圆点、嘴部弧线加粗到 1.4px。
+        <br><br>24px 以下请用 <code>ray-avatar-24.svg</code>，不要直接缩放 128 版本——按比例缩小后眼白会糊成灰点。
+      </div>
+    </div>
+
+    <h3>空状态与欢迎大图</h3>
+    <div class="illus">
+      <div class="stage"><img src="ray/png/ray-empty-640.png" alt="empty state"></div>
+      <div class="stage"><img src="ray/png/ray-hero-960.png" alt="hero"></div>
+    </div>
+    <p class="note">空状态 640 × 420：Ray 站在两张灰线卡片下方，虚线表示「还没连上的知识」。欢迎大图 960 × 560：Ray 在浅绿光晕里，右侧两张卡片分别代表文档与关系图谱。</p>
+  </section>
+
+  <section id="rules">
+    <div class="shead"><span class="snum">04</span><h2>使用规范</h2></div>
+    <p class="sdesc">图标与 Ray 共享同一套几何语言：圆角、等粗、几何化、无渐变、无拟物。</p>
+
+    <h3>网格与描边</h3>
+    <div class="grid g2">
+      <div class="card pad"><div class="griddiagram"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="24" height="24" fill="#FBFCFA" stroke="#E3E7E0" stroke-width=".12"/><g stroke="#E8ECE4" stroke-width=".1"><line x1="1" y1="0" x2="1" y2="24"/><line x1="2" y1="0" x2="2" y2="24"/><line x1="3" y1="0" x2="3" y2="24"/><line x1="4" y1="0" x2="4" y2="24"/><line x1="5" y1="0" x2="5" y2="24"/><line x1="6" y1="0" x2="6" y2="24"/><line x1="7" y1="0" x2="7" y2="24"/><line x1="8" y1="0" x2="8" y2="24"/><line x1="9" y1="0" x2="9" y2="24"/><line x1="10" y1="0" x2="10" y2="24"/><line x1="11" y1="0" x2="11" y2="24"/><line x1="12" y1="0" x2="12" y2="24"/><line x1="13" y1="0" x2="13" y2="24"/><line x1="14" y1="0" x2="14" y2="24"/><line x1="15" y1="0" x2="15" y2="24"/><line x1="16" y1="0" x2="16" y2="24"/><line x1="17" y1="0" x2="17" y2="24"/><line x1="18" y1="0" x2="18" y2="24"/><line x1="19" y1="0" x2="19" y2="24"/><line x1="20" y1="0" x2="20" y2="24"/><line x1="21" y1="0" x2="21" y2="24"/><line x1="22" y1="0" x2="22" y2="24"/><line x1="23" y1="0" x2="23" y2="24"/><line x1="0" y1="1" x2="24" y2="1"/><line x1="0" y1="2" x2="24" y2="2"/><line x1="0" y1="3" x2="24" y2="3"/><line x1="0" y1="4" x2="24" y2="4"/><line x1="0" y1="5" x2="24" y2="5"/><line x1="0" y1="6" x2="24" y2="6"/><line x1="0" y1="7" x2="24" y2="7"/><line x1="0" y1="8" x2="24" y2="8"/><line x1="0" y1="9" x2="24" y2="9"/><line x1="0" y1="10" x2="24" y2="10"/><line x1="0" y1="11" x2="24" y2="11"/><line x1="0" y1="12" x2="24" y2="12"/><line x1="0" y1="13" x2="24" y2="13"/><line x1="0" y1="14" x2="24" y2="14"/><line x1="0" y1="15" x2="24" y2="15"/><line x1="0" y1="16" x2="24" y2="16"/><line x1="0" y1="17" x2="24" y2="17"/><line x1="0" y1="18" x2="24" y2="18"/><line x1="0" y1="19" x2="24" y2="19"/><line x1="0" y1="20" x2="24" y2="20"/><line x1="0" y1="21" x2="24" y2="21"/><line x1="0" y1="22" x2="24" y2="22"/><line x1="0" y1="23" x2="24" y2="23"/></g><rect x="2" y="2" width="20" height="20" stroke="#A9B6A6" stroke-width=".16" stroke-dasharray=".5 .5"/><g style="color:#1A1D1B"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · mindmap · line -->
+  <rect x="8.9" y="9.2" width="6.3" height="5.6" rx="1.8"/>
+  <path d="M8.9 10.6C6.7 10.6 6.7 8.3 5.9 6.8"/>
+  <path d="M8.9 13.4C6.7 13.4 6.7 15.7 5.9 17.2"/>
+  <path d="M15.2 12h2.6"/>
+  <circle cx="4.7" cy="5.9" r="1.55" fill="currentColor" stroke="none"/>
+  <circle cx="4.7" cy="18.1" r="1.55" fill="currentColor" stroke="none"/>
+  <circle cx="19.3" cy="12.0" r="1.55" fill="currentColor" stroke="none"/>
+</svg>
+</g><rect x="1" y="1" width="22" height="22" stroke="#2E9E60" stroke-width=".14"/></svg>
+        <div class="txt"><b>24 网格</b><br>有效区 20 × 20（2px 内边距），1.5px 笔宽居中于路径。绿色框为导出血框，虚线内为有效区。<br><br>导出 32 / 48 时不改描边数值，由 SVG 等比缩放。</div></div></div>
+      <div class="card pad"><table class="spec">
+        <tr><th>用途</th><th>建议尺寸</th><th>颜色</th></tr>
+        <tr><td>工具栏 / 图标栏</td><td>18–24</td><td>墨色 / 白色</td></tr>
+        <tr><td>列表与菜单</td><td>16–20</td><td>墨色 70%</td></tr>
+        <tr><td>空状态</td><td>32–48</td><td>墨色</td></tr>
+        <tr><td>选中态</td><td>20–24</td><td><code>#1E7A46</code> + <code>#E6F2E9</code></td></tr>
+        <tr><td>Ray 头像</td><td>24 / 40 / 64 / 128</td><td>墨色 + 绿帽子</td></tr>
+      </table></div>
+    </div>
+
+    <h3>色彩</h3>
+    <div class="swatches">
+      <div class="sw"><div class="top" style="background:#1A1D1B"></div><div class="info"><b>Ink</b><code>#1A1D1B</code></div></div>
+      <div class="sw"><div class="top" style="background:#5C6660"></div><div class="info"><b>Ink 2</b><code>#5C6660</code></div></div>
+      <div class="sw"><div class="top" style="background:#F6F7F3;border-bottom:1px solid #E3E7E0"></div><div class="info"><b>Surface</b><code>#F6F7F3</code></div></div>
+      <div class="sw"><div class="top" style="background:#171A18"></div><div class="info"><b>Rail</b><code>#171A18</code></div></div>
+      <div class="sw"><div class="top" style="background:#2E9E60"></div><div class="info"><b>Green</b><code>#2E9E60</code></div></div>
+      <div class="sw"><div class="top" style="background:#E6F2E9"></div><div class="info"><b>Green tint</b><code>#E6F2E9</code></div></div>
+    </div>
+
+    <h3>可用 / 不可用</h3>
+    <div class="rules"><div class="rule ok"><div class="demo"><span style="width:64px;height:64px;color:#1A1D1B"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · markdown · line -->
+  <path d="M6.5 3.6h6.8l4.2 4.2v11.4a1.7 1.7 0 0 1-1.7 1.7H6.5a1.7 1.7 0 0 1-1.7-1.7V5.3a1.7 1.7 0 0 1 1.7-1.7z"/>
+  <path d="M13.3 3.6v4.2h4.2"/>
+  <path d="M7.5 17.2v-3.2l1.85 2 1.85-2v3.2"/>
+  <path d="M14.9 13.7v3.5m0 0 1.15-1.15M14.9 17.2l-1.15-1.15"/>
+</svg>
+</span></div><div class="body"><b>线性 1.5px，用于 24 网格</b><p>导出 24 / 32 / 48 时保持同一描边比例，不做像素级加粗。</p></div></div><div class="rule ok"><div class="demo"><div style="display:flex;gap:10px;background:#171A18;padding:14px 16px;border-radius:12px"><span style="width:22px;height:22px;color:#F4F6F2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · folder · line -->
+  <path d="M3.7 7.6a2.1 2.1 0 0 1 2.1-2.1h2.8c.6 0 1.2.25 1.6.7l.75.9h7.2a2.1 2.1 0 0 1 2.1 2.1v7a2.1 2.1 0 0 1-2.1 2.1H5.8a2.1 2.1 0 0 1-2.1-2.1z"/>
+  <path d="M3.9 9.6h16.2"/>
+</svg>
+</span><span style="width:22px;height:22px;color:#F4F6F2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · note · line -->
+  <path d="M5.4 5.5a2.1 2.1 0 0 1 2.1-2.1h9.0a2.1 2.1 0 0 1 2.1 2.1v7.9l-5.1 5.1H7.5a2.1 2.1 0 0 1-2.1-2.1z"/>
+  <path d="M18.6 13.4h-2.7a2.4 2.4 0 0 0-2.4 2.4v2.7"/>
+  <path d="M8.5 8.3h5.2"/>
+  <path d="M8.5 11.6h2.9"/>
+</svg>
+</span><span style="width:22px;height:22px;color:#4CBA7F"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · graph · line -->
+  <circle cx="6.3" cy="7.5" r="2.45"/>
+  <circle cx="17.4" cy="9.3" r="2.05"/>
+  <circle cx="10.2" cy="16.6" r="2.45"/>
+  <path d="M8.5 8.0 15.4 8.9"/>
+  <path d="M7.1 9.7 9.4 14.3"/>
+  <path d="M12.2 15.7 15.9 10.8"/>
+</svg>
+</span></div></div><div class="body"><b>深色栏使用反白图标</b><p>深色底用 inverse 白色图标，选中项加浅色底片。</p></div></div><div class="rule ok"><div class="demo"><div style="width:56px;height:56px"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E7A46" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · knowledge-base · active -->
+  <rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6.4" fill="#E6F2E9"/>
+  <path d="M12 3.6 3.9 7.9 12 12.2 20.1 7.9Z"/>
+  <path d="M3.9 11.9 12 16.2 20.1 11.9"/>
+  <path d="M3.9 15.9 12 20.2 20.1 15.9"/>
+</svg>
+</div></div><div class="body"><b>激活态 = 绿色底片 + 绿色描边</b><p>同一套几何，只替换颜色层，形状与笔宽不变。</p></div></div></div>
+    <div class="rules" style="margin-top:14px"><div class="rule no"><div class="demo"><span class="squash" style="color:#1A1D1B"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · folder · line -->
+  <path d="M3.7 7.6a2.1 2.1 0 0 1 2.1-2.1h2.8c.6 0 1.2.25 1.6.7l.75.9h7.2a2.1 2.1 0 0 1 2.1 2.1v7a2.1 2.1 0 0 1-2.1 2.1H5.8a2.1 2.1 0 0 1-2.1-2.1z"/>
+  <path d="M3.9 9.6h16.2"/>
+</svg>
+</span></div><div class="body"><b>不要拉伸或压扁</b><p>等比缩放；非等比变形会破坏 1.5px 描边的视觉一致。</p></div></div><div class="rule no"><div class="demo"><span style="width:52px;height:52px;color:#1A1D1B;filter:drop-shadow(0 5px 4px rgba(0,0,0,.4))"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · tag · line -->
+  <path d="M4.5 10.9V6.1A1.6 1.6 0 0 1 6.1 4.5h4.8c.42 0 .83.17 1.13.47l8.3 8.3c.62.62.62 1.64 0 2.26l-4.4 4.4c-.62.62-1.64.62-2.26 0l-8.3-8.3a1.6 1.6 0 0 1-.47-1.13z"/>
+  <circle cx="8.35" cy="8.35" r="1.05" fill="currentColor" stroke="none"/>
+</svg>
+</span></div><div class="body"><b>不要加阴影、渐变或改笔宽</b><p>描边统一 1.5px、圆角端点；不叠加发光与投影。</p></div></div><div class="rule no"><div class="demo"><div style="padding:13px;border-radius:10px;background:#2E9E60;display:flex;gap:9px"><span style="width:22px;height:22px;color:#1A1D1B"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · search · line -->
+  <circle cx="10.7" cy="10.7" r="5.6"/>
+  <path d="M14.9 14.9 19.6 19.6"/>
+</svg>
+</span><span style="width:22px;height:22px;color:#1A1D1B"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- MindFlow icon set · link · line -->
+  <path d="M13.4 10.6 10.6 13.4"/>
+  <path d="M13.9 7.9 15.6 6.2a3.6 3.6 0 0 1 5.1 5.1l-1.7 1.7"/>
+  <path d="M10.1 16.1 8.4 17.8a3.6 3.6 0 0 1-5.1-5.1l1.7-1.7"/>
+</svg>
+</span></div></div><div class="body"><b>不要在绿色底上直接用墨色图标</b><p>彩色底请改用纯白单色版本，对比度 ≥ 3:1。</p></div></div></div>
+  </section>
+
+  <section id="files">
+    <div class="shead"><span class="snum">05</span><h2>文件清单</h2></div>
+    <p class="sdesc">SVG 为源文件，PNG 为常用尺寸导出。线性图标 SVG 使用 <code>stroke="currentColor"</code>，内联后可直接继承文字颜色；作为 <code>&lt;img&gt;</code> 引用时默认按黑色渲染。</p>
+    <div class="tree"><b>ray-brand-kit/</b>
+├── <b>index.html</b>          <i>展示页（本文件），双击即可打开</i>
+├── <b>USAGE.md</b>            <i>使用说明：尺寸 / 颜色 / 留白 / 可用与不可用</i>
+├── <b>logo/</b>
+│   ├── svg/              <i>mark · inverse · mono · glyph · lockup ×2 · app-icon</i>
+│   └── png/              <i>mark 24/32/48/128/256 · app-icon 512/1024</i>
+├── <b>icons/</b>
+│   ├── svg/line/         <i>28 个线性图标（24 网格，stroke=currentColor）</i>
+│   ├── svg/active/       <i>28 个选中 / 激活双色变体</i>
+│   └── png/
+│       ├── 24/           <i>line · active · inverse</i>
+│       ├── 32/           <i>line · active</i>
+│       └── 48/           <i>line · active · inverse</i>
+└── <b>ray/</b>
+    ├── svg/              <i>avatar · dark · thinking · loading · 24px 简化 · empty · hero</i>
+    └── png/              <i>24/64/128/256/512 · 深色 64–512 · 思考 / 加载 128/256 · empty 640 · hero 960</i></div>
+    <div class="grid g3" style="margin-top:14px">
+      <div class="card pad"><div class="cap" style="margin:0"><b>图标接入</b></div>
+        <pre class="tree" style="border:0;padding:12px 0 0;background:transparent;margin:0">&lt;img src="icons/png/24/line/search.png"&gt;
+
+&lt;!-- 或内联，继承 color --&gt;
+&lt;span class="icon"&gt;…svg…&lt;/span&gt;</pre></div>
+      <div class="card pad"><div class="cap" style="margin:0"><b>Ray 接入</b></div>
+        <pre class="tree" style="border:0;padding:12px 0 0;background:transparent;margin:0">&lt;img src="ray/png/ray-avatar-64.png"
+     width="40" height="40" alt="Ray"&gt;</pre></div>
+      <div class="card pad"><div class="cap" style="margin:0"><b>深色底</b></div>
+        <pre class="tree" style="border:0;padding:12px 0 0;background:transparent;margin:0">icons/png/24/inverse/*.png
+icons/png/48/inverse/*.png
+ray/png/ray-avatar-dark-*.png</pre></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>MindFlow · Ray brand kit · 图标 28 / 状态 2 / 尺寸 3</span>
+    <span>墨 #1A1D1B · 绿 #2E9E60 · 24 网格 · 1.5px</span>
+  </footer>
+</div>
+</body>
+</html>

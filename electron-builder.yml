@@ -1,0 +1,55 @@
+appId: com.mindflow.desktop
+productName: MindFlow
+copyright: MindFlow
+
+directories:
+  output: release
+  buildResources: build
+
+# 只打包构建产物与主进程，前端依赖已在构建时内联，无需 node_modules
+files:
+  - dist/**/*
+  - electron/main.cjs
+  - electron/bridge.cjs
+  - electron/icon.png
+  - package.json
+  - '!**/node_modules/**'
+
+extraMetadata:
+  main: electron/main.cjs
+
+asar: true
+
+# 仅本地打包，不生成自动更新元数据
+publish: null
+
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: icon.png
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: MindFlow
+
+linux:
+  # AppImage 打包需要在 Windows 上创建符号链接（需管理员或开发者模式），
+  # 这里改用可直接解压运行的便携归档；在 Linux 上可自行加 AppImage target。
+  target:
+    - target: tar.gz
+      arch:
+        - x64
+  category: Office
+  icon: icon.png
+  executableName: mindflow
+  maintainer: MindFlow
+  synopsis: 本地知识工作台：页面与块、导图 / 文档双视图、知识库问答

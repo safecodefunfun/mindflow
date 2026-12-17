@@ -1,0 +1,43 @@
+{
+  "name": "mindflow",
+  "private": true,
+  "version": "1.0.0",
+  "description": "MindFlow 库 —— 页面与块、导图/文档双视图、跨页引用与关系图谱",
+  "author": "MindFlow",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "storage": "node server/start.ts",
+    "mcp": "node server/mcp-server.ts",
+    "mcp-bridge": "node server/mcp-bridge.ts",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "mock:model": "node mock/model-server.mjs",
+    "build:app": "node scripts/build-app.mjs",
+    "build:electron": "node scripts/build-electron.mjs",
+    "desktop": "npm run build:app && npm run build:electron && electron .",
+    "dist:win": "npm run build:app && npm run build:electron && electron-builder --win",
+    "dist:linux": "npm run build:app && npm run build:electron && electron-builder --linux"
+  },
+  "dependencies": {
+    "jszip": "^3.10.2",
+    "mammoth": "^1.13.1",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
+    "https-proxy-agent": "^9.1.0",
+    "oxlint": "^1.97.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.3"
+  }
+}
