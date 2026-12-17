@@ -227,6 +227,30 @@ function errorDetail(body: string): string {
   }
 }
 
+interface ProxyFailure {
+  target: string
+  code: string
+}
+
+/** 同源代理（vite.config.ts）连不上上游时会回一份带 source 标记的诊断信息 */
+function proxyFailureOf(body: string): ProxyFailure | null {
+  const text = body.trim()
+  if (!text) return null
+  try {
+    const parsed = JSON.parse(text) as {
+      error?: { source?: unknown; target?: unknown; code?: unknown }
+    }
+    const error = parsed.error
+    if (!error || error.source !== 'mindflow-model-proxy') return null
+    return {
+      target: textOf(error.target) || '上游接口',
+      code: textOf(error.code) || 'PROXY_ERROR',
+    }
+  } catch {
+    return null
+  }
+}
+
 /** 服务商的错误文本里是否在说「模型不存在 / 不支持」 */
 function looksLikeModelIssue(detail: string): boolean {
   if (/模型/.test(detail) && /(不存在|未开通|不支持|无可用)/.test(detail)) return true
@@ -279,9 +303,21 @@ function httpError(status: number, body: string, settings: ModelSettings): Model
     )
   }
   if (status >= 500) {
+    const proxyFailure = status >= 502 && status <= 504 ? proxyFailureOf(body) : null
+    if (proxyFailure) {
+      return new ModelError(
+        'network',
+        `同源代理连不上 ${proxyFailure.target}（${proxyFailure.code}）：请求没有到达服务商，与 key、模型名无关。` +
+          '请确认运行 MindFlow 的机器能访问该地址；受限网络请设置 HTTPS_PROXY，本地 / 内网地址放进 NO_PROXY。',
+        status,
+      )
+    }
+    const gateway = status === 502 || status === 503 || status === 504
     return new ModelError(
       'http',
-      `服务商返回 ${status}（服务端异常或代理不可达），请稍后重试。${detail}`,
+      gateway
+        ? `网关返回 ${status}：请求没有到达服务商，通常是同源代理连不上上游，或部署环境没有为 /model-proxy 配置反向代理。${detail}`
+        : `服务商返回 ${status}（服务端异常或代理不可达），请稍后重试。${detail}`,
       status,
     )
   }
@@ -398,6 +434,13 @@ export async function streamChat(options: StreamChatOptions): Promise<string> {
       throw httpError(response.status, await response.text(), settings)
     }
     const type = response.headers.get('content-type') ?? ''
+    if (/text\/html/i.test(type)) {
+      throw new ModelError(
+        'config',
+        `接口返回的是网页而不是模型响应：${endpoint} 没有指向 OpenAI 兼容接口。` +
+          '内置服务商请确认部署环境已按 README 为 /model-proxy 配置同源反向代理。',
+      )
+    }
     if (/application\/json/i.test(type)) {
       const data = (await response.json()) as unknown
       const errorMessage = payloadError(data)
@@ -515,6 +558,9 @@ export async function testConnection(settings: ModelSettings): Promise<string> {
     })
     if (!response.ok) throw httpError(response.status, await response.text(), settings)
     const type = response.headers.get('content-type') ?? ''
+    if (/text\/html/i.test(type)) {
+      return `接口返回的是网页而不是 JSON：${endpoint} 没有指向 OpenAI 兼容接口，或部署环境没有为 /model-proxy 配置反向代理`
+    }
     if (/application\/json/i.test(type)) {
       const data = (await response.json()) as unknown
       const errorMessage = payloadError(data)
