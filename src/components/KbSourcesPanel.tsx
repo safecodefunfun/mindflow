@@ -11,6 +11,7 @@ import {
   subscribeKbData,
 } from '../lib/kb-ingest'
 import { listSources } from '../lib/kb-store'
+import { confirmAction } from '../lib/confirm'
 import { collectTags, searchSources } from '../lib/kb-search'
 import type { SourceSearchResult, SourceTypeFilter } from '../lib/kb-search'
 import { FILE_ACCEPT } from '../lib/kb-parse'
@@ -176,7 +177,12 @@ export function KbSourcesPanel({ kb, onToast, onInsert }: KbSourcesPanelProps) {
   }
 
   const handleDelete = async (source: KbSource) => {
-    if (!window.confirm(`删除资料「${source.title}」？关联的摘录文档不会删除。`)) return
+    const ok = await confirmAction({
+      title: `删除资料「${source.title}」？`,
+      description: '关联的摘录文档不会删除。',
+      confirmLabel: '删除',
+    })
+    if (!ok) return
     try {
       await removeSource(source)
       setPreview(null)

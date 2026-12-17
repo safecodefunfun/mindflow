@@ -20,6 +20,9 @@ import {
 } from './kb-store'
 import type { KbSource, KbSourceKind } from './kb-types'
 
+/** 上传的 Markdown 资料用文件名去掉扩展名作为标题 */
+const fileTitleOf = (name: string) => name.replace(/\.(md|markdown)$/i, '').trim() || name
+
 /** 解析队列 + 状态广播：资料状态变化时通知已打开的知识库视图 */
 
 const listeners = new Map<string, Set<() => void>>()
@@ -168,7 +171,7 @@ export async function addFiles(kbId: string, files: File[]): Promise<KbSource[]>
     const source: KbSource = {
       id: `src${now.toString(36)}${index}${Math.random().toString(36).slice(2, 7)}`,
       kbId,
-      title: file.name,
+      title: fileTitleOf(file.name),
       kind,
       source: `本地文件 · ${file.name}`,
       tags: [],

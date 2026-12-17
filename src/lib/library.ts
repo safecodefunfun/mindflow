@@ -1173,6 +1173,17 @@ export function linkCountOf(lib: Library, docId: string): number {
   return links.out.length + links.in.length
 }
 
+/** 正文统计：词数（中文按字、英文按词）与字符数（含空白与标记），状态栏与阅读模式共用 */
+export function countDocText(body: string): { words: number; chars: number } {
+  const chars = [...body].length
+  const cjk = body.match(/[\u4e00-\u9fa5]/g)?.length ?? 0
+  const latin = body
+    .replace(/[\u4e00-\u9fa5]/g, ' ')
+    .split(/\s+/)
+    .filter((word) => /[A-Za-z0-9]/.test(word)).length
+  return { words: cjk + latin, chars }
+}
+
 export interface LibraryStats {
   docs: number
   mindmaps: number

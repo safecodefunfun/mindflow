@@ -26,6 +26,9 @@ export interface VaultData {
 
 const SAFE_FALLBACK = '未命名页面'
 
+/** 入口目标已删除时，用该前缀把原页面 id 写进链接，刷新后仍能识别为失效入口 */
+const MISSING_ENTRY_PREFIX = 'mindflow-missing:'
+
 /** 文件名不能带路径分隔符等特殊字符 */
 const safeName = (value: string) =>
   value
@@ -63,8 +66,11 @@ function serializeBlock(node: Block, depth: number, titleById: Map<string, strin
     const title = titleById.get(node.ref.docId) ?? '?'
     content = node.ref.kind === 'node' ? `[[${title}#${node.ref.nodeId}]]` : `[[${title}]]`
   } else if (node.entry) {
-    const title = titleById.get(node.entry) ?? '?'
-    content = `[${title}](${title}.md)`
+    const title = titleById.get(node.entry)
+    // 目标页面已删除：保留占位 id，刷新后仍是「入口已失效」，不会退化成普通文本
+    content = title
+      ? `[${title}](${title}.md)`
+      : `[${inlineText(node.text.trim() || '已删除页面')}](${MISSING_ENTRY_PREFIX}${node.entry}.md)`
   } else {
     content = inlineText(node.text.trim())
   }
@@ -395,15 +401,20 @@ export function parseLibrary(vault: VaultData): Library {
       }
       if (node.entry?.startsWith('@')) {
         const raw = node.entry.slice(1).replace(/\.md$/, '')
-        // 标题里可能出现 % 等字符，decodeURIComponent 会抛 URIError；解码失败时按原样匹配，
-        // 否则一处标题异常会让整库解析失败、刷新后回退到备份
-        let title = raw
-        try {
-          title = decodeURIComponent(raw)
-        } catch {
-          title = raw
+        if (raw.startsWith(MISSING_ENTRY_PREFIX)) {
+          // 目标已删除的入口：把占位 id 还原成页面 id，继续按「失效入口」展示
+          node.entry = raw.slice(MISSING_ENTRY_PREFIX.length)
+        } else {
+          // 标题里可能出现 % 等字符，decodeURIComponent 会抛 URIError；解码失败时按原样匹配，
+          // 否则一处标题异常会让整库解析失败、刷新后回退到备份
+          let title = raw
+          try {
+            title = decodeURIComponent(raw)
+          } catch {
+            title = raw
+          }
+          node.entry = titleToId.get(title) ?? titleToId.get(raw) ?? ''
         }
-        node.entry = titleToId.get(title) ?? titleToId.get(raw) ?? ''
       }
       node.children.forEach(walk)
     }

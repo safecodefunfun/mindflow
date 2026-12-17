@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { VaultRegistry } from '../lib/library'
 import { CheckIcon, CloseIcon, EditIcon, FolderIcon, RefreshIcon, TrashIcon } from './icons'
+import { confirmAction } from '../lib/confirm'
 
 interface VaultModalProps {
   registry: VaultRegistry
@@ -157,12 +158,13 @@ export function VaultModal({
                     type="button"
                     title={registry.vaults.length <= 1 ? '至少要保留一个仓库' : '删除仓库'}
                     disabled={registry.vaults.length <= 1}
-                    onClick={() => {
-                      if (
-                        window.confirm(`删除仓库「${vault.name}」？其中的页面会一并删除，且无法撤销。`)
-                      ) {
-                        onDelete(vault.id)
-                      }
+                    onClick={async () => {
+                      const ok = await confirmAction({
+                        title: `删除仓库「${vault.name}」？`,
+                        description: '其中的页面会一并删除，且无法撤销。',
+                        confirmLabel: '删除',
+                      })
+                      if (ok) onDelete(vault.id)
                     }}
                   >
                     <TrashIcon size={13} />

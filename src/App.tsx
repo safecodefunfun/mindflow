@@ -17,6 +17,7 @@ import {
   checkDocRefCycle,
   checkNodeRefCycle,
   collectBrokenLinks,
+  countDocText,
   countDocReferences,
   countNodeReferences,
   createFolder,
@@ -71,6 +72,8 @@ import { GraphView } from './components/GraphView'
 import { LinkInfoModal } from './components/LinkInfoModal'
 import { LibraryFileModal } from './components/LibraryFileModal'
 import { BrokenLinksModal } from './components/BrokenLinksModal'
+import { ConfirmHost } from './components/ConfirmDialog'
+import { confirmAction } from './lib/confirm'
 import { TabBar } from './components/TabBar'
 import type { TabItem } from './components/TabBar'
 import { Ribbon } from './components/Ribbon'
@@ -1176,7 +1179,7 @@ function App() {
   )
 
   const removeNodeById = useCallback(
-    (id: string) => {
+    async (id: string) => {
       const root = rootNow()
       if (!root) return
       if (id === root.id) {
@@ -1191,14 +1194,21 @@ function App() {
       if (usage > 0) notes.push(`该节点（含子节点）被 ${usage} 处引用，删除后引用会失效`)
       if (target.entry) notes.push('该节点是入口节点，删除后入口指向的页面仍保留')
       if (notes.length) {
-        const ok = window.confirm(`${notes.join('；')}。仍要删除？`)
+        const ok = await confirmAction({
+          title: '删除这个节点？',
+          description: `${notes.join('；')}。`,
+          confirmLabel: '删除',
+        })
         if (!ok) return
       }
-      const parent = findParent(root, id)
+      // 确认弹层期间内容可能变化，删除前重新读取最新树
+      const latest = rootNow()
+      if (!latest || !findNode(latest, id)) return
+      const parent = findParent(latest, id)
       const siblingIds = parent?.children.map((child) => child.id) ?? []
       const index = siblingIds.indexOf(id)
       const nextId = parent ? (siblingIds[index + 1] ?? siblingIds[index - 1] ?? parent.id) : null
-      commitRoot(removeNode(root, id))
+      commitRoot(removeNode(latest, id))
       setEditingId(null)
       setEditingDraft('')
       setSelectedIds(nextId ? [nextId] : [])
@@ -1208,7 +1218,7 @@ function App() {
 
   /** 批量删除：根节点保留，其余按顺序移除 */
   const removeNodesByIds = useCallback(
-    (ids: string[]) => {
+    async (ids: string[]) => {
       const root = rootNow()
       if (!root) return
       const removable = ids.filter((id) => id !== root.id)
@@ -1229,12 +1239,18 @@ function App() {
       if (usage > 0) notes.push(`选中的节点被 ${usage} 处引用，删除后引用会失效`)
       if (hasEntry) notes.push('其中包含入口节点，删除后入口指向的页面仍保留')
       if (notes.length) {
-        const ok = window.confirm(`${notes.join('；')}。仍要删除？`)
+        const ok = await confirmAction({
+          title: `删除选中的 ${removable.length} 个节点？`,
+          description: `${notes.join('；')}。`,
+          confirmLabel: '删除',
+        })
         if (!ok) return
       }
-      let next = root
+      const latest = rootNow()
+      if (!latest) return
+      let next = latest
       for (const id of removable) next = removeNode(next, id)
-      if (next === root) return
+      if (next === latest) return
       commitRoot(next)
       setEditingId(null)
       setEditingDraft('')
@@ -1485,7 +1501,7 @@ function App() {
   )
 
   const deleteDocument = useCallback(
-    (docId: string) => {
+    async (docId: string) => {
       const current = libRef.current
       if (current.docs.length <= 1) {
         showToast('至少保留一个页面')
@@ -1500,9 +1516,11 @@ function App() {
           usage.nodeRefs ? `块引用 ${usage.nodeRefs}` : '',
           usage.entryRefs ? `入口节点 ${usage.entryRefs}` : '',
         ].filter(Boolean)
-        const ok = window.confirm(
-          `「${titleOfDoc(target)}」被 ${usage.total} 处链接（${parts.join('、')}），删除后这些链接会失效。仍要删除？`,
-        )
+        const ok = await confirmAction({
+          title: `删除页面「${titleOfDoc(target)}」？`,
+          description: `该页面被 ${usage.total} 处链接（${parts.join('、')}）引用，删除后这些链接会失效。`,
+          confirmLabel: '删除',
+        })
         if (!ok) return
       }
       const docs = current.docs.filter((item) => item.id !== docId)
@@ -1564,9 +1582,11 @@ function App() {
     async (id: string) => {
       const meta = findKbMeta(id)
       if (!meta) return
-      const ok = window.confirm(
-        `删除知识库「${meta.name}」？其中的资料、检索片段与问答记录都会删除；已插入导图的摘录文档和引用节点会保留。`,
-      )
+      const ok = await confirmAction({
+        title: `删除知识库「${meta.name}」？`,
+        description: '其中的资料、检索片段与问答记录都会删除；已插入导图的摘录文档和引用节点会保留。',
+        confirmLabel: '删除',
+      })
       if (!ok) return
       try {
         // 先清理该知识库在文件服务里的原文件，再删本地数据
@@ -1757,17 +1777,22 @@ function App() {
   )
 
   const removeLibraryFolder = useCallback(
-    (id: string) => {
+    async (id: string) => {
       const current = libRef.current
       const folder = current.folders.find((item) => item.id === id)
       if (!folder) return
       const docCount = current.docs.filter((item) => (item.folderId ?? null) === id).length
       const subCount = current.folders.filter((item) => item.parentId === id).length
-      const message =
+      const description =
         docCount || subCount
-          ? `文件夹「${folder.name}」内有 ${docCount} 个页面、${subCount} 个子文件夹。删除后内容会上移到上一级，不会删除。继续？`
-          : `删除文件夹「${folder.name}」？`
-      if (!window.confirm(message)) return
+          ? `内有 ${docCount} 个页面、${subCount} 个子文件夹。删除后内容会上移到上一级，不会删除。`
+          : '删除后文件夹本身移除，页面不受影响。'
+      const ok = await confirmAction({
+        title: `删除文件夹「${folder.name}」？`,
+        description,
+        confirmLabel: '删除',
+      })
+      if (!ok) return
       const next = deleteFolder(current, id)
       if (next === current) return
       commit(next, { scope: 'library' })
@@ -2324,14 +2349,7 @@ function App() {
 
   const docStats = useMemo(() => {
     if (doc.view === 'document') {
-      const body = doc.root.body ?? ''
-      const chars = [...body].length
-      const cjk = body.match(/[\u4e00-\u9fa5]/g)?.length ?? 0
-      const latin = body
-        .replace(/[\u4e00-\u9fa5]/g, ' ')
-        .split(/\s+/)
-        .filter((word) => /[A-Za-z0-9]/.test(word)).length
-      return { chars, words: cjk + latin, nodes: 0 }
+      return { ...countDocText(doc.root.body ?? ''), nodes: 0 }
     }
     return { chars: 0, words: 0, nodes: collectIds(doc.root).length }
   }, [doc])
@@ -2942,6 +2960,8 @@ function App() {
           onClose={() => setKbPickNode(null)}
         />
       ) : null}
+
+      <ConfirmHost />
 
       {toast ? (
         <div className="toast" role="status">

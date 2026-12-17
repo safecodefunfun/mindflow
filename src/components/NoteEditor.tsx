@@ -5,6 +5,7 @@ import type {
   ReactNode,
 } from 'react'
 import type { Block } from '../types'
+import { countDocText } from '../lib/library'
 import {
   classifyLine,
   colorMarker,
@@ -844,8 +845,8 @@ export function NoteEditor({
 
   const hasContent = useMemo(() => lines.some((line) => line.trim()), [lines])
 
-  /** 文档模式右下角字数：不计空白字符 */
-  const charCount = useMemo(() => lines.join('\n').replace(/\s+/g, '').length, [lines])
+  /** 文档模式右下角统计：与状态栏、阅读模式同一口径 */
+  const docText = useMemo(() => countDocText(lines.join('\n').replace(/\s+$/, '')), [lines])
 
   // 折叠列表：隐藏缩进更深的后续行
   const collapsedSet = useMemo(() => new Set(collapsed), [collapsed])
@@ -1207,7 +1208,11 @@ export function NoteEditor({
             <span>
               <kbd>Enter</kbd> 渲染当前行 · <kbd>Esc</kbd> {isDocument ? '返回导图' : '保存并关闭'}
             </span>
-            {isDocument ? <span className="doc-words">{charCount} 个字</span> : null}
+            {isDocument ? (
+              <span className="doc-words">
+                {docText.words} 词 · {docText.chars} 字符
+              </span>
+            ) : null}
           </span>
         </div>
       </section>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { renderInlineMarkdown } from '../lib/inline-markdown'
+import { countDocText } from '../lib/library'
 import { safeImageUrl } from '../lib/note-blocks'
 
 interface MarkdownReadingViewProps {
@@ -142,7 +143,7 @@ export function MarkdownReadingView({ title, body }: MarkdownReadingViewProps) {
     )
   }
 
-  const words = body.replace(/\s+/g, '').length
+  const { words, chars } = countDocText(body)
 
   return (
     <div className="md-reader">
@@ -157,7 +158,9 @@ export function MarkdownReadingView({ title, body }: MarkdownReadingViewProps) {
           <div className="md-reader-body">
             {nodes.length ? nodes : <p className="md-reader-muted">这个页面还没有正文。</p>}
           </div>
-          <div className="md-reader-words">{words} 个字</div>
+          <div className="md-reader-words">
+            {words} 词 · {chars} 字符
+          </div>
         </article>
       </div>
     </div>

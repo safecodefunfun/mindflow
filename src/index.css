@@ -5134,6 +5134,12 @@ kbd {
   flex-wrap: wrap;
 }
 
+/* 应用内确认弹层：按钮靠右 */
+.confirm-modal .modal-foot {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .toast {
   border-radius: var(--r-pill);
   box-shadow: 0 16px 32px -14px rgba(17, 24, 39, 0.5);
