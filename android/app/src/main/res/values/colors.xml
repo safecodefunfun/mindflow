@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mf_bg">#F6F7F9</color>
+    <color name="mf_accent">#BE36D3</color>
+    <color name="mf_icon_bg">#FFFFFF</color>
+</resources>
