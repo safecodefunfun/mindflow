@@ -26,7 +26,7 @@
     <color name="mf_border_strong">#FFDEDEE1</color>
     <color name="mf_divider">#FFF1F1F2</color>
 
-    <!-- 品牌绿（状态色） -->
+    <!-- 品牌绿：Android 主强调（2026-12 决议）。亮绿 #2E9E60 只用于图标/图形 -->
     <color name="mf_accent">#FF2E9E60</color>
     <color name="mf_accent_deep">#FF1E7A46</color>
     <color name="mf_accent_light">#FF4CBA7F</color>
@@ -34,6 +34,10 @@
     <color name="mf_accent_soft">#FFE6F2E9</color>
     <color name="mf_accent_tint">#FFF3F9F4</color>
     <color name="mf_accent_line">#FFCFE6D6</color>
+    <!-- 绿底上的文字：浅色深绿底配白字 5.35:1 -->
+    <color name="mf_on_accent">#FFFFFFFF</color>
+    <!-- 焦点环：2dp 实线，不用半透明绿作唯一焦点指示 -->
+    <color name="mf_focus_ring">#FF1E7A46</color>
 
     <!-- 深色图标栏 / 品牌底板 -->
     <color name="mf_rail">#FF171A18</color>

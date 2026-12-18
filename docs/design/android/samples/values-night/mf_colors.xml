@@ -22,12 +22,16 @@
     <color name="mf_border_strong">#FF343C36</color>
     <color name="mf_divider">#FF222824</color>
 
-    <!-- 深色底不用 #2E9E60（亮度接近会糊），统一提亮为品牌深色两档 -->
+    <!-- 深色底不用 #2E9E60（品牌禁令），统一提亮为 #4CBA7F -->
     <color name="mf_accent">#FF4CBA7F</color>
-    <color name="mf_accent_deep">#FF35A46C</color>
+    <!-- 深色下图标与正文同值；语义 token 仍分开，便于主题层覆盖 -->
+    <color name="mf_accent_deep">#FF4CBA7F</color>
     <color name="mf_accent_soft">#FF1E2A23</color>
     <color name="mf_accent_tint">#FF18211B</color>
     <color name="mf_accent_line">#FF2E3D34</color>
+    <!-- 亮绿底配深字 7.69:1；禁止白字压亮绿（3.40:1） -->
+    <color name="mf_on_accent">#FF101312</color>
+    <color name="mf_focus_ring">#FF4CBA7F</color>
 
     <color name="mf_rail">#FF101312</color>
     <color name="mf_rail_ink">#FFF4F6F2</color>

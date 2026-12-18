@@ -1,12 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "mindflow-tokens/1.0.0",
+  "$id": "mindflow-tokens/1.1.0",
   "meta": {
     "name": "MindFlow 跨端设计令牌",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "updated": "2026-12",
     "pcSource": "src/index.css L12338-L12377（颜色/圆角/阴影，最终生效层）、L52-L69（间距/字号/动效）",
     "brandSource": "assets/ray-brand-kit/USAGE.md",
+    "accidentDecision": "2026-12 决议：Android 主强调采用品牌绿；PC 主强调保持中性灰 #3f3f46，属有意差异。规则见 policy.accent。",
     "notes": "source=code 表示从仓库代码实测；brand 表示品牌规范原文；inferred 表示安卓适配推断值，落地前需确认。"
   },
   "color": {
@@ -24,13 +25,15 @@
     "borderStrong": { "pc": "#dedee1", "android": "@color/mf_border_strong", "day": "#DEDEE1", "night": "#343C36", "source": "code" },
     "divider": { "pc": "#f1f1f2", "android": "@color/mf_divider", "day": "#F1F1F2", "night": "#222824", "source": "code" },
     "iconMuted": { "brand": "#5C6660", "android": "@color/mf_icon_muted", "day": "#5C6660", "night": "#A8B0A9", "source": "brand" },
-    "accent": { "brand": "#2E9E60", "pcFinal": "#3f3f46", "android": "@color/mf_accent", "day": "#2E9E60", "night": "#4CBA7F", "source": "brand", "note": "PC 最终 accent 被收敛层改为 #3f3f46，需产品确认" },
-    "accentDeep": { "brand": "#1E7A46", "android": "@color/mf_accent_deep", "day": "#1E7A46", "night": "#35A46C", "source": "brand" },
-    "accentLight": { "brand": "#4CBA7F", "android": "@color/mf_accent_light", "day": "#4CBA7F", "night": "#4CBA7F", "source": "brand", "note": "深色底专用" },
-    "accentMid": { "brand": "#35A46C", "android": "@color/mf_accent_mid", "day": "#35A46C", "night": "#35A46C", "source": "brand" },
-    "accentSoft": { "brand": "#E6F2E9", "android": "@color/mf_accent_soft", "day": "#E6F2E9", "night": "#1E2A23", "source": "brand" },
+    "accent": { "brand": "#2E9E60", "pcFinal": "#3f3f46", "android": "@color/mf_accent", "day": "#2E9E60", "night": "#4CBA7F", "source": "brand", "note": "Android 主强调（图形级）；PC 保持 #3f3f46，有意差异" },
+    "accentDeep": { "brand": "#1E7A46", "android": "@color/mf_accent_deep", "day": "#1E7A46", "night": "#4CBA7F", "source": "brand", "note": "正文/可点击文本/主按钮填充/焦点环；深色下与 accent 同值，语义分开" },
+    "accentLight": { "brand": "#4CBA7F", "android": "@color/mf_accent_light", "day": "#4CBA7F", "night": "#4CBA7F", "source": "brand", "note": "深色底专用；禁止用于白底（2.43:1）" },
+    "accentMid": { "brand": "#35A46C", "android": "@color/mf_accent_mid", "day": "#35A46C", "night": "#35A46C", "source": "brand", "note": "仅装饰/次级强调，不承载文字与交互" },
+    "accentSoft": { "brand": "#E6F2E9", "android": "@color/mf_accent_soft", "day": "#E6F2E9", "night": "#1E2A23", "source": "brand", "note": "选中底/tonal 容器；容器内文字必须用 accentDeep" },
     "accentTint": { "pc": "#f3f9f4", "android": "@color/mf_accent_tint", "day": "#F3F9F4", "night": "#18211B", "source": "code" },
     "accentLine": { "pc": "#cfe6d6", "android": "@color/mf_accent_line", "day": "#CFE6D6", "night": "#2E3D34", "source": "code" },
+    "onAccent": { "android": "@color/mf_on_accent", "day": "#FFFFFF", "night": "#101312", "source": "inferred", "note": "浅色绿底 5.35:1 配白字；深色亮绿底 7.69:1 配深字" },
+    "focusRing": { "android": "@color/mf_focus_ring", "day": "#1E7A46", "night": "#4CBA7F", "source": "inferred", "note": "2dp 实线，不用半透明绿作唯一焦点指示" },
     "rail": { "brand": "#171A18", "android": "@color/mf_rail", "day": "#171A18", "night": "#101312", "source": "brand" },
     "railInk": { "brand": "#F4F6F2", "android": "@color/mf_rail_ink", "day": "#F4F6F2", "night": "#F4F6F2", "source": "brand" },
     "brandPlate": { "brand": "#1A1D1B", "android": "@color/mf_brand_plate", "day": "#1A1D1B", "night": "#1A1D1B", "source": "brand" },
@@ -46,13 +49,36 @@
   },
   "contrast": {
     "inkOnSurface": "17.72:1",
-    "greenOnWhite": "3.40:1（图标可用，正文不可用）",
+    "greenOnWhite": "3.40:1（图标/图形可用，正文不可用）",
+    "greenOnBg": "3.18:1（仅图标）",
     "greenDeepOnWhite": "5.35:1",
+    "greenDeepOnBg": "4.99:1",
     "greenDeepOnTint": "4.64:1",
-    "greenOnTint": "2.95:1（仅装饰）",
+    "greenOnTint": "2.95:1（连图形 3:1 都不到，仅装饰点）",
+    "whiteOnGreenDeep": "5.35:1（浅色主按钮）",
+    "darkOnGreenLight": "7.69:1（深色主按钮 #101312 / #4CBA7F）",
+    "greenLightOnWhite": "2.43:1（禁止）",
+    "greenLightOnDarkContainer": "6.12:1",
+    "greenMidOnDarkContainer": "4.73:1",
+    "whiteOnGreenMid": "3.14:1（禁止）",
     "faintOnWhite": "2.56:1（仅 disabled）",
     "railInkOnRail": "16.13:1",
     "greenLightOnRail": "7.21:1"
+  },
+  "policy": {
+    "accent": {
+      "decision": "2026-12：Android 主强调 = 品牌绿；PC 主强调 = 中性灰 #3f3f46（有意差异）",
+      "greenCarries": ["选中态", "主按钮（每屏 ≤1）", "焦点/输入激活", "品牌标记与 Ray"],
+      "neutralCarries": ["大面积正文与标题", "边框/分隔/卡片描边", "未选中图标", "背景与大面积容器"],
+      "neverUseBrightGreenFor": [
+        "白底正文/链接（3.40:1）",
+        "绿底白字按钮（3.40:1，改用 #1E7A46）",
+        "#E6F2E9 底上的文字或图标（2.95:1，改用 #1E7A46）",
+        "深色底上的小图形（品牌禁止，改用 #4CBA7F）",
+        "大面积背景填充"
+      ],
+      "quota": "主按钮 ≤1；绿色状态容器 ≤3；不新增装饰性绿点"
+    }
   },
   "space": {
     "1": { "pc": "4px", "android": "4dp" },

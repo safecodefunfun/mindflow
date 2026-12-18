@@ -10,7 +10,7 @@
 - `mf_`：MindFlow 命名空间，避免与 Material / 第三方图标重名。
 - 文件名沿用品牌资产原名，`-` 改 `_`（`ai-chat` → `ai_chat`）。
 - 尺寸后缀只在**视口/描边不同**时区分；同一个 24dp 矢量可缩放到任意尺寸，不再为 32/48 复制文件。
-- 选中态需要双色（深绿描边 + 品牌绿实心点），tint 无法保留两色，因此额外产出 `ic_mf_<snake_name>_24_active`（去掉底片、颜色写死），共 28 + 28 个矢量。
+- 选中态需要双色（深绿描边 + 品牌绿实心点），tint 无法保留两色，因此额外产出 `ic_mf_<snake_name>_24_active`（去掉底片、颜色绑定 `mf_accent_deep` / `mf_accent` 令牌），共 28 + 28 个矢量。
 
 | 品牌文件 | Android 资源 | 品牌文件 | Android 资源 |
 | --- | --- | --- | --- |
@@ -78,9 +78,9 @@
 
 ### 4.1 三条硬规则
 
-1. **未选中态用 tint，选中态用双色矢量**：`line` 图标 `strokeColor` 落地为品牌墨 `#1A1D1B` 兜底，实际着色交给 `app:tint="@color/mf_icon_tint"`（ColorStateList，随 `values-night` 切换）；选中态要保留「深绿描边 + 品牌绿实心点」的双色语义，单靠 tint 会把两色压成一色，因此改用 `ic_mf_*_24_active.xml`（颜色写死、不加 tint）。
+1. **未选中态用 tint，选中态用双色矢量**：`line` 图标 `strokeColor` 落地为品牌墨 `#1A1D1B` 兜底，实际着色交给 `app:tint="@color/mf_icon_tint"`（ColorStateList，随 `values-night` 切换）；选中态要保留「深绿描边 + 品牌绿实心点」的双色语义，单靠 tint 会把两色压成一色，因此改用 `ic_mf_*_24_active.xml`（颜色绑定令牌、不加 tint）。
 2. **深色底不要直接放品牌绿 `#2E9E60`**：亮度接近会糊，深底一律用 `#4CBA7F` / `#35A46C` `[品牌]`。
-3. **绿色只表达状态**：一屏出现绿色的元素 ≤ 3 处，不做大面积绿色背景 `[品牌]`。
+3. **绿色只表达状态与动作**：Android 主强调用品牌绿（有意区别于 PC 中性灰，规则见 [03 §2.5](./03-design-tokens.md)），但只落在「选中态 / 主按钮 / 焦点 / 品牌细节」四类容器；主按钮每屏 ≤1、绿色状态容器 ≤3，不新增装饰绿点，不做大面积绿色背景 `[品牌]`。
 
 ### 4.2 日间 / 夜间对照（节选，完整表见 03）
 
@@ -90,6 +90,8 @@
 | 未选中图标 | `#5C6660` | `#A8B0A9` | 品牌 Ink 2 |
 | 选中图标 | `#1E7A46` | `#4CBA7F` | 浅色底用深绿，深色底提亮 |
 | 选中底片 | `#E6F2E9` | `#1E2A23` | 绿色 8%–12% 明度 |
+| 主按钮填充 / 文字 | `#1E7A46` / `#FFFFFF` | `#4CBA7F` / `#101312` | 亮绿不可作填充配白字 |
+| 焦点环 | `#1E7A46` | `#4CBA7F` | 2dp 实线 |
 | 内容区背景 | `#F7F7F8` | `#101312` | PC 最终值 / 推断 |
 | 卡片面 | `#FFFFFF` | `#171A18` | 与深色图标栏同色 |
 | 分隔线 | `#F1F1F2` | `#222824` | |
@@ -109,6 +111,18 @@
 
 Material You 动态取色会改写品牌绿与墨色，直接违背「单一墨色 + 单一绿色」`[品牌]`。在 `Theme.Material3.*` 中显式关闭 dynamic color，固定使用 `mf_*` 颜色。
 
+### 4.5 主按钮与焦点（绿强调）
+
+Android 主强调 = 品牌绿（决议与双端并排规则见 [03 §2.5](./03-design-tokens.md)）。绿色只进「动作与状态」容器，不进大面积面。
+
+| 元素 | 浅色 | 深色 | 说明 |
+| --- | --- | --- | --- |
+| 主按钮填充 | `#1E7A46` | `#4CBA7F` | 每屏 ≤1 个 |
+| 主按钮文字 | `#FFFFFF`（5.35:1） | `#101312`（7.69:1） | 禁止白字压 `#2E9E60` / `#4CBA7F` |
+| 次级按钮（tonal） | `#E6F2E9` 底 + `#1E7A46` 字（4.64:1） | `#1E2A23` 底 + `#4CBA7F` 字（6.12:1） | 容器内不用亮绿 |
+| 焦点环 | `#1E7A46` 2dp 实线 | `#4CBA7F` 2dp 实线 | 半透明绿不能作为唯一焦点指示 |
+| 输入框激活描边 | `#1E7A46` 1.5dp | `#4CBA7F` 1.5dp | 与图标描边同一视觉重量 |
+
 ## 5. 选中态：拆底片，不烘焙
 
 `active/` SVG 的 24×24 底片（`rect x=.75 y=.75 22.5×22.5 rx=6`，填充 `#E6F2E9`）不能直接进 Android 矢量：
@@ -122,12 +136,12 @@ Material You 动态取色会改写品牌绿与墨色，直接违背「单一墨�
 | 容器 | 未选中 | 选中 | 尺寸 |
 | --- | --- | --- | --- |
 | 深色图标栏（对应 PC `.rail`） | 反白图标 `#F4F6F2` | 24dp 图标 + 32dp 白片（`#F4F6F2`，圆角 9）+ 墨色图标 | 项 48×48 起，触摸区 ≥48dp |
-| 浅色内容区（侧栏列表） | `#5C6660` 图标（tint） | 24dp `_24_active` 双色图标（描边 `#1E7A46` + 实心点 `#2E9E60`，不加 tint）+ 32dp 浅绿片（`#E6F2E9`，圆角 9） | 行高 40–48dp `[推断]`，触摸区 ≥48dp |
+| 浅色内容区（侧栏列表） | `#5C6660` 图标（tint） | 24dp `_24_active` 双色图标（描边 `@color/mf_accent_deep` + 实心点 `@color/mf_accent`，不加 tint）+ 32dp 浅绿片（`#E6F2E9`，圆角 9） | 行高 40–48dp `[推断]`，触摸区 ≥48dp |
 | 底部导航（Android 新增） | `#5C6660` | `#1E7A46` + Material indicator | 24dp 图标，48dp 目标 |
 
 圆角取值存在两个来源：品牌底片 24 网格 `rx=6` → 32dp 时为 **8dp**（25%）；PC 图标栏容器实际写的是 **9px**（[src/index.css](../../../src/index.css#L11783-L11792)）。本文样例用 **9dp** 以贴近 PC 渲染结果，**待确认**（README §4 第 4 条）。
 
-样例：[mf_icon_chip_rail_32.xml](./samples/drawable/mf_icon_chip_rail_32.xml)、[mf_icon_chip_soft_32.xml](./samples/drawable/mf_icon_chip_soft_32.xml)。
+样例：[mf_icon_chip_rail_32.xml](./samples/drawable/mf_icon_chip_rail_32.xml)、[mf_icon_chip_soft_32.xml](./samples/drawable/mf_icon_chip_soft_32.xml)、双色选中图标 [ic_mf_folder_24_active.xml](./samples/drawable/ic_mf_folder_24_active.xml)。
 
 ## 6. 启动图标（adaptive + legacy）
 

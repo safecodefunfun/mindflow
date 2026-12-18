@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  图标着色状态表：矢量内的 strokeColor 只是兜底，实际颜色由 app:tint 提供。
+  图标着色状态表（仅未选中/单色场景）
   normal   = 品牌 Ink 2
-  selected = 选中态深绿（浅色底）/ 提亮绿（深色底，随 values-night 切换）
-  disabled = 仅禁用态使用（白底对比度 2.56:1，不可用作正文）
+  selected = 品牌深绿：浅色 #1E7A46（5.35:1）、深色 #4CBA7F（7.21:1），随 values-night 切换
+  disabled = 仅禁用态使用（白底 2.56:1，不可用作正文）
+
+  注意：内容区选中若需要「深绿描边 + 品牌绿实心点」的双色语义，tint 会把两色压成一色，
+  应改用 ic_mf_<name>_24_active.xml（颜色写死、不加 tint），本表只负责单色图标。
 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:color="@color/mf_accent_deep" android:state_selected="true" />

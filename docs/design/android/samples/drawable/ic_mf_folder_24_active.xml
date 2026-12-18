@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ic_mf_folder_24_active —— 选中态双色矢量（由 icons/svg/active/folder.svg 转换）
+  与品牌文件的差异：去掉了 24×24 的 #E6F2E9 底片，底片改由 mf_icon_chip_soft_32.xml 承担。
+  颜色绑定令牌（非写死），随 values-night 切换：
+    - 描边 → @color/mf_accent_deep（浅色 #1E7A46 / 深色 #4CBA7F）
+    - 实心点 → @color/mf_accent（浅色 #2E9E60 / 深色 #4CBA7F）
+  禁止再叠加 app:tint，否则两色会被压成一色。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <path
+        android:pathData="M3.5,8.2a2,2 0 0,1 2,-2h3.6l1.6,1.8h7.8a2,2 0 0,1 2,2v7.6a2,2 0 0,1 -2,2h-13a2,2 0 0,1 -2,-2Z"
+        android:fillColor="#00000000"
+        android:strokeColor="@color/mf_accent_deep"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <path
+        android:pathData="M7.4,9.2a1.4,1.4 0 1,0 0,2.8a1.4,1.4 0 1,0 0,-2.8Z"
+        android:fillColor="@color/mf_accent" />
+</vector>
