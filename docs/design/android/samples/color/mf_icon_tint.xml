@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  图标着色状态表：矢量内的 strokeColor 只是兜底，实际颜色由 app:tint 提供。
+  normal   = 品牌 Ink 2
+  selected = 选中态深绿（浅色底）/ 提亮绿（深色底，随 values-night 切换）
+  disabled = 仅禁用态使用（白底对比度 2.56:1，不可用作正文）
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/mf_accent_deep" android:state_selected="true" />
+    <item android:color="@color/mf_text_faint" android:state_enabled="false" />
+    <item android:color="@color/mf_icon_muted" />
+</selector>

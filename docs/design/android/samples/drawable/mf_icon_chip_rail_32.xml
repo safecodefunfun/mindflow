@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  深色图标栏选中底片（对应 PC .rail-item.is-active .rail-icon：32×32、圆角 9、#F4F6F2）
+  用法：作为 ImageView 的 background；图标本身用 app:tint="@color/mf_ink"
+  不要把它烘焙进图标矢量：底片会随图标缩放，且深色主题无法换色。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <size
+        android:width="@dimen/mf_icon_chip"
+        android:height="@dimen/mf_icon_chip" />
+    <corners android:radius="@dimen/mf_icon_chip_radius" />
+    <solid android:color="@color/mf_rail_chip" />
+</shape>

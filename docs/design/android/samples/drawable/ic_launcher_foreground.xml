@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ic_launcher_foreground —— 自适应图标前景层（108×108 视口）
+  几何来源：assets/ray-brand-kit/logo/svg/app-icon.svg（去掉满铺底板，只保留字形）
+
+  变换推导：
+    字形墨迹包围盒 x 3.5–20.5、y 7.15–18.3，中心 (12, 12.725)
+    24 → 108 的等比系数为 4.5；直接用 4.5 会让字形宽 76.5dp，超出 72dp 可见区被裁切
+    取 scale 3.4：墨迹最大外接半径 ≈ 32.4dp，落在 66dp 安全区内（半径 33dp）
+    居中：translateX = 54 - 12×3.4 = 13.2；translateY = 54 - 12.725×3.4 = 10.735
+
+  注意：描边 2.1 会随 group 缩放为 7.14（108 视口单位），这是等比缩放的预期结果，
+  不要再手动改为 2.1。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:scaleX="3.4"
+        android:scaleY="3.4"
+        android:translateX="13.2"
+        android:translateY="10.735">
+
+        <!-- 左半：反白 -->
+        <path
+            android:pathData="M5.2,16.6L8.6,8.2L12,13.4"
+            android:fillColor="#00000000"
+            android:strokeColor="#FFF4F6F2"
+            android:strokeWidth="2.1"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M5.2,14.9a1.7,1.7 0 1,0 0,3.4a1.7,1.7 0 1,0 0,-3.4Z"
+            android:fillColor="#FFF4F6F2" />
+
+        <!-- 右半：品牌绿（全系统仅标记右半与 Ray 帽冠用绿） -->
+        <path
+            android:pathData="M12,13.4L15.4,8.2L18.8,16.6"
+            android:fillColor="#00000000"
+            android:strokeColor="#FF2E9E60"
+            android:strokeWidth="2.1"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M18.8,14.9a1.7,1.7 0 1,0 0,3.4a1.7,1.7 0 1,0 0,-3.4Z"
+            android:fillColor="#FF2E9E60" />
+    </group>
+</vector>

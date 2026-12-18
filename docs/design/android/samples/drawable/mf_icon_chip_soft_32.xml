@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  浅色内容区选中底片（对应品牌 active/ 图标的 #E6F2E9 底 + 6/24 圆角）
+  32dp 底片圆角按 PC 实测取 9dp（品牌换算为 8dp，见 tokens 中 radius.iconChip 的待确认说明）
+  用法：侧栏列表项选中时作为图标容器背景，图标 tint 为 @color/mf_accent_deep
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <size
+        android:width="@dimen/mf_icon_chip"
+        android:height="@dimen/mf_icon_chip" />
+    <corners android:radius="@dimen/mf_icon_chip_radius" />
+    <solid android:color="@color/mf_accent_soft" />
+</shape>

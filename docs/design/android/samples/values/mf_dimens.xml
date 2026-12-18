@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MindFlow 尺寸与字号令牌
+  间距/圆角/字号：src/index.css L52-L69、L12364-L12370
+  图标/底片/栏宽：src/index.css L11730-L11816、L14066-L14083
+  字号为安卓适配推断值（PC 13px 直接映射偏小，整体上浮一档）
+  用法：拷入 android/app/src/main/res/values/mf_dimens.xml
+-->
+<resources>
+    <!-- 间距：4dp 网格 -->
+    <dimen name="mf_space_1">4dp</dimen>
+    <dimen name="mf_space_2">6dp</dimen>
+    <dimen name="mf_space_3">8dp</dimen>
+    <dimen name="mf_space_4">12dp</dimen>
+    <dimen name="mf_space_5">16dp</dimen>
+    <dimen name="mf_space_6">20dp</dimen>
+    <dimen name="mf_page_edge">16dp</dimen>
+
+    <!-- 圆角 -->
+    <dimen name="mf_radius_xs">4dp</dimen>
+    <dimen name="mf_radius_sm">6dp</dimen>
+    <dimen name="mf_radius_md">8dp</dimen>
+    <dimen name="mf_radius_lg">10dp</dimen>
+    <dimen name="mf_radius_xl">12dp</dimen>
+    <dimen name="mf_radius_xxl">16dp</dimen>
+    <dimen name="mf_radius_pill">999dp</dimen>
+
+    <!-- 字号与行高（sp 跟随系统字体缩放） -->
+    <dimen name="mf_text_2xs">11sp</dimen>
+    <dimen name="mf_text_xs">12sp</dimen>
+    <dimen name="mf_text_sm">13sp</dimen>
+    <dimen name="mf_text_md">14sp</dimen>
+    <dimen name="mf_text_base">15sp</dimen>
+    <dimen name="mf_text_lg">16sp</dimen>
+    <dimen name="mf_text_rail_label">11sp</dimen>
+
+    <dimen name="mf_line_height_2xs">15dp</dimen>
+    <dimen name="mf_line_height_xs">17dp</dimen>
+    <dimen name="mf_line_height_sm">18dp</dimen>
+    <dimen name="mf_line_height_md">20dp</dimen>
+    <dimen name="mf_line_height_base">21dp</dimen>
+    <dimen name="mf_line_height_lg">23dp</dimen>
+
+    <!-- 图标尺寸梯度（同一 24 视口矢量按需缩放） -->
+    <dimen name="mf_icon_16">16dp</dimen>
+    <dimen name="mf_icon_18">18dp</dimen>
+    <dimen name="mf_icon_20">20dp</dimen>
+    <dimen name="mf_icon_24">24dp</dimen>
+    <dimen name="mf_icon_32">32dp</dimen>
+    <dimen name="mf_icon_48">48dp</dimen>
+
+    <!-- 触摸与容器 -->
+    <dimen name="mf_touch_min">48dp</dimen>
+    <dimen name="mf_icon_chip">32dp</dimen>
+    <dimen name="mf_icon_chip_radius">9dp</dimen>
+    <dimen name="mf_rail_width">56dp</dimen>
+    <dimen name="mf_rail_item_width">48dp</dimen>
+    <dimen name="mf_topbar_height">56dp</dimen>
+    <dimen name="mf_sidebar_width">252dp</dimen>
+    <dimen name="mf_list_row_min">48dp</dimen>
+</resources>

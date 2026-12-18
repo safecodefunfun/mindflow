@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MindFlow 日间颜色令牌
+  来源：src/index.css 最终生效层 L12338-L12377 + assets/ray-brand-kit/USAGE.md §6
+  用法：拷入 android/app/src/main/res/values/mf_colors.xml
+  注意：品牌绿 #2E9E60 仅用于图标/图形；正文绿色请用 mf_accent_deep (#1E7A46, 5.35:1)
+-->
+<resources>
+    <!-- 背景与表面 -->
+    <color name="mf_bg">#FFF7F7F8</color>
+    <color name="mf_surface">#FFFFFFFF</color>
+    <color name="mf_surface_2">#FFF7F7F8</color>
+    <color name="mf_surface_3">#FFF1F1F2</color>
+    <color name="mf_surface_hover">#FFEFEFF0</color>
+
+    <!-- 文字与图标 -->
+    <color name="mf_ink">#FF1A1D1B</color>
+    <color name="mf_ink_secondary">#FF3F3F46</color>
+    <color name="mf_ink_tertiary">#FF52525B</color>
+    <color name="mf_text_muted">#FF71717A</color>
+    <color name="mf_text_faint">#FFA1A1AA</color>
+    <color name="mf_icon_muted">#FF5C6660</color>
+
+    <!-- 描边与分隔 -->
+    <color name="mf_border">#FFECECEE</color>
+    <color name="mf_border_strong">#FFDEDEE1</color>
+    <color name="mf_divider">#FFF1F1F2</color>
+
+    <!-- 品牌绿（状态色） -->
+    <color name="mf_accent">#FF2E9E60</color>
+    <color name="mf_accent_deep">#FF1E7A46</color>
+    <color name="mf_accent_light">#FF4CBA7F</color>
+    <color name="mf_accent_mid">#FF35A46C</color>
+    <color name="mf_accent_soft">#FFE6F2E9</color>
+    <color name="mf_accent_tint">#FFF3F9F4</color>
+    <color name="mf_accent_line">#FFCFE6D6</color>
+
+    <!-- 深色图标栏 / 品牌底板 -->
+    <color name="mf_rail">#FF171A18</color>
+    <color name="mf_rail_ink">#FFF4F6F2</color>
+    <color name="mf_rail_chip">#FFF4F6F2</color>
+    <color name="mf_brand_plate">#FF1A1D1B</color>
+    <color name="mf_brand_surface">#FFF6F7F3</color>
+    <color name="mf_brand_hairline">#FFE3E7E0</color>
+
+    <!-- 语义色 -->
+    <color name="mf_danger">#FFD92D20</color>
+    <color name="mf_danger_soft">#FFFEF2F2</color>
+    <color name="mf_danger_line">#FFF3CFC3</color>
+    <color name="mf_success">#FF1E7A46</color>
+    <color name="mf_success_soft">#FFE6F2E9</color>
+    <color name="mf_warn">#FFB45309</color>
+    <color name="mf_warn_soft">#FFFFFBEB</color>
+    <color name="mf_map">#FF52525B</color>
+    <color name="mf_map_soft">#FFF4F4F5</color>
+    <color name="mf_markdown">#FF71717A</color>
+    <color name="mf_markdown_soft">#FFF4F4F5</color>
+
+    <!-- 导图连线（按层级，layout.ts EDGE_COLORS） -->
+    <color name="mf_edge_1">#FFA7A49C</color>
+    <color name="mf_edge_2">#FFB3B0A8</color>
+    <color name="mf_edge_3">#FFC0BDB5</color>
+    <color name="mf_edge_4">#FF9C988F</color>
+    <color name="mf_edge_5">#FFCFCCC4</color>
+</resources>

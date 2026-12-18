@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MindFlow 夜间颜色令牌（推断值，待设计确认）
+  PC 端没有深色主题，此表由品牌深色栏 #171A18 / 反白 #F4F6F2 推导。
+  未在此覆盖的语义色（danger/warn/edge 等）自动回落到 values/mf_colors.xml。
+-->
+<resources>
+    <color name="mf_bg">#FF101312</color>
+    <color name="mf_surface">#FF171A18</color>
+    <color name="mf_surface_2">#FF1B201D</color>
+    <color name="mf_surface_3">#FF202623</color>
+    <color name="mf_surface_hover">#FF242A26</color>
+
+    <color name="mf_ink">#FFF4F6F2</color>
+    <color name="mf_ink_secondary">#FFCFD6CF</color>
+    <color name="mf_ink_tertiary">#FFA8B0A9</color>
+    <color name="mf_text_muted">#FF8C948D</color>
+    <color name="mf_text_faint">#FF6F776F</color>
+    <color name="mf_icon_muted">#FFA8B0A9</color>
+
+    <color name="mf_border">#FF2A312C</color>
+    <color name="mf_border_strong">#FF343C36</color>
+    <color name="mf_divider">#FF222824</color>
+
+    <!-- 深色底不用 #2E9E60（亮度接近会糊），统一提亮为品牌深色两档 -->
+    <color name="mf_accent">#FF4CBA7F</color>
+    <color name="mf_accent_deep">#FF35A46C</color>
+    <color name="mf_accent_soft">#FF1E2A23</color>
+    <color name="mf_accent_tint">#FF18211B</color>
+    <color name="mf_accent_line">#FF2E3D34</color>
+
+    <color name="mf_rail">#FF101312</color>
+    <color name="mf_rail_ink">#FFF4F6F2</color>
+    <color name="mf_rail_chip">#FFF4F6F2</color>
+    <color name="mf_brand_plate">#FF1A1D1B</color>
+    <color name="mf_brand_surface">#FF171A18</color>
+
+    <color name="mf_success">#FF4CBA7F</color>
+</resources>

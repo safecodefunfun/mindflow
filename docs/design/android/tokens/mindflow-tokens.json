@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mindflow-tokens/1.0.0",
+  "meta": {
+    "name": "MindFlow 跨端设计令牌",
+    "version": "1.0.0",
+    "updated": "2026-12",
+    "pcSource": "src/index.css L12338-L12377（颜色/圆角/阴影，最终生效层）、L52-L69（间距/字号/动效）",
+    "brandSource": "assets/ray-brand-kit/USAGE.md",
+    "notes": "source=code 表示从仓库代码实测；brand 表示品牌规范原文；inferred 表示安卓适配推断值，落地前需确认。"
+  },
+  "color": {
+    "bg": { "pc": "#f7f7f8", "android": "@color/mf_bg", "day": "#F7F7F8", "night": "#101312", "source": "code" },
+    "surface": { "pc": "#ffffff", "android": "@color/mf_surface", "day": "#FFFFFF", "night": "#171A18", "source": "code" },
+    "surface2": { "pc": "#f7f7f8", "android": "@color/mf_surface_2", "day": "#F7F7F8", "night": "#1B201D", "source": "code" },
+    "surface3": { "pc": "#f1f1f2", "android": "@color/mf_surface_3", "day": "#F1F1F2", "night": "#202623", "source": "code" },
+    "surfaceHover": { "pc": "#efeff0", "android": "@color/mf_surface_hover", "day": "#EFEFF0", "night": "#242A26", "source": "code" },
+    "ink": { "pc": "#18181b", "brand": "#1A1D1B", "android": "@color/mf_ink", "day": "#1A1D1B", "night": "#F4F6F2", "source": "code", "note": "PC 文本为 #18181b，Android 统一品牌墨 #1A1D1B（差 ≤3/255）" },
+    "inkSecondary": { "pc": "#3f3f46", "brandInk2": "#5C6660", "android": "@color/mf_ink_secondary", "day": "#3F3F46", "night": "#CFD6CF", "source": "code" },
+    "inkTertiary": { "pc": "#52525b", "android": "@color/mf_ink_tertiary", "day": "#52525B", "night": "#A8B0A9", "source": "code" },
+    "textMuted": { "pc": "#71717a", "android": "@color/mf_text_muted", "day": "#71717A", "night": "#8C948D", "source": "code" },
+    "textFaint": { "pc": "#a1a1aa", "android": "@color/mf_text_faint", "day": "#A1A1AA", "night": "#6F776F", "source": "code", "note": "白底对比度 2.56:1，仅 disabled / placeholder" },
+    "border": { "pc": "#ececee", "android": "@color/mf_border", "day": "#ECECEE", "night": "#2A312C", "source": "code" },
+    "borderStrong": { "pc": "#dedee1", "android": "@color/mf_border_strong", "day": "#DEDEE1", "night": "#343C36", "source": "code" },
+    "divider": { "pc": "#f1f1f2", "android": "@color/mf_divider", "day": "#F1F1F2", "night": "#222824", "source": "code" },
+    "iconMuted": { "brand": "#5C6660", "android": "@color/mf_icon_muted", "day": "#5C6660", "night": "#A8B0A9", "source": "brand" },
+    "accent": { "brand": "#2E9E60", "pcFinal": "#3f3f46", "android": "@color/mf_accent", "day": "#2E9E60", "night": "#4CBA7F", "source": "brand", "note": "PC 最终 accent 被收敛层改为 #3f3f46，需产品确认" },
+    "accentDeep": { "brand": "#1E7A46", "android": "@color/mf_accent_deep", "day": "#1E7A46", "night": "#35A46C", "source": "brand" },
+    "accentLight": { "brand": "#4CBA7F", "android": "@color/mf_accent_light", "day": "#4CBA7F", "night": "#4CBA7F", "source": "brand", "note": "深色底专用" },
+    "accentMid": { "brand": "#35A46C", "android": "@color/mf_accent_mid", "day": "#35A46C", "night": "#35A46C", "source": "brand" },
+    "accentSoft": { "brand": "#E6F2E9", "android": "@color/mf_accent_soft", "day": "#E6F2E9", "night": "#1E2A23", "source": "brand" },
+    "accentTint": { "pc": "#f3f9f4", "android": "@color/mf_accent_tint", "day": "#F3F9F4", "night": "#18211B", "source": "code" },
+    "accentLine": { "pc": "#cfe6d6", "android": "@color/mf_accent_line", "day": "#CFE6D6", "night": "#2E3D34", "source": "code" },
+    "rail": { "brand": "#171A18", "android": "@color/mf_rail", "day": "#171A18", "night": "#101312", "source": "brand" },
+    "railInk": { "brand": "#F4F6F2", "android": "@color/mf_rail_ink", "day": "#F4F6F2", "night": "#F4F6F2", "source": "brand" },
+    "brandPlate": { "brand": "#1A1D1B", "android": "@color/mf_brand_plate", "day": "#1A1D1B", "night": "#1A1D1B", "source": "brand" },
+    "brandSurface": { "brand": "#F6F7F3", "android": "@color/mf_brand_surface", "day": "#F6F7F3", "night": "#171A18", "source": "brand" },
+    "danger": { "pc": "#d92d20", "android": "@color/mf_danger", "day": "#D92D20", "night": "#D92D20", "source": "code" },
+    "success": { "pc": "#1e7a46", "android": "@color/mf_success", "day": "#1E7A46", "night": "#4CBA7F", "source": "code" },
+    "warn": { "pc": "#b45309", "android": "@color/mf_warn", "day": "#B45309", "night": "#B45309", "source": "code" },
+    "edge": {
+      "pc": ["#a7a49c", "#b3b0a8", "#c0bdb5", "#9c988f", "#cfccc4"],
+      "android": ["@color/mf_edge_1", "@color/mf_edge_2", "@color/mf_edge_3", "@color/mf_edge_4", "@color/mf_edge_5"],
+      "source": "code"
+    }
+  },
+  "contrast": {
+    "inkOnSurface": "17.72:1",
+    "greenOnWhite": "3.40:1（图标可用，正文不可用）",
+    "greenDeepOnWhite": "5.35:1",
+    "greenDeepOnTint": "4.64:1",
+    "greenOnTint": "2.95:1（仅装饰）",
+    "faintOnWhite": "2.56:1（仅 disabled）",
+    "railInkOnRail": "16.13:1",
+    "greenLightOnRail": "7.21:1"
+  },
+  "space": {
+    "1": { "pc": "4px", "android": "4dp" },
+    "2": { "pc": "6px", "android": "6dp" },
+    "3": { "pc": "8px", "android": "8dp" },
+    "4": { "pc": "12px", "android": "12dp" },
+    "5": { "pc": "16px", "android": "16dp" },
+    "6": { "pc": "22px", "android": "20dp", "source": "inferred", "note": "对齐 4dp 网格" },
+    "pageEdge": { "android": "16dp", "source": "inferred" }
+  },
+  "radius": {
+    "xs": { "pc": "4px", "android": "4dp" },
+    "sm": { "pc": "6px", "android": "6dp" },
+    "md": { "pc": "8px", "android": "8dp" },
+    "lg": { "pc": "10px", "android": "10dp" },
+    "xl": { "pc": "12px", "android": "12dp" },
+    "xxl": { "pc": "16px", "android": "16dp" },
+    "pill": { "pc": "999px", "android": "999dp" },
+    "iconChip": { "pc": "9px @32px", "brand": "8dp @32px", "android": "9dp", "source": "code", "note": "品牌底片 6/24=25% 换算 8dp，取 PC 实测 9dp" }
+  },
+  "typography": {
+    "fontFamily": { "pc": "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif", "android": "sans-serif / sans-serif-medium" },
+    "scale": [
+      { "token": "2xs", "pc": "10px", "android": "11sp", "lineHeight": "15dp", "source": "inferred" },
+      { "token": "xs", "pc": "11px", "android": "12sp", "lineHeight": "17dp", "source": "inferred" },
+      { "token": "sm", "pc": "12px", "android": "13sp", "lineHeight": "18dp", "source": "inferred" },
+      { "token": "md", "pc": "12.5px", "android": "14sp", "lineHeight": "20dp", "source": "inferred" },
+      { "token": "base", "pc": "13px", "android": "15sp", "lineHeight": "21dp", "source": "inferred" },
+      { "token": "lg", "pc": "14.5px", "android": "16sp", "lineHeight": "23dp", "source": "inferred" },
+      { "token": "railLabel", "pc": "9.5px", "android": "11sp", "lineHeight": "12dp", "source": "code" }
+    ],
+    "mapNodes": [
+      { "depth": 0, "pc": "18px / 26px / 600", "android": "20sp / 26dp / medium" },
+      { "depth": 1, "pc": "16px / 24px / 500", "android": "18sp / 24dp / medium" },
+      { "depth": 2, "pc": "14px / 22px / 400", "android": "16sp / 22dp" },
+      { "depth": 3, "pc": "13px / 20px / 400", "android": "15sp / 20dp" },
+      { "depth": "4+", "pc": "12px / 19px / 400", "android": "14sp / 19dp" }
+    ]
+  },
+  "stroke": {
+    "icon": { "pc": "1.5（size≤22 时 1.7）", "android": "1.5 @24dp；2.0 @18dp；1.8 @20dp", "source": "brand", "note": "18/20dp 为保持 1.5dp 视觉粗细的换算，待确认" },
+    "mapEdge": { "pc": "1.6 / opacity 0.9", "android": "1.6dp / alpha 230", "source": "code" },
+    "hairline": { "pc": "1px", "android": "1dp", "source": "code" },
+    "brandGlyph": { "pc": "2.1 @24", "android": "2.1 @24dp / 6.93 @108dp", "source": "brand" }
+  },
+  "motion": {
+    "fast": { "pc": "0.14s", "android": "140ms" },
+    "base": { "pc": "0.18s", "android": "180ms" },
+    "slow": { "pc": "0.3s", "android": "300ms" },
+    "panel": { "pc": "0.44s", "android": "300ms", "source": "inferred" },
+    "easing": { "pc": "cubic-bezier(0.22, 1, 0.36, 1)", "android": "PathInterpolator(0.22, 1, 0.36, 1) → @anim/mf_ease" },
+    "rayLoading": { "period": "1300ms", "stagger": "180ms", "source": "brand" },
+    "rayThinking": { "period": "2000ms", "offsetY": "-1.5dp", "source": "brand" }
+  },
+  "layout": {
+    "railWidth": { "pc": "56px", "android": "56dp", "source": "code" },
+    "railItemWidth": { "pc": "48px", "android": "48dp", "source": "code" },
+    "railIconChip": { "pc": "32px", "android": "32dp", "source": "code" },
+    "topbarHeight": { "pc": "52px", "android": "56dp", "source": "code", "note": "Android 56dp 为推断，需叠加系统状态栏" },
+    "sidebarWidth": { "pc": "252px", "android": "240–280dp（平板）", "source": "inferred" },
+    "touchTarget": { "android": "48dp", "source": "inferred" },
+    "windowSizeClasses": {
+      "compact": "< 600dp（对应 PC ≤720）",
+      "medium": "600–839dp（对应 PC 760–900）",
+      "expanded": "≥ 840dp（对应 PC ≥900）"
+    }
+  },
+  "elevation": {
+    "1": { "pc": "--shadow-1", "android": "1dp" },
+    "2": { "pc": "--shadow-2", "android": "3dp" },
+    "pop": { "pc": "--shadow-pop", "android": "6dp" },
+    "menu": { "pc": "--shadow-menu", "android": "8dp" },
+    "modal": { "pc": "--shadow-modal", "android": "16dp" }
+  },
+  "iconSizes": {
+    "16": { "use": "列表/菜单简单图形", "strokeIn24Viewport": 1.5 },
+    "18": { "use": "目录树/紧凑工具栏", "strokeIn24Viewport": 2.0 },
+    "20": { "use": "次级工具栏", "strokeIn24Viewport": 1.8 },
+    "24": { "use": "主工具栏/图标栏（基准）", "strokeIn24Viewport": 1.5 },
+    "32": { "use": "面板标题/选中底片", "strokeIn24Viewport": 1.5 },
+    "48": { "use": "空状态/设置页", "strokeIn24Viewport": 1.5 }
+  }
+}
