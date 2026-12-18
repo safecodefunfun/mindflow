@@ -15447,3 +15447,152 @@ html[data-reduce-motion='true'] *::after {
     flex: 1 1 0;
   }
 }
+
+/* ---------- Ray 会话切换 ---------- */
+.ray-session-bar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 24px 0;
+}
+
+.ray-session-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.ray-session-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 320px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #ecedea;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ray-session-btn:hover,
+.ray-session-btn.is-open {
+  background: #f5f7f4;
+}
+
+.ray-session-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.ray-session-current {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ray-session-btn > svg {
+  flex: 0 0 auto;
+  color: #9a9f98;
+}
+
+.ray-session-menu {
+  position: absolute;
+  top: 36px;
+  left: 0;
+  z-index: 40;
+  width: 300px;
+  max-height: 340px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid #ecedea;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 18px 40px -24px rgba(20, 30, 24, 0.4), 0 2px 8px -4px rgba(0, 0, 0, 0.08);
+}
+
+.ray-session-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 8px;
+  color: #8b908a;
+  font-size: 11px;
+}
+
+.ray-session-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ray-session-item:hover {
+  background: #f5f6f4;
+}
+
+.ray-session-item.is-active {
+  background: #eaf3eb;
+}
+
+.ray-session-item-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ray-session-item-title {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ray-session-item-meta {
+  color: #a0a59e;
+  font-size: 10px;
+}
+
+.ray-session-item > svg {
+  flex: 0 0 auto;
+  color: var(--accent-deep);
+}
+
+.ray-session-empty {
+  padding: 12px 8px;
+  color: #a0a59e;
+  font-size: 11px;
+}
+
+.ray-session-new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #ecedea;
+  border-radius: 10px;
+  background: #fff;
+  color: #5c625c;
+  cursor: pointer;
+}
+
+.ray-session-new:hover {
+  background: #f5f7f4;
+  color: var(--accent-deep);
+}

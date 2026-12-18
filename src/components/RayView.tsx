@@ -5,6 +5,17 @@ import { describeModel, hasModelSettings, loadModelSettings, ModelError, streamC
 import { searchForChat } from '../lib/kb-search'
 import { searchNotes } from '../lib/note-search'
 import { deleteMessage, getSource, listMessages, putMessage } from '../lib/kb-store'
+import {
+  createRaySession,
+  loadCurrentRaySession,
+  loadRaySessions,
+  raySessionTitle,
+  RAY_LEGACY_THREAD,
+  RAY_NEW_SESSION_TITLE,
+  saveCurrentRaySession,
+  saveRaySessions,
+} from '../lib/ray-sessions'
+import type { RaySession } from '../lib/ray-sessions'
 import { AnswerContent, formatTime, Highlight } from './KbBits'
 import {
   CheckIcon,
@@ -12,13 +23,14 @@ import {
   CloseIcon,
   DatabaseIcon,
   DocIcon,
+  PlusIcon,
   RefreshIcon,
   SendIcon,
   StopIcon,
 } from './icons'
 
 /** Ray 自己的会话线：与各知识库的问答记录分开存放，但检索仍走知识库 */
-export const RAY_THREAD = 'ray'
+export const RAY_THREAD = RAY_LEGACY_THREAD
 /** 检索范围里的「笔记」：思维导图节点与 Markdown 正文 */
 export const RAY_NOTES_SCOPE = 'notes'
 
@@ -68,6 +80,11 @@ export function RayView({
   onToast,
 }: RayViewProps) {
   const [messages, setMessages] = useState<KbMessage[]>([])
+  const [sessions, setSessions] = useState<RaySession[]>([])
+  const [activeSessionId, setActiveSessionId] = useState(
+    () => loadCurrentRaySession() ?? RAY_LEGACY_THREAD,
+  )
+  const [sessionOpen, setSessionOpen] = useState(false)
   const [input, setInput] = useState('')
   const [streamingId, setStreamingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -77,21 +94,49 @@ export function RayView({
   const [peek, setPeek] = useState<{ citation: KbCitation; source: KbSource | null; missing?: boolean } | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const messagesRef = useRef<KbMessage[]>([])
+  const activeSessionIdRef = useRef(activeSessionId)
+  activeSessionIdRef.current = activeSessionId
   const scrollRef = useRef<HTMLDivElement>(null)
   const peekTextRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const scopeRef = useRef<HTMLDivElement>(null)
+  const sessionRef = useRef<HTMLDivElement>(null)
   messagesRef.current = messages
 
   useEffect(() => {
     let cancelled = false
-    void listMessages(RAY_THREAD)
-      .then((list) => {
-        if (!cancelled) setMessages(list)
-      })
-      .catch(() => {
+    void (async () => {
+      try {
+        let list = loadRaySessions()
+        if (!list.length) {
+          // 旧版本只有一条 kbId = "ray" 的会话，首次加载时迁移过来
+          const legacy = await listMessages(RAY_LEGACY_THREAD)
+          const firstUser = legacy.find((message) => message.role === 'user')
+          const last = legacy[legacy.length - 1]
+          const session: RaySession = {
+            id: RAY_LEGACY_THREAD,
+            title: firstUser ? raySessionTitle(firstUser.content) : RAY_NEW_SESSION_TITLE,
+            createdAt: firstUser?.createdAt ?? Date.now(),
+            updatedAt: last?.createdAt ?? Date.now(),
+          }
+          list = [session]
+          saveRaySessions(list)
+          saveCurrentRaySession(session.id)
+        }
+        const stored = loadCurrentRaySession()
+        const activeId =
+          stored && list.some((session) => session.id === stored) ? stored : list[0].id
+        const thread = await listMessages(activeId)
+        if (cancelled) return
+        saveCurrentRaySession(activeId)
+        setSessions(list)
+        setActiveSessionId(activeId)
+        activeSessionIdRef.current = activeId
+        setMessages(thread)
+      } catch {
         if (!cancelled) onToast('读取 Ray 会话失败')
-      })
+      }
+    })()
     return () => {
       cancelled = true
     }
@@ -116,6 +161,24 @@ export function RayView({
     document.addEventListener('mousedown', onPointerDown)
     return () => document.removeEventListener('mousedown', onPointerDown)
   }, [scopeOpen])
+
+  useEffect(() => {
+    if (!sessionOpen) return
+    const onPointerDown = (event: MouseEvent) => {
+      if (sessionRef.current && !sessionRef.current.contains(event.target as Node)) {
+        setSessionOpen(false)
+      }
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSessionOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      window.removeEventListener('keydown', onKey, true)
+    }
+  }, [sessionOpen])
 
   useEffect(() => {
     if (!peek) return
@@ -160,6 +223,71 @@ export function RayView({
     void putMessage(message).catch(() => onToast('会话保存失败'))
   }, [onToast])
 
+  const touchSession = useCallback((sessionId: string, question: string) => {
+    setSessions((current) => {
+      const next = current.map((session) =>
+        session.id === sessionId
+          ? {
+              ...session,
+              title:
+                session.title === RAY_NEW_SESSION_TITLE
+                  ? raySessionTitle(question)
+                  : session.title,
+              updatedAt: Date.now(),
+            }
+          : session,
+      )
+      return saveRaySessions(next)
+    })
+  }, [])
+
+  const switchSession = useCallback(
+    async (id: string) => {
+      setSessionOpen(false)
+      if (id === activeSessionIdRef.current) return
+      abortRef.current?.abort()
+      setStreamingId(null)
+      setInput('')
+      setError(null)
+      setActiveSessionId(id)
+      activeSessionIdRef.current = id
+      saveCurrentRaySession(id)
+      setMessages([])
+      try {
+        const list = await listMessages(id)
+        if (activeSessionIdRef.current === id) setMessages(list)
+      } catch {
+        onToast('读取 Ray 会话失败')
+      }
+    },
+    [onToast],
+  )
+
+  const newSession = useCallback(() => {
+    setSessionOpen(false)
+    abortRef.current?.abort()
+    setStreamingId(null)
+    setError(null)
+    setInput('')
+    const current = sessions.find((session) => session.id === activeSessionIdRef.current)
+    // 当前会话还是空白时不重复建会话，直接聚焦输入框
+    if (current && current.title === RAY_NEW_SESSION_TITLE && !messagesRef.current.length) {
+      inputRef.current?.focus()
+      return
+    }
+    const session = createRaySession()
+    const next = saveRaySessions([session, ...sessions])
+    setSessions(next)
+    setActiveSessionId(session.id)
+    activeSessionIdRef.current = session.id
+    saveCurrentRaySession(session.id)
+    setMessages([])
+    window.setTimeout(() => inputRef.current?.focus(), 0)
+  }, [sessions])
+
+  const activeSession = sessions.find((session) => session.id === activeSessionId)
+  const activeSessionTitle = activeSession?.title ?? RAY_NEW_SESSION_TITLE
+
   const ask = useCallback(
     async (question: string) => {
       const trimmed = question.trim()
@@ -178,12 +306,13 @@ export function RayView({
       setError(null)
       setInput('')
 
+      const sessionId = activeSessionIdRef.current || RAY_LEGACY_THREAD
       const scopes = scopeMetas
       const scopeIds = [...scopes.map((item) => item.id), ...(notesInScope ? [RAY_NOTES_SCOPE] : [])]
       const history = messagesRef.current.filter((message) => !message.failed)
       const userMessage: KbMessage = {
         id: `ray${Date.now().toString(36)}u${Math.random().toString(36).slice(2, 5)}`,
-        kbId: RAY_THREAD,
+        kbId: sessionId,
         role: 'user',
         content: trimmed,
         createdAt: Date.now(),
@@ -191,11 +320,12 @@ export function RayView({
       }
       setMessages((current) => [...current, userMessage])
       persist(userMessage)
+      touchSession(sessionId, trimmed)
 
       const assistantId = `ray${Date.now().toString(36)}a${Math.random().toString(36).slice(2, 5)}`
       const placeholder: KbMessage = {
         id: assistantId,
-        kbId: RAY_THREAD,
+        kbId: sessionId,
         role: 'assistant',
         content: '',
         createdAt: Date.now(),
@@ -312,7 +442,7 @@ export function RayView({
         setStreamingId(null)
       }
     },
-    [docs, kbMetas, notesInScope, onToast, persist, scopeMetas, streamingId],
+    [docs, kbMetas, notesInScope, onToast, persist, scopeMetas, streamingId, touchSession],
   )
 
   const stop = () => {
@@ -450,6 +580,57 @@ export function RayView({
 
   return (
     <div className={`ray-view${empty ? ' is-empty' : ''}`}>
+      <div className="ray-session-bar">
+        <div className="ray-session-picker" ref={sessionRef}>
+          <button
+            type="button"
+            className={`ray-session-btn${sessionOpen ? ' is-open' : ''}`}
+            title="切换 Ray 会话"
+            aria-haspopup="listbox"
+            aria-expanded={sessionOpen}
+            onClick={() => setSessionOpen((value) => !value)}
+          >
+            <span className="ray-session-dot" />
+            <span className="ray-session-current">{activeSessionTitle}</span>
+            <ChevronDownIcon size={13} />
+          </button>
+          {sessionOpen ? (
+            <div className="ray-session-menu" role="listbox" aria-label="Ray 会话">
+              <div className="ray-session-head">
+                <span>会话</span>
+                <span>{sessions.length}</span>
+              </div>
+              {sessions.map((session) => (
+                <button
+                  key={session.id}
+                  type="button"
+                  className={`ray-session-item${session.id === activeSessionId ? ' is-active' : ''}`}
+                  role="option"
+                  aria-selected={session.id === activeSessionId}
+                  onClick={() => void switchSession(session.id)}
+                >
+                  <span className="ray-session-item-main">
+                    <span className="ray-session-item-title">{session.title}</span>
+                    <span className="ray-session-item-meta">{formatTime(session.updatedAt)}</span>
+                  </span>
+                  {session.id === activeSessionId ? <CheckIcon size={12} /> : null}
+                </button>
+              ))}
+              {!sessions.length ? <div className="ray-session-empty">还没有会话</div> : null}
+            </div>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          className="ray-session-new"
+          title="新建会话"
+          aria-label="新建会话"
+          onClick={newSession}
+        >
+          <PlusIcon size={15} />
+        </button>
+      </div>
+
       {error ? (
         <div className="kb-banner is-error ray-banner">
           <span>{error}</span>
