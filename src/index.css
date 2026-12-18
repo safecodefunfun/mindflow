@@ -9225,6 +9225,12 @@ kbd {
   line-height: 1.65;
 }
 
+.kb-step-tip.is-error {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
 .kb-endpoint-line {
   display: flex;
   align-items: center;

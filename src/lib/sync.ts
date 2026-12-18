@@ -156,6 +156,85 @@ export function isAutoSyncEnabled(): boolean {
   return loadSyncSettings().auto
 }
 
+/* ---------------------------------------------------------------- 连接码 */
+
+/** 连接码前缀：部署脚本输出的一行文本，内含服务器地址与令牌 */
+const SYNC_CODE_PREFIX = 'MFSYNC:'
+
+/**
+ * 解析部署脚本输出的连接码，返回可直接写入设置的地址与令牌；格式不对返回 null。
+ * 兼容带不带前缀、base64 与 base64url 两种写法。
+ */
+export function parseSyncCode(input: string): { baseUrl: string; token: string } | null {
+  const raw = input.trim()
+  if (!raw) return null
+  const body = raw.toUpperCase().startsWith(SYNC_CODE_PREFIX)
+    ? raw.slice(SYNC_CODE_PREFIX.length).trim()
+    : raw
+  if (body.length < 8) return null
+  let text = body.replace(/-/g, '+').replace(/_/g, '/')
+  while (text.length % 4 !== 0) text += '='
+  try {
+    // 连接码里只有 ASCII（地址与十六进制令牌），atob 的 Latin-1 结果可直接当 JSON 用
+    const parsed = JSON.parse(atob(text)) as { u?: unknown; t?: unknown }
+    if (typeof parsed.u !== 'string' || typeof parsed.t !== 'string') return null
+    const baseUrl = normalizeSyncBase(parsed.u)
+    if (!baseUrl) return null
+    return { baseUrl, token: parsed.t.trim() }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 用草稿参数试连同步服务器，不写入设置。
+ * 只请求只读的 /sync-api/meta，能在保存前区分「地址错」「令牌错」「端口没放行」。
+ */
+export async function testSyncConnection(draft: {
+  baseUrl: string
+  token: string
+}): Promise<{ ok: boolean; message: string }> {
+  const base = normalizeSyncBase(draft.baseUrl)
+  if (!base) return { ok: false, message: '请先填写同步服务器地址' }
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), 8000)
+  try {
+    const response = await fetch(`${base}/meta`, {
+      signal: controller.signal,
+      headers: draft.token ? { Authorization: `Bearer ${draft.token}` } : {},
+    })
+    if (response.status === 401 || response.status === 403) {
+      return { ok: false, message: '访问令牌不正确，请确认连接码完整、且没有被重复部署换掉' }
+    }
+    if (!response.ok) {
+      return { ok: false, message: `服务器返回 HTTP ${response.status}，请确认地址指向 /sync-api` }
+    }
+    const meta = (await response.json()) as {
+      exists?: boolean
+      revision?: number
+      updatedAt?: number
+    }
+    if (!meta.exists) {
+      return { ok: true, message: '连接成功 · 服务器暂无数据，首次同步会自动创建' }
+    }
+    const at = meta.updatedAt ? new Date(meta.updatedAt).toLocaleString('zh-CN') : ''
+    return {
+      ok: true,
+      message: `连接成功 · 服务器已有数据 r${meta.revision ?? 0}${at ? ` · ${at}` : ''}`,
+    }
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      return { ok: false, message: '连接超时，请检查云安全组与服务器防火墙是否放行该端口' }
+    }
+    return {
+      ok: false,
+      message: '无法连接，请检查地址与端口；HTTPS 页面无法直接连接 HTTP 接口',
+    }
+  } finally {
+    window.clearTimeout(timer)
+  }
+}
+
 /* ---------------------------------------------------------------- 状态订阅 */
 
 let status: SyncStatus = { running: false }

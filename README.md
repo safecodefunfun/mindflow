@@ -168,3 +168,58 @@ package.json               依赖与脚本
 - 应用是单页应用、无前端路由路径，静态托管按根路径即可，无需额外的 history fallback 规则
 - `assets/ray-brand-kit` 只是设计交付物料，不参与构建与运行，可按需删除
 - 备份提醒：清除浏览器站点数据会同时清掉 localStorage 与 IndexedDB，升级或换机前先用「库文件」导出 Markdown 库（.zip）或 JSON 库
+
+## 服务器同步部署
+
+同步需要一台你自己能登录的 Linux 服务器。`deploy/install.sh` 是自包含的一键脚本：装 Node、部署 `/file-api` 与 `/sync-api`、随机生成访问令牌、注册 systemd 开机自启、自测接口，最后打印一行 `MFSYNC:` 连接码。脚本可重复执行，已存在的 `SYNC_TOKEN` 会沿用，不会让已配好的客户端失效。
+
+### 方式一：交给 AI Agent 执行
+
+把下面整段复制给 Trae / Cursor / Claude Code 等能执行命令的 Agent，替换三处占位符即可：
+
+```text
+你是一名运维助手，请帮我在我的云服务器上部署 MindFlow 的同步服务。
+
+服务器信息：
+- 公网 IP：{{服务器IP}}
+- SSH 用户：{{SSH用户，通常是 root 或 ubuntu}}
+- SSH 私钥：{{私钥在本机的路径，例如 ~/.ssh/id_ed25519}}
+
+按顺序执行，任一步失败就停下来告诉我原因，不要跳过或猜测：
+
+1. 验证 SSH 能登录：
+   ssh -i {{SSH私钥}} -o BatchMode=yes -o ConnectTimeout=8 {{SSH用户}}@{{服务器IP}} 'uname -m; id -u'
+
+2. 执行一键部署（会自动安装 Node、部署 file-api 与 sync-api、生成专用访问令牌、注册开机自启并自测）：
+   ssh -i {{SSH私钥}} {{SSH用户}}@{{服务器IP}} 'curl -fsSL https://raw.githubusercontent.com/safecodefunfun/mindflow/main/deploy/install.sh | sudo sh'
+
+3. 从脚本输出里原样提取以 MFSYNC: 开头的整行连接码，完整发给我。
+
+4. 如果脚本提示端口不是 80，明确告诉我需要在云控制台放行哪个 TCP 端口。
+
+约束：
+- 不要修改服务器上现有的 Nginx、防火墙或安全组规则；需要放行端口时只提示我自己去操作
+- 不要重复部署第二次
+- 不要把访问令牌写进任何文件，也不要提交到仓库
+- 如果 raw.githubusercontent.com 下载失败，改用 https://ghproxy.net/ 前缀重试一次
+- 如果 SSH 报 Permission denied，只告诉我密钥路径或用户名可能不对，不要尝试其他用户名
+
+结束后给我三行：服务器地址、需要放行的端口、MFSYNC 连接码。
+```
+
+### 方式二：自己执行
+
+```bash
+ssh -i <私钥> <用户>@<服务器IP>
+curl -fsSL https://raw.githubusercontent.com/safecodefunfun/mindflow/main/deploy/install.sh | sudo sh
+```
+
+### 拿到连接码之后
+
+打开 MindFlow →「设置」→「AI 与同步」→ 在「连接码」里粘贴整行 `MFSYNC:...` → 点「测试连接」→ 连通后保存并勾选自动同步。连接码已经包含服务器地址和令牌，不需要再手动填两个输入框。
+
+### 说明
+
+- 只有 IP 没有域名时无法申请免费证书，同步会走 HTTP 明文；令牌是 24 字节随机值，不要复用其他服务密码，长期公网使用建议自行加 HTTPS 反向代理
+- 80 端口被其他服务占用时脚本会自动改用 8790，并在输出里给出 Nginx 反代片段
+- 同步服务是整个进程只存一份快照，适合「一个人多台设备」或小团队共用；不同用户请各自部署一台，否则会互相覆盖数据

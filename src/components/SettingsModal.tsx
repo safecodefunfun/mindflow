@@ -16,9 +16,11 @@ import {
   getSyncStatus,
   loadSyncSettings,
   normalizeSyncBase,
+  parseSyncCode,
   runSync,
   saveSyncSettings,
   subscribeSyncStatus,
+  testSyncConnection,
 } from '../lib/sync'
 import type { SyncSettings, SyncStatus } from '../lib/sync'
 import { CheckIcon, CloseIcon, SettingsIcon } from './icons'
@@ -40,6 +42,10 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
   const [syncDraft, setSyncDraft] = useState<SyncSettings>(() => loadSyncSettings())
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(() => getSyncStatus())
   const [showToken, setShowToken] = useState(false)
+  /** 部署脚本输出的连接码原文，粘贴后自动回填地址与令牌 */
+  const [syncCode, setSyncCode] = useState('')
+  const [syncTesting, setSyncTesting] = useState(false)
+  const [syncTest, setSyncTest] = useState<{ ok: boolean; message: string } | null>(null)
 
   useEffect(() => subscribeSyncStatus(() => setSyncStatus(getSyncStatus())), [])
 
@@ -51,6 +57,9 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
     setSyncDraft(loadSyncSettings())
     setSyncStatus(getSyncStatus())
     setShowToken(false)
+    setSyncCode('')
+    setSyncTest(null)
+    setSyncTesting(false)
   }, [open])
 
   useEffect(() => {
@@ -157,6 +166,26 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
     } else {
       onToast(result.error ?? '同步失败')
     }
+  }
+
+  /** 粘贴连接码即回填地址与令牌，仍保留原文便于用户核对是否复制完整 */
+  const applySyncCode = (value: string) => {
+    setSyncCode(value)
+    const parsed = parseSyncCode(value)
+    if (!parsed) return
+    setSyncDraft((current) => ({ ...current, baseUrl: parsed.baseUrl, token: parsed.token }))
+    setSyncTest({ ok: true, message: '已解析出服务器地址与令牌，建议先点「测试连接」验证' })
+  }
+
+  const runSyncTest = async () => {
+    setSyncTesting(true)
+    setSyncTest(null)
+    const result = await testSyncConnection({
+      baseUrl: syncDraft.baseUrl,
+      token: syncDraft.token,
+    })
+    setSyncTest(result)
+    setSyncTesting(false)
   }
 
   // 代理只替换前缀，路径里的版本段（/v1、/api/paas/v4 等）由请求地址保留，所以这里转发到服务商 origin
@@ -345,6 +374,33 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
                 <small>页面与知识库自动双向同步；地址与令牌只保存在本机</small>
               </div>
             </div>
+
+            <label className="kb-field">
+              <span>连接码（推荐）</span>
+              <div className="kb-key-row">
+                <input
+                  className="kb-input"
+                  value={syncCode}
+                  placeholder="粘贴部署完成后输出的 MFSYNC:..."
+                  spellCheck={false}
+                  autoComplete="off"
+                  onChange={(event) => applySyncCode(event.target.value)}
+                />
+                <button
+                  type="button"
+                  className="ghost-btn"
+                  onClick={() => void runSyncTest()}
+                  disabled={syncTesting}
+                >
+                  {syncTesting ? '测试中…' : '测试连接'}
+                </button>
+              </div>
+              <small>部署脚本会输出一行连接码，粘贴后自动填入下面两项，无需手抄令牌。</small>
+            </label>
+
+            {syncTest ? (
+              <p className={`kb-step-tip${syncTest.ok ? '' : ' is-error'}`}>{syncTest.message}</p>
+            ) : null}
 
             <label className="kb-field">
               <span>同步服务器</span>
