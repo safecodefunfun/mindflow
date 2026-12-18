@@ -190,19 +190,21 @@ package.json               依赖与脚本
 1. 验证 SSH 能登录：
    ssh -i {{SSH私钥}} -o BatchMode=yes -o ConnectTimeout=8 {{SSH用户}}@{{服务器IP}} 'uname -m; id -u'
 
-2. 执行一键部署（会自动安装 Node、部署 file-api 与 sync-api、生成专用访问令牌、注册开机自启并自测）：
-   ssh -i {{SSH私钥}} {{SSH用户}}@{{服务器IP}} 'curl -fsSL https://raw.githubusercontent.com/safecodefunfun/mindflow/main/deploy/install.sh | sudo sh'
+2. 执行一键部署（会自动安装 Node、部署 file-api 与 sync-api、生成专用访问令牌、注册开机自启并自测）。
+   国内服务器访问 GitHub 可能超时，所以先用 GitHub 源、失败再用镜像，最后执行：
+   ssh -i {{SSH私钥}} {{SSH用户}}@{{服务器IP}} 'curl -fsSL --max-time 20 https://raw.githubusercontent.com/safecodefunfun/mindflow/main/deploy/install.sh -o /tmp/mf-install.sh || curl -fsSL --max-time 20 https://gh-proxy.com/https://raw.githubusercontent.com/safecodefunfun/mindflow/main/deploy/install.sh -o /tmp/mf-install.sh; sudo sh /tmp/mf-install.sh'
 
 3. 从脚本输出里原样提取以 MFSYNC: 开头的整行连接码，完整发给我。
 
 4. 如果脚本提示端口不是 80，明确告诉我需要在云控制台放行哪个 TCP 端口。
 
 约束：
+- SSH 默认端口 22，如果服务器改过端口请在命令里加 -p
+- 如果 SSH 报 Permission denied，只告诉我密钥路径或用户名可能不对，不要尝试其他用户名
 - 不要修改服务器上现有的 Nginx、防火墙或安全组规则；需要放行端口时只提示我自己去操作
 - 不要重复部署第二次
 - 不要把访问令牌写进任何文件，也不要提交到仓库
-- 如果 raw.githubusercontent.com 下载失败，改用 https://ghproxy.net/ 前缀重试一次
-- 如果 SSH 报 Permission denied，只告诉我密钥路径或用户名可能不对，不要尝试其他用户名
+- 两个下载地址都失败时，停下来告诉我，不要尝试其他镜像
 
 结束后给我三行：服务器地址、需要放行的端口、MFSYNC 连接码。
 ```
@@ -211,7 +213,9 @@ package.json               依赖与脚本
 
 ```bash
 ssh -i <私钥> <用户>@<服务器IP>
-curl -fsSL https://raw.githubusercontent.com/safecodefunfun/mindflow/main/deploy/install.sh | sudo sh
+curl -fsSL --max-time 20 https://raw.githubusercontent.com/safecodefunfun/mindflow/main/deploy/install.sh -o /tmp/mf-install.sh \
+  || curl -fsSL --max-time 20 https://gh-proxy.com/https://raw.githubusercontent.com/safecodefunfun/mindflow/main/deploy/install.sh -o /tmp/mf-install.sh
+sudo sh /tmp/mf-install.sh
 ```
 
 ### 拿到连接码之后
