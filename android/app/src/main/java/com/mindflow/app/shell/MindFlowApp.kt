@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.mindflow.app.content.stats
@@ -23,9 +24,11 @@ import com.mindflow.app.pages.LibraryDialog
 import com.mindflow.app.pages.LibraryNameDialog
 import com.mindflow.app.pages.LibraryScreen
 import com.mindflow.app.pages.PageWorkspace
+import com.mindflow.app.pages.SearchScreen
 import com.mindflow.app.screens.RayEmptyScreen
 import com.mindflow.app.settings.SettingsScreen
 import com.mindflow.app.settings.UserSettings
+import com.mindflow.core.model.Folder
 import com.mindflow.core.model.Page
 import com.mindflow.core.model.PageView
 import com.mindflow.designsystem.theme.MindFlowTheme
@@ -107,15 +110,85 @@ private fun LibraryShell(
     }
     var dialog by remember { mutableStateOf<LibraryDialog?>(null) }
     var collapsedFolders by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     val listPageCount = viewModel.pages.size
 
+    // 检索页优先于外壳返回：按一次后退先回到进入搜索前的页面。
+    BackHandler(enabled = searchOpen) { searchOpen = false }
+
+    if (searchOpen) {
+        SearchScreen(
+            pages = viewModel.pages,
+            onBack = { searchOpen = false },
+            onOpenHit = { hit, query ->
+                viewModel.openSearchHit(hit, query)
+                searchOpen = false
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+    } else {
+        LibraryContent(
+            viewModel = viewModel,
+            destination = destination,
+            page = page,
+            showList = showList,
+            tabs = tabs,
+            collapsedFolders = collapsedFolders,
+            listPageCount = listPageCount,
+            onToggleFolder = { folderId ->
+                collapsedFolders = if (folderId in collapsedFolders) {
+                    collapsedFolders - folderId
+                } else {
+                    collapsedFolders + folderId
+                }
+            },
+            onSearch = { searchOpen = true },
+            onExpandFolder = { folderId -> collapsedFolders = collapsedFolders - folderId },
+            onNewFolder = { parentId -> dialog = LibraryDialog.NewFolder(parentId) },
+            onRenameFolder = { folder -> dialog = LibraryDialog.RenameFolder(folder) },
+            onRenamePage = { target -> dialog = LibraryDialog.RenamePage(target) },
+        )
+    }
+
+    LibraryNameDialog(
+        dialog = dialog,
+        onDismiss = { dialog = null },
+        onCreateFolder = { name, parentId ->
+            viewModel.createFolder(name, parentId)
+            if (parentId != null) {
+                collapsedFolders = collapsedFolders - parentId
+            }
+            viewModel.showLibraryScreen()
+        },
+        onRenameFolder = viewModel::renameFolder,
+        onRenamePage = viewModel::renamePage,
+    )
+}
+
+@Composable
+private fun LibraryContent(
+    viewModel: MindFlowViewModel,
+    destination: ShellDestination,
+    page: Page?,
+    showList: Boolean,
+    tabs: List<Page>,
+    collapsedFolders: Set<String>,
+    listPageCount: Int,
+    onToggleFolder: (String) -> Unit,
+    onExpandFolder: (String) -> Unit,
+    onSearch: () -> Unit,
+    onNewFolder: (String?) -> Unit,
+    onRenameFolder: (Folder) -> Unit,
+    onRenamePage: (Page) -> Unit,
+) {
     Column(Modifier.fillMaxSize()) {
         MindFlowTopBar(
             page = if (showList) null else page,
             listTitle = destination.label,
             onSwitchView = viewModel::switchPageView,
             onCreatePage = { view -> viewModel.createPage(view) },
-            onCreateFolder = { dialog = LibraryDialog.NewFolder(null) },
+            onCreateFolder = { onNewFolder(null) },
+            onSearch = onSearch,
             onSettings = viewModel::openSettings,
         )
         if (tabs.isNotEmpty()) {
@@ -138,29 +211,15 @@ private fun LibraryShell(
                     folders = viewModel.folders,
                     activePageId = page?.id,
                     collapsedFolders = collapsedFolders,
-                    onToggleFolder = { folderId ->
-                        collapsedFolders = if (folderId in collapsedFolders) {
-                            collapsedFolders - folderId
-                        } else {
-                            collapsedFolders + folderId
-                        }
-                    },
+                    onToggleFolder = onToggleFolder,
                     onOpenPage = viewModel::selectPage,
                     onCreatePage = { view, folderId ->
                         viewModel.createPage(view, folderId)
-                        if (folderId != null) {
-                            collapsedFolders = collapsedFolders - folderId
-                        }
+                        if (folderId != null) onExpandFolder(folderId)
                     },
-                    onRequestNewFolder = { parentId ->
-                        dialog = LibraryDialog.NewFolder(parentId)
-                    },
-                    onRequestRenameFolder = { folder ->
-                        dialog = LibraryDialog.RenameFolder(folder)
-                    },
-                    onRequestRenamePage = { target ->
-                        dialog = LibraryDialog.RenamePage(target)
-                    },
+                    onRequestNewFolder = { parentId -> onNewFolder(parentId) },
+                    onRequestRenameFolder = onRenameFolder,
+                    onRequestRenamePage = onRenamePage,
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
@@ -172,7 +231,10 @@ private fun LibraryShell(
                         onBlockTextChange = viewModel::updateBlockText,
                         onBlockBodyChange = viewModel::updateBlockBody,
                         onAddBlock = viewModel::addBlock,
+                        onAddChild = viewModel::addChildBlock,
+                        onToggleCollapsed = viewModel::toggleBlockCollapsed,
                         modifier = Modifier.fillMaxSize(),
+                        searchJump = viewModel.searchJump,
                     )
                 }
             }
@@ -185,20 +247,6 @@ private fun LibraryShell(
             ),
         )
     }
-
-    LibraryNameDialog(
-        dialog = dialog,
-        onDismiss = { dialog = null },
-        onCreateFolder = { name, parentId ->
-            viewModel.createFolder(name, parentId)
-            if (parentId != null) {
-                collapsedFolders = collapsedFolders - parentId
-            }
-            viewModel.showLibraryScreen()
-        },
-        onRenameFolder = viewModel::renameFolder,
-        onRenamePage = viewModel::renamePage,
-    )
 }
 
 private fun statusText(

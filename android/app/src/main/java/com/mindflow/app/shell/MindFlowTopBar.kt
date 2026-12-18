@@ -52,6 +52,7 @@ fun MindFlowTopBar(
     onSwitchView: (PageView) -> Unit,
     onCreatePage: (PageView) -> Unit,
     onCreateFolder: () -> Unit,
+    onSearch: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -95,6 +96,14 @@ fun MindFlowTopBar(
             }
 
             NewPageMenu(onCreatePage = onCreatePage, onCreateFolder = onCreateFolder)
+            IconTap(onClick = onSearch, description = "搜索") {
+                BrandIcon(
+                    resId = BrandIcons.Search,
+                    contentDescription = null,
+                    tint = colors.ink2,
+                    size = 18.dp,
+                )
+            }
             IconTap(onClick = onSettings, description = "设置") {
                 BrandIcon(
                     resId = BrandIcons.Settings,

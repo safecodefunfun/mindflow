@@ -8,6 +8,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mindflow.app.data.LibraryStore
 import com.mindflow.app.data.TabsStore
+import com.mindflow.app.search.SearchHit
+import com.mindflow.app.search.SearchJump
 import com.mindflow.core.model.Block
 import com.mindflow.core.model.Folder
 import com.mindflow.core.model.Library
@@ -47,6 +49,15 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
     var tabs by mutableStateOf<List<String>>(emptyList())
         private set
 
+    /**
+     * 搜索命中后的临时高亮。只在内存里保存，切换页面 / 视图 / 回到列表即清空，
+     * 不写进库文件，也不进入 `/sync-api` 载荷。
+     */
+    var searchJump by mutableStateOf<SearchJump?>(null)
+        private set
+
+    private var searchNonce = 0
+
     val pages: List<Page> get() = library.docs
     val folders: List<Folder> get() = library.folders
     val openPage: Page? get() = library.docs.firstOrNull { it.id == library.currentDocId }
@@ -62,6 +73,7 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
         this.destination = destination
         settingsOpen = false
         showLibrary = true
+        searchJump = null
     }
 
     fun openSettings() {
@@ -76,6 +88,7 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
     fun showLibraryScreen() {
         showLibrary = true
         settingsOpen = false
+        searchJump = null
     }
 
     fun createPage(view: PageView, folderId: String? = null) {
@@ -185,6 +198,7 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
         destination = ShellDestination.Notes
         settingsOpen = false
         showLibrary = false
+        searchJump = null
         saveNow()
     }
 
@@ -195,6 +209,7 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
     fun closeTab(pageId: String) {
         val index = tabs.indexOf(pageId)
         if (index < 0) return
+        searchJump = null
         val remaining = tabs.filterNot { it == pageId }
         updateTabs(remaining)
         if (library.currentDocId != pageId) return
@@ -213,6 +228,7 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
     /** 切换同一页面的导图 / 文档视图，只改 page.view，不复制页面数据。 */
     fun switchPageView(view: PageView) {
         val page = openPage ?: return
+        searchJump = null
         if (page.view == view) return
         updateOpenPage(immediate = true) { it.copy(view = view) }
     }
@@ -271,6 +287,60 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
             updatedAt = now,
         )
         saveNow()
+    }
+
+    /** 折叠 / 展开导图节点的子节点；只对确实有子节点的块生效。 */
+    fun toggleBlockCollapsed(blockId: String) {
+        updateOpenPage(immediate = true) { page ->
+            page.copy(
+                root = page.root.updateBlock(blockId) { block ->
+                    if (block.children.isEmpty()) block else block.copy(collapsed = !block.collapsed)
+                },
+            )
+        }
+    }
+
+    /** 在指定节点下追加子节点并返回新 id，导图会立刻进入该节点的编辑态。 */
+    fun addChildBlock(parentId: String): String? {
+        val page = openPage ?: return null
+        if (page.root.findBlock(parentId) == null) return null
+        val id = UUID.randomUUID().toString()
+        val block = Block(id = id, text = "", body = "")
+        updateOpenPage(immediate = true) { current ->
+            current.copy(
+                root = current.root.updateBlock(parentId) { parent ->
+                    parent.copy(children = parent.children + block, collapsed = false)
+                },
+            )
+        }
+        return id
+    }
+
+    /**
+     * 从搜索结果跳到页面：节点命中切到导图并展开祖先链，
+     * 文档命中切到文档阅读模式；随后写入一次性的 [SearchJump] 供高亮使用。
+     */
+    fun openSearchHit(hit: SearchHit, query: String) {
+        if (library.docs.none { it.id == hit.docId }) return
+        selectPage(hit.docId)
+        val nodeId = hit.nodeId
+        val wantView = if (nodeId != null) PageView.Map else PageView.Document
+        updateOpenPage(immediate = true) { page ->
+            val root = if (nodeId != null) {
+                val (expanded, found) = page.root.expandPathTo(nodeId)
+                if (found) expanded else page.root
+            } else {
+                page.root
+            }
+            page.copy(view = wantView, root = root)
+        }
+        searchNonce += 1
+        searchJump = SearchJump(
+            query = query.trim(),
+            nodeId = nodeId,
+            snippet = hit.snippet,
+            nonce = searchNonce,
+        )
     }
 
     /** Activity onStop / onCleared 时兜底，避免防抖窗口内的最后一笔输入丢失。 */
@@ -385,6 +455,33 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
         if (this.id == id) return transform(this)
         val updatedChildren = children.map { it.updateBlock(id, transform) }
         return if (updatedChildren == children) this else copy(children = updatedChildren)
+    }
+
+    private fun Block.findBlock(id: String): Block? {
+        if (this.id == id) return this
+        children.forEach { child ->
+            val found = child.findBlock(id)
+            if (found != null) return found
+        }
+        return null
+    }
+
+    /**
+     * 展开从根到 [targetId] 的祖先链，返回新树与是否命中。
+     * 命中节点本身不改折叠状态，只保证它可见。
+     */
+    private fun Block.expandPathTo(targetId: String): Pair<Block, Boolean> {
+        if (id == targetId) return this to true
+        children.forEach { child ->
+            val (updated, found) = child.expandPathTo(targetId)
+            if (found) {
+                return copy(
+                    collapsed = false,
+                    children = children.map { if (it.id == child.id) updated else it },
+                ) to true
+            }
+        }
+        return this to false
     }
 
     private companion object {

@@ -18,7 +18,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +37,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mindflow.app.search.withHighlight
 import com.mindflow.designsystem.theme.MindFlowColors
 import com.mindflow.designsystem.theme.MindFlowTheme
 
@@ -50,37 +53,43 @@ import com.mindflow.designsystem.theme.MindFlowTheme
 fun MarkdownBody(
     markdown: String,
     modifier: Modifier = Modifier,
+    highlightTerms: List<String> = emptyList(),
 ) {
     val blocks = remember(markdown) { parseMarkdownBlocks(markdown) }
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        blocks.forEach { block ->
-            when (block) {
-                is MarkdownBlock.Heading -> MarkdownHeading(block)
-                is MarkdownBlock.Paragraph -> MarkdownInlineText(
-                    text = block.text,
-                    style = MindFlowTheme.typography.body.copy(
-                        color = MindFlowTheme.colors.ink2,
-                        fontSize = 13.sp,
-                        lineHeight = 22.sp,
-                    ),
-                )
-                is MarkdownBlock.Code -> MarkdownCode(block.text)
-                is MarkdownBlock.Quote -> MarkdownQuote(block.lines)
-                is MarkdownBlock.Bullet -> MarkdownList(block.items, ordered = false)
-                is MarkdownBlock.Ordered -> MarkdownList(block.items, ordered = true)
-                MarkdownBlock.Rule -> Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(MindFlowTheme.colors.divider),
-                )
+    CompositionLocalProvider(LocalMarkdownHighlight provides highlightTerms) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            blocks.forEach { block ->
+                when (block) {
+                    is MarkdownBlock.Heading -> MarkdownHeading(block)
+                    is MarkdownBlock.Paragraph -> MarkdownInlineText(
+                        text = block.text,
+                        style = MindFlowTheme.typography.body.copy(
+                            color = MindFlowTheme.colors.ink2,
+                            fontSize = 13.sp,
+                            lineHeight = 22.sp,
+                        ),
+                    )
+                    is MarkdownBlock.Code -> MarkdownCode(block.text)
+                    is MarkdownBlock.Quote -> MarkdownQuote(block.lines)
+                    is MarkdownBlock.Bullet -> MarkdownList(block.items, ordered = false)
+                    is MarkdownBlock.Ordered -> MarkdownList(block.items, ordered = true)
+                    MarkdownBlock.Rule -> Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(MindFlowTheme.colors.divider),
+                    )
+                }
             }
         }
     }
 }
+
+/** 检索命中词，由 [MarkdownBody] 向下传递，避免每个渲染函数都加参数。 */
+private val LocalMarkdownHighlight = staticCompositionLocalOf<List<String>> { emptyList() }
 
 @Composable
 private fun MarkdownHeading(block: MarkdownBlock.Heading) {
@@ -97,7 +106,7 @@ private fun MarkdownHeading(block: MarkdownBlock.Heading) {
         )
     }
     Text(
-        text = inlineMarkdown(block.text, colors),
+        text = inlineMarkdown(block.text, colors, LocalMarkdownHighlight.current),
         style = style.copy(color = colors.ink),
         modifier = Modifier.padding(top = if (block.level <= 2) 6.dp else 2.dp),
     )
@@ -109,11 +118,10 @@ private fun MarkdownInlineText(
     style: androidx.compose.ui.text.TextStyle,
 ) {
     Text(
-        text = inlineMarkdown(text, MindFlowTheme.colors),
+        text = inlineMarkdown(text, MindFlowTheme.colors, LocalMarkdownHighlight.current),
         style = style,
     )
 }
-
 @Composable
 private fun MarkdownCode(code: String) {
     val colors = MindFlowTheme.colors
@@ -202,10 +210,21 @@ private fun MarkdownList(items: List<String>, ordered: Boolean) {
     }
 }
 
-private fun inlineMarkdown(text: String, colors: MindFlowColors): AnnotatedString =
-    buildAnnotatedString {
+private fun inlineMarkdown(
+    text: String,
+    colors: MindFlowColors,
+    terms: List<String>,
+): AnnotatedString {
+    val rendered = buildAnnotatedString {
         appendInline(text, colors)
     }
+    if (terms.isEmpty()) return rendered
+    return rendered.withHighlight(
+        terms = terms,
+        background = colors.accentSoft,
+        foreground = colors.accentDeep,
+    )
+}
 
 private val INLINE_TOKEN = Regex(
     "`[^`\\n]+`" +
