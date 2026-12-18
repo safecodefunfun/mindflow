@@ -1,8 +1,8 @@
-# MindFlow for Android · 阶段五
+# MindFlow for Android · 阶段六
 
-Kotlin + Jetpack Compose 的 Android 客户端。本阶段接通 **Ray 问答**：模型配置、流式回答、停止 / 重试、引用跳转，以及「无密钥 / 无网络 / 请求失败 / 模型报错」的明确状态。绿色令牌、品牌资源与外壳结构保持不变。
+Kotlin + Jetpack Compose 的 Android 客户端。本阶段补齐**页面 / 文件夹的整理能力**：删除（二次确认 + 影响说明）、移动（禁止移入自身 / 子级）、按名称 / 最近打开的查看排序。绿色令牌、品牌资源、外壳结构与 PC / Electron / server 代码保持不变。
 
-> 状态说明：Ray 可基于笔记 BM25 检索结果提问，流式展示回答，可停止与重试；回答里的 `[n]` 与底部引用条可跳回页面 / 节点并高亮。知识库（PDF / Word / 网页导入）与 `/sync-api` 同步仍未接入。未做的部分在文中逐项标注。
+> 状态说明：删除与移动复用 `core:model` 的纯函数，语义对齐 PC `src/lib/library.ts`；删除只作用于库内的页面 / 文件夹，备份文件保留。知识库（PDF / Word / 网页导入）与 `/sync-api` 同步仍未接入。与 PC 或阶段描述的差异在第 3.5.1 节逐项写明。
 
 ---
 
@@ -54,7 +54,8 @@ android/
 │       ├── screens/                 # Ray 空状态
 │       └── content/                 # 页面统计
 ├── core/model/                      # 纯 Kotlin JVM（com.mindflow.core.model）
-│   └── Page.kt                      # Block / Page / Folder / Library / PageView / SyncContract
+│   ├── Page.kt                      # Block / Page / Folder / Library / PageView / SyncContract
+│   └── LibraryOps.kt                # 删除 / 移动 / 排序的纯函数，JVM 单测覆盖
 └── core/designsystem/               # Android Library（com.mindflow.designsystem）
     ├── theme/                       # Colors / Dimens / Typography / MindFlowTheme
     ├── brand/                       # 品牌资源清单与 Compose 封装
@@ -64,7 +65,7 @@ android/
 
 ### 模块职责
 
-- **`:core:model`**：数据契约，不依赖 Android。字段与 PC 端 `src/types.ts` 对齐，导入 / 导出、同步合并、单元测试都可以直接复用。
+- **`:core:model`**：数据契约，不依赖 Android。字段与 PC 端 `src/types.ts` 对齐；`LibraryOps` 承载删除 / 移动 / 排序等库级操作，导入 / 导出、同步合并与单元测试都直接复用。
 - **`:core:designsystem`**：设计令牌、主题、品牌资源、跨页面基础组件。视觉工程师只需要改这一层，页面不硬编码颜色与字号。
 - **`:app`**：应用外壳、页面组织、多标签、Markdown 渲染与本地持久化。`MindFlowViewModel` 持有唯一的 `Library` 快照和标签会话；页面层只发送编辑事件，不各自维护副本。
 
@@ -148,13 +149,30 @@ JSON 编解码在 `app/data/LibraryCodec.kt`，使用 Android 内置 `org.json`�
 | --- | --- | --- |
 | 列表入口 | 图标栏「笔记」与「知识库」都进入同一份页面 / 文件夹库，标题文案不同 | PC 的知识库是独立资料来源；Android 暂无 KB 数据模型，本阶段先让两个入口都能导航页面，不把页面藏起来，独立资料 / 检索留给后续阶段 |
 | 层级 | `Folder.parentId` 递归展开，文件夹可建子文件夹 | 与 `DocSidebar` 的文件夹树一致 |
-| 排序 | 同一父级下文件夹在前、页面在后，均按 `Collator(Locale.CHINA)` 标题排序 | 对齐 PC 的 `localeCompare('zh')` |
+| 排序 | 同一父级下文件夹在前、页面在后；默认按 `Collator(Locale.CHINA)` 标题排序，可切换「最近打开」查看排序（不写库） | 名称排序对齐 PC 的 `localeCompare('zh')`；最近排序是 Android 的查看项，PC 无手动 / 最近排序字段 |
 | 新建 | 顶栏 `+` 新建导图 / 文档 / 根文件夹；文件夹菜单可建子文件夹与页面 | 保留 PC 的新建入口语义 |
 | 重命名 | 页面 / 文件夹的 `more` 菜单打开命名弹窗；页面重命名同步 `root.text` | PC 的重命名行为 |
 | 打开 | 点击页面加入标签并进入页面；文件夹只展开 / 收起 | 对齐 PC 的文档树打开逻辑 |
-| 不做 | 删除、移动、拖拽排序、多选 | 本阶段明确不提供破坏性操作 |
+| 删除 / 移动 | `more` 菜单进入二次确认删除、或「移动到…」文件夹选择弹窗 | 语义对齐 PC，交互从拖拽改为弹窗（见 3.5.1） |
 
 **当前页高亮**：列表中以 `currentDocId` 高亮当前标签页；关闭当前标签后，标签栏和列表状态同步更新。
+
+### 3.5.1 整理：删除 / 移动 / 排序
+
+行为基准来自 PC：`src/lib/library.ts` 的 `deleteFolder` / `moveDocToFolder` / `moveFolder`，以及 `src/App.tsx` 的 `deleteDocument` / `removeLibraryFolder` / `moveLibraryFolder`。Android 侧实现为 `core:model` 的 `LibraryOps` 纯函数，界面只负责确认与提示。
+
+| 操作 | Android 语义 | 与 PC 的差异 |
+| --- | --- | --- |
+| 删除页面 | `more` →「删除页面」→ 二次确认；从库中移除页面，清理标签与 `currentDocId`，其它页面里 `noteId` 指向它的节点退化为普通节点；至少保留一个页面，只剩一页时菜单禁用 | PC 的删除按钮没有确认弹窗（直接删），Android 按阶段要求补二次确认；「至少保留一个页面」与 PC 一致 |
+| 删除文件夹 | `more` →「删除文件夹」→ 二次确认，弹窗列出子树内的页面与子文件夹数量；删除后直接子文件夹与页面**上移到父级**，不级联删除内容 | **与阶段描述的「文件夹会连带子项」不同**：PC 的 `deleteFolder` 是「内容上移到上一级，不丢数据」，Android 沿用 PC 语义，避免误删整棵子树；确认弹窗明确写出影响数量与「会上移、不会删除」。如后续产品确需级联删除，应在 PC 与同步契约同步调整后再改 |
+| 移动页面 | `more` →「移动到…」→ 选择根目录或文件夹；只改 `folderId`，页面 id、标签、`lastOpenedAt`、检索跳转目标都不变 | PC 用拖拽到文件夹；Android 没有 hover / 拖拽落点，改为文件夹选择弹窗，语义相同 |
+| 移动文件夹 | 同上；目标列表排除自身与整棵子树，禁止移入自身 / 子级；只改 `parentId`，id 不变；目标父级下重名时自动追加「 2」「 3」 | 与 PC 的 `moveFolder` 一致 |
+| 排序 | 列表头部「名称 / 最近打开」分段切换，只影响展示，不写库、不同步；文件夹始终按名称排序，页面在两种模式下分别按标题 / `lastOpenedAt` 排序 | PC 只有名称排序，没有手动顺序字段；Android 不引入手动顺序，避免与 PC / 同步载荷冲突 |
+| 备份文件 | 删除只改 `library.json` 里的页面 / 文件夹；`library.json.backup` 保留，不作为删除对象 | 与 `LibraryStore` 的备份策略一致 |
+
+**移动后的引用稳定性**：移动不修改页面 id，标签会话（`mindflow.android.tabs.v1`）、`currentDocId`、最近打开与检索跳转都按 id 关联，因此不会失效。移动文件夹后，其子页面仍在同一子树内，路径变化只影响展示层级。
+
+**排序的视图边界**：排序状态保存在外壳的 `rememberSaveable` 中，退出应用或重启后回到 PC 默认的名称排序；`Library.updatedAt` 不会因为切换排序而变化。
 
 ### 3.6 多标签
 
@@ -399,10 +417,11 @@ node android/scripts/sync-brand-assets.mjs
 - 28 个双色 active 图标已生成，脚本验证底片 `#E6F2E9` 未出现在生成物中；选中态使用无 tint 的 active 矢量，底片由容器绘制；
 - 新建页面、标题 / 正文 / 块编辑、追加文本块、双视图切换的数据路径已通过编译；
 - 页面 / 文件夹导航、新建子文件夹、页面与文件夹重命名、多标签切换 / 关闭的数据路径已通过编译；
+- 页面 / 文件夹整理已接入：`more` 菜单的删除（二次确认 + 影响数量）、「移动到…」文件夹选择弹窗、列表头部的名称 / 最近打开排序切换；删除当前页后标签与 `currentDocId` 同步清理，移动只改 `folderId` / `parentId`；
 - 标签顺序写入 `mindflow.android.tabs.v1`，当前页与「最近打开」继续由 `currentDocId / lastOpenedAt` 驱动；
 - 文档 Markdown 阅读模式已接入标题、段落、列表、引用、代码块、分隔线与内联粗体 / 斜体 / 删除线 / 行内代码 / 安全链接；编辑模式仍使用原字段；检索命中时正文内联高亮，页面结构递归展示嵌套块；
 - `LibraryCodec` 覆盖 v1 / v2 / v3 / v4 读取并统一写 v4；
-- `:app:testDebugUnitTest` 26 个 JVM 单元测试全部通过：`LibraryCodecTest` 6（v4 round-trip、v3 / v2 / v1 迁移、PC 导出信封、非法 JSON），`MapLayoutTest` 4（全树展开、折叠隐藏子孙、父节点在子树内居中、折叠后世界尺寸收缩），`NoteSearchTest` 3（分词、同一批样例分数在 1e-9 内一致、摘要窗口），`RayPromptTest` 7（引用编号与标题、上下文格式与 1200 字截断、system 提示词逐字对齐、最近 6 条历史、引用编号解析、配置判定），`ModelClientLogicTest` 6（地址归一、错误体提取、状态码分类、模型问题识别、空内容说明、预设地址）；
+- `:app:testDebugUnitTest` 44 个 JVM 单元测试全部通过：`LibraryCodecTest` 6（v4 round-trip、v3 / v2 / v1 迁移、PC 导出信封、非法 JSON），`LibraryOpsTest` 18（移动页面保留 id / 标题、无效目标回退根目录、自身与后代循环校验、移动到根目录、重名追加序号、删除文件夹上移子项、子树影响统计、删除页面清理标签与 `currentDocId`、删除非当前页保持状态、删空标签补下一页、解除 `noteId` 引用、拒绝删除最后一页、名称 / 最近排序、移动目标排除子树与深度），`MapLayoutTest` 4（全树展开、折叠隐藏子孙、父节点在子树内居中、折叠后世界尺寸收缩），`NoteSearchTest` 3（分词、同一批样例分数在 1e-9 内一致、摘要窗口），`RayPromptTest` 7（引用编号与标题、上下文格式与 1200 字截断、system 提示词逐字对齐、最近 6 条历史、引用编号解析、配置判定），`ModelClientLogicTest` 6（地址归一、错误体提取、状态码分类、模型问题识别、空内容说明、预设地址）；
 - Ray 页面接入图标栏：提问、流式展示、停止、重试 / 重新生成、引用 chip 跳转，复用 `SearchJump` 的跳转与高亮；
 - 模型配置写入设置页，API Key 存 `noBackupFilesDir`，不写日志、不进库文件；`AndroidManifest` 只新增 `INTERNET` 权限；
 - 检索入口在顶栏，`SearchScreen` 即时检索并展示页面 / 节点 / 摘要，点击结果切到对应视图、展开祖先并高亮命中；`SearchJump` 不落盘；
@@ -415,7 +434,7 @@ node android/scripts/sync-brand-assets.mjs
 
 **未验证 / 未实现**：
 
-- 未在真机或模拟器上启动过：沙箱没有可用的 Android Emulator / KVM；**平移 / 双指缩放 / 双击的手感与事件冲突、表单焦点与输入法、检索跳转后的居中与高亮、Ray 的行内引用点击与流式滚动、Markdown 链接跳转、旋转与进程回收均未做运行验证**；
+- 未在真机或模拟器上启动过：沙箱没有可用的 Android Emulator / KVM；**删除 / 移动弹窗的确认与 Toast、列表排序切换、平移 / 双指缩放 / 双击的手感与事件冲突、表单焦点与输入法、检索跳转后的居中与高亮、Ray 的行内引用点击与流式滚动、Markdown 链接跳转、旋转与进程回收均未做运行验证**；
 - **未做真实模型调用**：沙箱没有 API Key，也没有对服务商发起网络请求；流式 SSE 解析、停止时 `disconnect()` 是否立刻打断读取、超时分支都只在代码层面实现，需要填入真实 key 后在设备上联调；
 - 模型设置里的「测试连接」同样未实测；
 - 检索摘要与命中片段只做文本窗口，不做 PDF / 图片区域定位；文档命中后不会自动滚动到段落位置，只在顶部显示命中片段；
@@ -423,7 +442,8 @@ node android/scripts/sync-brand-assets.mjs
 - Ray 未做 PC 的「保存为笔记」按钮（本阶段未要求），也没有语音输入、重新编辑提问等扩展入口；
 - Ray 回答只渲染标题、列表、段落与行内引用，不渲染表格 / 代码块 / 图片；
 - 导图仍不支持节点拖动排序、框选、多选与拖拽新增父子关系；
-- 删除、移动、拖拽排序、多选均未实现；本阶段没有破坏性操作；
+- 整理只做了删除 / 移动 / 查看排序：没有拖拽移动、拖拽排序、多选批量操作，也没有 PC 那样的撤销栈；删除不可撤销（二次确认已明确提示）；
+- 删除文件夹采用 PC 的「内容上移」语义，不做级联删除；如后续改为级联，需要与 PC、`/sync-api` 合并语义一起调整；
 - 没有分屏、标签拖拽排序、前进 / 后退；
 - 没有模型调用与 `/sync-api` 同步；
 - Markdown 不渲染图片、表格、HTML、嵌套列表与任务列表；相对链接只做样式，不注册点击；
@@ -434,6 +454,7 @@ node android/scripts/sync-brand-assets.mjs
 ## 7. 对 PC 端 / Electron 的影响
 
 - 新增 `android/` 独立 Gradle 工程；Vite、Electron、`server/` 不引用它，PC 构建与桌面打包不受影响。
+- 本阶段只改 `android/`：未修改 `src/`、`electron/`、`server/`，未改动绿色令牌（`mf_accent*`）与 `public/brand` / `assets/ray-brand-kit` 品牌资源。
 - 根 `.gitignore` 只增加 Android 构建产物与 `local.properties` 忽略项。
 - 品牌脚本**只读** `assets/ray-brand-kit`，不会修改 `public/brand` 或设计物料；PC 的 `npm run brand:icons` 保持不变。
 - 数据契约与设计令牌以 PC 端为准；Android 侧只做映射，不反向修改 PC 端 token。
@@ -445,7 +466,7 @@ node android/scripts/sync-brand-assets.mjs
 
 1. 在真机 / 模拟器补运行验证：平移与双指缩放手感、双击复位的判定阈值、节点编辑的焦点与输入法、检索跳转后的居中和命中高亮、Markdown 链接、杀进程与重启恢复。
 2. 导图补齐节点拖动排序、框选与长按菜单；检索补「命中位置滚动定位」与结果分页（当前取前 20 条）。
-3. 补删除 / 移动 / 拖拽排序时，先与 PC 端的确认与撤销语义对齐；本阶段刻意不做。
+3. 整理能力后续可补：PC 式拖拽移动 / 拖拽排序、多选批量移动删除、删除撤销栈；文件夹级联删除需先与 PC 与同步契约统一。
 4. 接入 `/sync-api`：SYNC_TOKEN 鉴权、三方合并、冲突提示；与服务端同步工程师确认请求 / 响应字段后再写 DTO。
 5. 知识库资料来源与导入（PDF / Word / 网页 / 粘贴文本）：ShellDestination.KnowledgeBase 的独立模型、索引与 Ray 检索范围选择器。
 6. 视觉校准：在真机上核对深色档、触控热区、字号缩放与横屏布局。

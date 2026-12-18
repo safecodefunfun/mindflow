@@ -25,6 +25,7 @@ import com.mindflow.app.search.SearchJump
 import com.mindflow.core.model.Block
 import com.mindflow.core.model.Folder
 import com.mindflow.core.model.Library
+import com.mindflow.core.model.LibraryOps
 import com.mindflow.core.model.Page
 import com.mindflow.core.model.PageView
 import java.util.UUID
@@ -216,6 +217,78 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
             updatedAt = now,
         )
         saveNow()
+    }
+
+    /**
+     * 删除页面。与 PC 的 `deleteDocument` 一样至少保留一个页面，
+     * 并同步清理标签与 `currentDocId`；返回给界面展示的提示文案。
+     */
+    fun deletePage(pageId: String): String? {
+        if (library.docs.size <= 1) return "至少保留一个页面"
+        val page = library.docs.firstOrNull { it.id == pageId } ?: return null
+        val result = LibraryOps.deletePage(
+            library = library,
+            pageId = pageId,
+            tabs = tabs,
+            now = System.currentTimeMillis(),
+        ) ?: return null
+        library = result.library
+        updateTabs(result.tabs)
+        searchJump = null
+        // 列表视图保持列表；工作区里删的是当前页时跟随 nextCurrent。
+        showLibrary = showLibrary || result.library.currentDocId.isEmpty()
+        saveNow()
+        return "已删除页面「${page.title.ifBlank { LibraryOps.UNTITLED_PAGE }}」"
+    }
+
+    /**
+     * 删除文件夹。与 PC 的 `deleteFolder` 一致：子文件夹与页面上移到父级，
+     * 不级联删除内容；备份文件从不作为删除对象。
+     */
+    fun deleteFolder(folderId: String): String? {
+        val folder = library.folders.firstOrNull { it.id == folderId } ?: return null
+        val impact = LibraryOps.folderImpact(library.folders, library.docs, folderId)
+        val next = LibraryOps.deleteFolder(
+            library = library,
+            folderId = folderId,
+            now = System.currentTimeMillis(),
+        ) ?: return null
+        library = next
+        saveNow()
+        return if (impact.isEmpty) {
+            "已删除文件夹「${folder.name}」"
+        } else {
+            "已删除文件夹「${folder.name}」，${impact.pages} 个页面与 ${impact.folders} 个子文件夹已上移到上一级"
+        }
+    }
+
+    /** 移动页面；不存在的目标文件夹回退到根目录，id 与标签保持不变。 */
+    fun movePage(pageId: String, folderId: String?): String? {
+        val next = LibraryOps.movePage(
+            library = library,
+            pageId = pageId,
+            folderId = folderId,
+            now = System.currentTimeMillis(),
+        ) ?: return "页面已在目标位置"
+        library = next
+        saveNow()
+        return "已移动到${LibraryOps.folderPath(next.folders, folderId)}"
+    }
+
+    /** 移动文件夹；禁止移动到自身或子级，重名自动追加序号。 */
+    fun moveFolder(folderId: String, parentId: String?): String? {
+        if (!LibraryOps.canMoveFolder(library.folders, folderId, parentId)) {
+            return "不能把文件夹移动到自身或子文件夹里"
+        }
+        val next = LibraryOps.moveFolder(
+            library = library,
+            folderId = folderId,
+            parentId = parentId,
+            now = System.currentTimeMillis(),
+        ) ?: return "文件夹已在目标位置"
+        library = next
+        saveNow()
+        return if (parentId == null) "文件夹已移到根目录" else "文件夹已移动"
     }
 
     fun selectPage(pageId: String) {

@@ -1,5 +1,6 @@
 package com.mindflow.app.shell
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -19,8 +20,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import com.mindflow.app.content.stats
+import com.mindflow.app.pages.LibraryDeleteDialog
 import com.mindflow.app.pages.LibraryDialog
+import com.mindflow.app.pages.LibraryMoveDialog
 import com.mindflow.app.pages.LibraryNameDialog
 import com.mindflow.app.pages.LibraryScreen
 import com.mindflow.app.pages.PageWorkspace
@@ -29,6 +33,7 @@ import com.mindflow.app.screens.RayScreen
 import com.mindflow.app.settings.SettingsScreen
 import com.mindflow.app.settings.UserSettings
 import com.mindflow.core.model.Folder
+import com.mindflow.core.model.LibrarySort
 import com.mindflow.core.model.Page
 import com.mindflow.core.model.PageView
 import com.mindflow.designsystem.theme.MindFlowTheme
@@ -126,10 +131,18 @@ private fun LibraryShell(
     val tabs = remember(viewModel.tabs, viewModel.pages) {
         viewModel.tabs.mapNotNull { id -> viewModel.pages.firstOrNull { it.id == id } }
     }
+    val context = LocalContext.current
     var dialog by remember { mutableStateOf<LibraryDialog?>(null) }
     var collapsedFolders by remember { mutableStateOf<Set<String>>(emptySet()) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
+    // 查看排序只是界面状态：不写库、不进入同步载荷，重启后回到 PC 默认的名称排序。
+    var sortMode by rememberSaveable { mutableStateOf(LibrarySort.Name) }
     val listPageCount = viewModel.pages.size
+    val showMessage: (String?) -> Unit = { message ->
+        if (!message.isNullOrBlank()) {
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     // 检索页优先于外壳返回：按一次后退先回到进入搜索前的页面。
     BackHandler(enabled = searchOpen) { searchOpen = false }
@@ -165,6 +178,12 @@ private fun LibraryShell(
             onNewFolder = { parentId -> dialog = LibraryDialog.NewFolder(parentId) },
             onRenameFolder = { folder -> dialog = LibraryDialog.RenameFolder(folder) },
             onRenamePage = { target -> dialog = LibraryDialog.RenamePage(target) },
+            sortMode = sortMode,
+            onSortChange = { sortMode = it },
+            onDeletePage = { target -> dialog = LibraryDialog.DeletePage(target) },
+            onDeleteFolder = { target -> dialog = LibraryDialog.DeleteFolder(target) },
+            onMovePage = { target -> dialog = LibraryDialog.MovePage(target) },
+            onMoveFolder = { target -> dialog = LibraryDialog.MoveFolder(target) },
         )
     }
 
@@ -180,6 +199,39 @@ private fun LibraryShell(
         },
         onRenameFolder = viewModel::renameFolder,
         onRenamePage = viewModel::renamePage,
+    )
+
+    LibraryDeleteDialog(
+        dialog = dialog,
+        folders = viewModel.folders,
+        pages = viewModel.pages,
+        onDismiss = { dialog = null },
+        onDeletePage = { pageId ->
+            dialog = null
+            showMessage(viewModel.deletePage(pageId))
+        },
+        onDeleteFolder = { folderId ->
+            dialog = null
+            collapsedFolders = collapsedFolders - folderId
+            showMessage(viewModel.deleteFolder(folderId))
+        },
+    )
+
+    LibraryMoveDialog(
+        dialog = dialog,
+        folders = viewModel.folders,
+        onDismiss = { dialog = null },
+        onMovePage = { pageId, folderId ->
+            dialog = null
+            showMessage(viewModel.movePage(pageId, folderId))
+        },
+        onMoveFolder = { folderId, parentId ->
+            dialog = null
+            showMessage(viewModel.moveFolder(folderId, parentId))
+            if (parentId != null) {
+                collapsedFolders = collapsedFolders - parentId
+            }
+        },
     )
 }
 
@@ -198,6 +250,12 @@ private fun LibraryContent(
     onNewFolder: (String?) -> Unit,
     onRenameFolder: (Folder) -> Unit,
     onRenamePage: (Page) -> Unit,
+    sortMode: LibrarySort,
+    onSortChange: (LibrarySort) -> Unit,
+    onDeletePage: (Page) -> Unit,
+    onDeleteFolder: (Folder) -> Unit,
+    onMovePage: (Page) -> Unit,
+    onMoveFolder: (Folder) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
         MindFlowTopBar(
@@ -229,6 +287,8 @@ private fun LibraryContent(
                     folders = viewModel.folders,
                     activePageId = page?.id,
                     collapsedFolders = collapsedFolders,
+                    sort = sortMode,
+                    onSortChange = onSortChange,
                     onToggleFolder = onToggleFolder,
                     onOpenPage = viewModel::selectPage,
                     onCreatePage = { view, folderId ->
@@ -238,6 +298,10 @@ private fun LibraryContent(
                     onRequestNewFolder = { parentId -> onNewFolder(parentId) },
                     onRequestRenameFolder = onRenameFolder,
                     onRequestRenamePage = onRenamePage,
+                    onRequestDeletePage = onDeletePage,
+                    onRequestDeleteFolder = onDeleteFolder,
+                    onRequestMovePage = onMovePage,
+                    onRequestMoveFolder = onMoveFolder,
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {

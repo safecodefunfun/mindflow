@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -57,9 +59,13 @@ import com.mindflow.designsystem.brand.BrandImage
 import com.mindflow.designsystem.brand.BrandIcons
 import com.mindflow.designsystem.component.MindFlowGhostButton
 import com.mindflow.designsystem.component.MindFlowPrimaryButton
+import com.mindflow.designsystem.component.MindFlowSegmentedControl
+import com.mindflow.designsystem.component.SegmentOption
 import com.mindflow.designsystem.theme.MindFlowTheme
 import com.mindflow.core.model.Block
 import com.mindflow.core.model.Folder
+import com.mindflow.core.model.LibraryOps
+import com.mindflow.core.model.LibrarySort
 import com.mindflow.core.model.Page
 import com.mindflow.core.model.PageView
 import java.text.Collator
@@ -69,9 +75,16 @@ import java.util.Locale
 
 /** 页面 / 文件夹导航弹窗的请求，实际状态由外壳持有。 */
 sealed interface LibraryDialog {
-    data class NewFolder(val parentId: String?) : LibraryDialog
-    data class RenameFolder(val folder: Folder) : LibraryDialog
-    data class RenamePage(val page: Page) : LibraryDialog
+    /** 名称类弹窗（新建 / 重命名），与删除 / 移动弹窗分开处理。 */
+    sealed interface NameTarget : LibraryDialog
+
+    data class NewFolder(val parentId: String?) : NameTarget
+    data class RenameFolder(val folder: Folder) : NameTarget
+    data class RenamePage(val page: Page) : NameTarget
+    data class DeletePage(val page: Page) : LibraryDialog
+    data class DeleteFolder(val folder: Folder) : LibraryDialog
+    data class MovePage(val page: Page) : LibraryDialog
+    data class MoveFolder(val folder: Folder) : LibraryDialog
 }
 
 private sealed interface LibraryRow {
@@ -91,11 +104,11 @@ private sealed interface LibraryRow {
 }
 
 /**
- * 页面 / 文件夹导航。层级与排序对齐 PC `DocSidebar`：
+ * 页面 / 文件夹导航。层级与默认排序对齐 PC `DocSidebar`：
  * 同一父级下文件夹在前、页面在后，均按中文标题排序。
  *
- * 当前还没有独立的「知识库资料来源」模型，因此「知识库」与「笔记」
- * 共用同一份页面库；入口差异只在标题文案，避免把页面藏在另一个入口里。
+ * 排序只改变列表展示（名称 / 最近打开），不写回库，也不引入 PC 没有的
+ * 手动顺序字段；删除与移动的语义见 `LibraryOps`。
  */
 @Composable
 fun LibraryScreen(
@@ -104,24 +117,34 @@ fun LibraryScreen(
     folders: List<Folder>,
     activePageId: String?,
     collapsedFolders: Set<String>,
+    sort: LibrarySort,
+    onSortChange: (LibrarySort) -> Unit,
     onToggleFolder: (String) -> Unit,
     onOpenPage: (String) -> Unit,
     onCreatePage: (PageView, String?) -> Unit,
     onRequestNewFolder: (String?) -> Unit,
     onRequestRenameFolder: (Folder) -> Unit,
     onRequestRenamePage: (Page) -> Unit,
+    onRequestDeletePage: (Page) -> Unit,
+    onRequestDeleteFolder: (Folder) -> Unit,
+    onRequestMovePage: (Page) -> Unit,
+    onRequestMoveFolder: (Folder) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MindFlowTheme.colors
-    val collator = remember { Collator.getInstance(Locale.CHINA) }
+    val collator = remember {
+        val raw = Collator.getInstance(Locale.CHINA)
+        Comparator<String> { a, b -> raw.compare(a, b) }
+    }
 
-    val rows = remember(pages, folders, collapsedFolders, collator) {
+    val rows = remember(pages, folders, collapsedFolders, sort, collator) {
         buildRows(
             parentId = null,
             depth = 0,
             docs = pages,
             folders = folders,
             collapsed = collapsedFolders,
+            sort = sort,
             collator = collator,
         )
     }
@@ -130,6 +153,7 @@ fun LibraryScreen(
             .sortedByDescending { it.lastOpenedAt ?: it.updatedAt }
             .take(6)
     }
+    val canDeletePage = pages.size > 1
 
     Box(
         modifier = modifier
@@ -157,6 +181,8 @@ fun LibraryScreen(
                     LibraryHeader(
                         destination = destination,
                         pageCount = pages.size,
+                        sort = sort,
+                        onSortChange = onSortChange,
                         onRequestNewFolder = { onRequestNewFolder(null) },
                     )
                 }
@@ -184,13 +210,18 @@ fun LibraryScreen(
                             onRequestNewFolder = onRequestNewFolder,
                             onRequestRenameFolder = onRequestRenameFolder,
                             onCreatePage = onCreatePage,
+                            onRequestMove = { onRequestMoveFolder(row.folder) },
+                            onRequestDelete = { onRequestDeleteFolder(row.folder) },
                         )
                         is LibraryRow.DocRow -> DocRow(
                             page = row.page,
                             depth = row.depth,
                             active = row.page.id == activePageId,
+                            canDelete = canDeletePage,
                             onClick = { onOpenPage(row.page.id) },
                             onRequestRename = { onRequestRenamePage(row.page) },
+                            onRequestMove = { onRequestMovePage(row.page) },
+                            onRequestDelete = { onRequestDeletePage(row.page) },
                         )
                     }
                 }
@@ -203,40 +234,67 @@ fun LibraryScreen(
 private fun LibraryHeader(
     destination: ShellDestination,
     pageCount: Int,
+    sort: LibrarySort,
+    onSortChange: (LibrarySort) -> Unit,
     onRequestNewFolder: () -> Unit,
 ) {
     val colors = MindFlowTheme.colors
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
-            Text(
-                text = if (destination == ShellDestination.KnowledgeBase) "知识库页面" else "全部页面",
-                color = colors.ink,
-                style = MindFlowTheme.typography.brand,
-            )
-            Text(
-                text = "$pageCount 个页面",
-                color = colors.faint,
-                style = MindFlowTheme.typography.caption,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                Text(
+                    text = if (destination == ShellDestination.KnowledgeBase) "知识库页面" else "全部页面",
+                    color = colors.ink,
+                    style = MindFlowTheme.typography.brand,
+                )
+                Text(
+                    text = "$pageCount 个页面",
+                    color = colors.faint,
+                    style = MindFlowTheme.typography.caption,
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            MindFlowGhostButton(
+                text = "新建文件夹",
+                onClick = onRequestNewFolder,
+                leading = {
+                    BrandIcon(
+                        resId = BrandIcons.Folder,
+                        contentDescription = null,
+                        tint = colors.ink2,
+                        size = 16.dp,
+                    )
+                },
             )
         }
-        Spacer(Modifier.weight(1f))
-        MindFlowGhostButton(
-            text = "新建文件夹",
-            onClick = onRequestNewFolder,
-            leading = {
-                BrandIcon(
-                    resId = BrandIcons.Folder,
-                    contentDescription = null,
-                    tint = colors.ink2,
-                    size = 16.dp,
-                )
-            },
-        )
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "排序",
+                color = colors.faint,
+                style = MindFlowTheme.typography.micro.copy(letterSpacing = 1.sp),
+            )
+            Spacer(Modifier.weight(1f))
+            MindFlowSegmentedControl(
+                options = listOf(
+                    SegmentOption(LibrarySort.Name, "名称"),
+                    SegmentOption(LibrarySort.Recent, "最近打开"),
+                ),
+                selected = sort,
+                onSelect = onSortChange,
+                height = 28.dp,
+            )
+        }
     }
 }
 
@@ -296,6 +354,8 @@ private fun FolderRow(
     onRequestNewFolder: (String?) -> Unit,
     onRequestRenameFolder: (Folder) -> Unit,
     onCreatePage: (PageView, String?) -> Unit,
+    onRequestMove: () -> Unit,
+    onRequestDelete: () -> Unit,
 ) {
     val colors = MindFlowTheme.colors
     Row(
@@ -349,6 +409,8 @@ private fun FolderRow(
             onRequestRename = onRequestRenameFolder,
             onRequestNewFolder = onRequestNewFolder,
             onCreatePage = onCreatePage,
+            onRequestMove = onRequestMove,
+            onRequestDelete = onRequestDelete,
         )
     }
 }
@@ -359,6 +421,8 @@ private fun FolderMenu(
     onRequestRename: (Folder) -> Unit,
     onRequestNewFolder: (String?) -> Unit,
     onCreatePage: (PageView, String?) -> Unit,
+    onRequestMove: () -> Unit,
+    onRequestDelete: () -> Unit,
 ) {
     val colors = MindFlowTheme.colors
     var expanded by remember { mutableStateOf(false) }
@@ -410,6 +474,20 @@ private fun FolderMenu(
                     onCreatePage(PageView.Document, folder.id)
                 },
             )
+            DropdownMenuItem(
+                text = { Text("移动到…", color = colors.ink, style = MindFlowTheme.typography.control) },
+                onClick = {
+                    expanded = false
+                    onRequestMove()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text("删除文件夹", color = colors.danger, style = MindFlowTheme.typography.control) },
+                onClick = {
+                    expanded = false
+                    onRequestDelete()
+                },
+            )
         }
     }
 }
@@ -419,8 +497,11 @@ private fun DocRow(
     page: Page,
     depth: Int,
     active: Boolean,
+    canDelete: Boolean,
     onClick: () -> Unit,
     onRequestRename: () -> Unit,
+    onRequestMove: () -> Unit,
+    onRequestDelete: () -> Unit,
 ) {
     val colors = MindFlowTheme.colors
     var menuExpanded by remember { mutableStateOf(false) }
@@ -490,6 +571,27 @@ private fun DocRow(
                     onClick = {
                         menuExpanded = false
                         onRequestRename()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("移动到…", color = colors.ink, style = MindFlowTheme.typography.control) },
+                    onClick = {
+                        menuExpanded = false
+                        onRequestMove()
+                    },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = if (canDelete) "删除页面" else "删除页面（至少保留一个）",
+                            color = if (canDelete) colors.danger else colors.faint,
+                            style = MindFlowTheme.typography.control,
+                        )
+                    },
+                    enabled = canDelete,
+                    onClick = {
+                        menuExpanded = false
+                        onRequestDelete()
                     },
                 )
             }
@@ -587,7 +689,7 @@ fun LibraryNameDialog(
     onRenameFolder: (String, String) -> Unit,
     onRenamePage: (String, String) -> Unit,
 ) {
-    val target = dialog ?: return
+    val target = dialog as? LibraryDialog.NameTarget ?: return
     val colors = MindFlowTheme.colors
     val title = when (target) {
         is LibraryDialog.NewFolder -> "新建文件夹"
@@ -686,20 +788,234 @@ fun LibraryNameDialog(
     )
 }
 
+/**
+ * 删除页面 / 文件夹的二次确认。
+ *
+ * 与 PC 一致，文件夹删除后内容上移到父级而不是级联删除；弹窗写明影响数量，
+ * 并说明备份文件不受影响。页面至少保留一个，菜单项在只剩一页时禁用。
+ */
+@Composable
+fun LibraryDeleteDialog(
+    dialog: LibraryDialog?,
+    folders: List<Folder>,
+    pages: List<Page>,
+    onDismiss: () -> Unit,
+    onDeletePage: (String) -> Unit,
+    onDeleteFolder: (String) -> Unit,
+) {
+    val pageTarget = dialog as? LibraryDialog.DeletePage
+    val folderTarget = dialog as? LibraryDialog.DeleteFolder
+    if (pageTarget == null && folderTarget == null) return
+    val colors = MindFlowTheme.colors
+    val impact = remember(folderTarget?.folder?.id, folders, pages) {
+        folderTarget?.let { LibraryOps.folderImpact(folders, pages, it.folder.id) }
+    }
+    val title = if (pageTarget != null) "删除页面" else "删除文件夹"
+    val body = when {
+        pageTarget != null -> buildString {
+            append("删除页面「")
+            append(pageTarget.page.title.ifBlank { LibraryOps.UNTITLED_PAGE })
+            append("」？页面内容会从本机库中移除，其他页面里引用它的节点会变成普通节点。此操作无法撤销。")
+        }
+        impact == null || impact.isEmpty -> "删除文件夹「${folderTarget?.folder?.name}」？"
+        else -> "文件夹「${folderTarget?.folder?.name}」内有 ${impact.pages} 个页面、" +
+            "${impact.folders} 个子文件夹。删除后这些内容会上移到上一级，不会被删除；" +
+            "备份文件也不受影响。"
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        title = {
+            Text(
+                text = title,
+                color = colors.ink,
+                style = MindFlowTheme.typography.brand,
+            )
+        },
+        text = {
+            Text(
+                text = body,
+                color = colors.ink2,
+                style = MindFlowTheme.typography.body.copy(lineHeight = 21.sp),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (pageTarget != null) {
+                        onDeletePage(pageTarget.page.id)
+                    } else {
+                        folderTarget?.let { onDeleteFolder(it.folder.id) }
+                    }
+                },
+            ) {
+                Text(
+                    text = "删除",
+                    color = colors.danger,
+                    style = MindFlowTheme.typography.control,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "取消",
+                    color = colors.muted,
+                    style = MindFlowTheme.typography.control,
+                )
+            }
+        },
+    )
+}
+
+/** 移动页面 / 文件夹：列出根目录与全部文件夹，文件夹自身及其子级不出现在目标里。 */
+@Composable
+fun LibraryMoveDialog(
+    dialog: LibraryDialog?,
+    folders: List<Folder>,
+    onDismiss: () -> Unit,
+    onMovePage: (String, String?) -> Unit,
+    onMoveFolder: (String, String?) -> Unit,
+) {
+    val pageTarget = dialog as? LibraryDialog.MovePage
+    val folderTarget = dialog as? LibraryDialog.MoveFolder
+    if (pageTarget == null && folderTarget == null) return
+    val colors = MindFlowTheme.colors
+    val comparator = remember {
+        val raw = Collator.getInstance(Locale.CHINA)
+        Comparator<String> { a, b -> raw.compare(a, b) }
+    }
+    val excludeId = folderTarget?.folder?.id
+    val options = remember(folders, excludeId, comparator) {
+        LibraryOps.folderOptions(folders, excludeId, comparator)
+    }
+    val currentFolderId = pageTarget?.page?.folderId ?: folderTarget?.folder?.parentId
+    val targetName = pageTarget?.page?.title ?: folderTarget?.folder?.name.orEmpty()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        title = {
+            Text(
+                text = if (pageTarget != null) "移动页面" else "移动文件夹",
+                color = colors.ink,
+                style = MindFlowTheme.typography.brand,
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 380.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = "把「$targetName」移动到",
+                    color = colors.faint,
+                    style = MindFlowTheme.typography.micro,
+                )
+                Spacer(Modifier.height(6.dp))
+                MoveTargetRow(
+                    name = LibraryOps.ROOT_LABEL,
+                    depth = 0,
+                    current = currentFolderId == null,
+                    onClick = {
+                        if (pageTarget != null) {
+                            onMovePage(pageTarget.page.id, null)
+                        } else {
+                            folderTarget?.let { onMoveFolder(it.folder.id, null) }
+                        }
+                    },
+                )
+                options.forEach { option ->
+                    MoveTargetRow(
+                        name = option.folder.name,
+                        depth = option.depth + 1,
+                        current = option.folder.id == currentFolderId,
+                        onClick = {
+                            if (pageTarget != null) {
+                                onMovePage(pageTarget.page.id, option.folder.id)
+                            } else {
+                                folderTarget?.let { onMoveFolder(it.folder.id, option.folder.id) }
+                            }
+                        },
+                    )
+                }
+                if (options.isEmpty()) {
+                    Text(
+                        text = "还没有其它文件夹，只能移动到根目录。",
+                        color = colors.faint,
+                        style = MindFlowTheme.typography.micro,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "取消",
+                    color = colors.muted,
+                    style = MindFlowTheme.typography.control,
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun MoveTargetRow(
+    name: String,
+    depth: Int,
+    current: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = MindFlowTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(MindFlowTheme.radii.sm))
+            .clickable(onClick = onClick)
+            .padding(start = (8 + depth * 14).dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        BrandIcon(
+            resId = BrandIcons.Folder,
+            contentDescription = null,
+            tint = if (current) colors.accentDeep else colors.ink3,
+            size = 17.dp,
+        )
+        Text(
+            text = name,
+            color = colors.ink,
+            style = MindFlowTheme.typography.control,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (current) {
+            Text(
+                text = "当前位置",
+                color = colors.accentDeep,
+                style = MindFlowTheme.typography.micro,
+            )
+        }
+    }
+}
+
 private fun buildRows(
     parentId: String?,
     depth: Int,
     docs: List<Page>,
     folders: List<Folder>,
     collapsed: Set<String>,
-    collator: Collator,
+    sort: LibrarySort,
+    collator: Comparator<String>,
 ): List<LibraryRow> {
-    val childFolders = folders
-        .filter { it.parentId == parentId }
-        .sortedWith { a, b -> collator.compare(a.name, b.name) }
-    val childDocs = docs
-        .filter { (it.folderId ?: null) == parentId }
-        .sortedWith { a, b -> collator.compare(a.title, b.title) }
+    val childFolders = LibraryOps.sortedFolders(folders.filter { it.parentId == parentId }, collator)
+    val childDocs = LibraryOps.sortedPages(docs.filter { it.folderId == parentId }, sort, collator)
     val result = ArrayList<LibraryRow>()
     childFolders.forEach { folder ->
         val expanded = folder.id !in collapsed
@@ -718,6 +1034,7 @@ private fun buildRows(
                 docs = docs,
                 folders = folders,
                 collapsed = collapsed,
+                sort = sort,
                 collator = collator,
             )
         }
