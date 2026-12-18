@@ -2,15 +2,13 @@ package com.mindflow.app.shell
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -39,11 +37,12 @@ import com.mindflow.core.model.PageView
 import com.mindflow.designsystem.theme.MindFlowTheme
 
 /**
- * 应用外壳：深色图标栏 + 内容列。
+ * 应用外壳：内容区 + 底部导航。
  *
  * 与 PC 端 `App.tsx` 的结构对应：
- * Ribbon -> 图标栏；topbar / tabbar / statusbar 在内容列内；
- * 笔记与知识库共用页面 / 文件夹导航，Ray 保持独立入口。
+ * Ribbon 改为底部导航；topbar / tabbar / statusbar 在内容列内；
+ * 笔记与知识库共用页面 / 文件夹导航，Ray 保持独立入口；
+ * 设置从顶栏齿轮进入，返回后回到进入前的页面。
  */
 @Composable
 fun MindFlowApp(
@@ -67,23 +66,20 @@ fun MindFlowApp(
     }
 
     Surface(modifier = modifier.fillMaxSize(), color = colors.surface) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing),
-        ) {
-            MindFlowRail(
-                selected = viewModel.destination,
-                settingsOpen = viewModel.settingsOpen,
-                onSelect = viewModel::selectDestination,
-                onSettings = viewModel::openSettings,
-            )
-
-            Column(
+        Column(Modifier.fillMaxSize()) {
+            Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
-                    .background(colors.surface),
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .then(
+                        // 设置页隐藏底栏，需要自己避开手势导航条；其余页面由底栏覆盖。
+                        if (viewModel.settingsOpen) {
+                            Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+                        } else {
+                            Modifier
+                        },
+                    ),
             ) {
                 if (viewModel.settingsOpen) {
                     SettingsScreen(
@@ -116,6 +112,13 @@ fun MindFlowApp(
                         ShellDestination.Notes -> LibraryShell(viewModel, viewModel.destination)
                     }
                 }
+            }
+
+            if (!viewModel.settingsOpen) {
+                MindFlowBottomBar(
+                    selected = viewModel.destination,
+                    onSelect = viewModel::selectDestination,
+                )
             }
         }
     }

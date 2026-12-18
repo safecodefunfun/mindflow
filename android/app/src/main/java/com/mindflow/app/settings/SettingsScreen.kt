@@ -53,8 +53,8 @@ import com.mindflow.designsystem.theme.MindFlowTheme
 import kotlinx.coroutines.launch
 
 /**
- * 全页设置。PC 端设置页从图标栏右侧铺满，Android 沿用同一层级：
- * 图标栏保留，内容列整体切换为设置页。
+ * 全页设置。PC 端设置页从图标栏右侧铺满；Android 改为底部导航后，
+ * 设置从顶栏齿轮进入，底栏隐藏，返回后回到进入前的页面。
  *
  * 当前提供外观（主题、字号）与本地存储说明；
  * 模型、同步、快捷键等设置项在后续阶段接入。

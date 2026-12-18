@@ -1,8 +1,8 @@
-# MindFlow for Android · 阶段六
+# MindFlow for Android · 阶段七
 
-Kotlin + Jetpack Compose 的 Android 客户端。本阶段补齐**页面 / 文件夹的整理能力**：删除（二次确认 + 影响说明）、移动（禁止移入自身 / 子级）、按名称 / 最近打开的查看排序。绿色令牌、品牌资源、外壳结构与 PC / Electron / server 代码保持不变。
+Kotlin + Jetpack Compose 的 Android 客户端。本阶段调整导航布局：把左侧深色图标栏改为**底部导航**（Ray / 知识库 / 笔记），设置入口移到顶栏齿轮，并补齐手势导航 inset 与内容留白。绿色令牌、品牌资源与 PC / Electron / server 代码保持不变。
 
-> 状态说明：删除与移动复用 `core:model` 的纯函数，语义对齐 PC `src/lib/library.ts`；删除只作用于库内的页面 / 文件夹，备份文件保留。知识库（PDF / Word / 网页导入）与 `/sync-api` 同步仍未接入。与 PC 或阶段描述的差异在第 3.5.1 节逐项写明。
+> 状态说明：底栏固定深色，选中态用双色 active 图标 + 浅色底片，未选中用 line 图标；进入设置页时底栏隐藏，返回后回到进入前的页面。知识库（PDF / Word / 网页导入）与 `/sync-api` 同步仍未接入。布局细节与与 PC 的差异见 3.1.1。
 
 ---
 
@@ -45,7 +45,7 @@ android/
 │   └── src/main/java/com/mindflow/app/
 │       ├── MainActivity.kt          # 入口、主题状态、系统栏明暗、onStop flush
 │       ├── data/                    # LibraryCodec / LibraryStore / TabsStore
-│       ├── shell/                   # 外壳：Rail / TopBar / TabBar / StatusBar / ViewModel
+│       ├── shell/                   # 外壳：BottomBar / TopBar / TabBar / StatusBar / ViewModel
 │       ├── pages/                   # 导航列表、导图布局与画布、文档渲染、检索页、命名弹窗
 │       ├── search/                  # NoteSearch（BM25）、高亮工具
 │       ├── ray/                     # 模型预设与配置存储、OpenAI 兼容流式客户端、提示词与引用
@@ -77,8 +77,8 @@ android/
 
 | PC 端 | Android 端 | 说明 |
 | --- | --- | --- |
-| 左侧深色 `Ribbon`（Ray / 知识库 / 笔记） | `MindFlowRail` | 同样的三个一级入口；选中态用双色 active 矢量 + 容器底片（浅色 `mf_accent_soft` / 深色 `railInk`），未选中图标保持中性。 |
-| 底部更多菜单里的「设置」 | 图标栏底部「设置」 | Android 少一次点击；设置页仍是全页层级。 |
+| 左侧深色 `Ribbon`（Ray / 知识库 / 笔记） | `MindFlowBottomBar` | 改为底部横排三个入口（Ray / 知识库 / 笔记）；深色面板在浅色 / 深色主题下都保持 `rail` 深色，选中态用双色 active 矢量 + `railInk` 底片，未选中用 line 图标 + `railInk` tint。 |
+| 底部更多菜单里的「设置」 | 顶栏齿轮 | 设置从顶栏进入（笔记 / 知识库 / Ray 顶栏都有齿轮），底栏不再放设置；进入全页设置时隐藏底栏，返回后回到进入前的页面。 |
 | 顶栏「导图 / 文档」分段切换 | `MindFlowTopBar` 内的 `MindFlowSegmentedControl` | 中性容器 + `mf_accent_soft` 选中底片 + `mf_accent_deep` 文字；切换只改 `Page.view`。 |
 | 顶栏新建导图 / 新建文档 | `+` 菜单 | 窄屏收纳为「新建导图页面 / 新建文档页面 / 新建文件夹」；创建后立即进入页面。 |
 | 标签栏 | `MindFlowTabBar` | 支持多标签切换、关闭；标签顺序、当前页与关闭后的相邻激活与 PC 一致，分屏未实现。 |
@@ -87,9 +87,17 @@ android/
 | 底部状态栏（节点数 / 词数 / 字符数） | `MindFlowStatusBar` | 沿用 PC 的展示口径；列表页显示页面数，右侧显示「已自动保存到本机」。 |
 | 文档视图窄列 + 大标题 + 页面结构 | `DocumentPreview` | 默认 Markdown 阅读模式，顶部「阅读 / 编辑」可切回标题、正文、块标题 / 块正文编辑。 |
 | 导图纯白画布 + 根节点 + 子节点 | `MapPreview` | 手势层统一处理平移 / 缩放 / 双击复位，节点卡片不消费手势；布局由 `computeMapLayout` 从 `src/lib/layout.ts` 的定位规则移植。 |
-| 顶栏 / 图标栏「搜索」 | `MindFlowTopBar` 搜索按钮 → `SearchScreen` | 打开全页检索，查询即时出结果；点击结果回到页面并高亮命中。 |
-| 图标栏「Ray」与 Ray 页 | `MindFlowRail` → `RayScreen` | 与 PC `RayView` 同一套交互：输入卡、模型 chip、引用 chip、停止 / 重新生成；检索范围固定为「笔记」。 |
+| 顶栏「搜索」 | `MindFlowTopBar` 搜索按钮 → `SearchScreen` | 打开全页检索，查询即时出结果；点击结果回到页面并高亮命中。 |
+| Ray 入口与 Ray 页 | `MindFlowBottomBar` → `RayScreen` | Ray 顶栏同样提供齿轮设置；与 PC `RayView` 同一套交互：输入卡、模型 chip、引用 chip、停止 / 重新生成；检索范围固定为「笔记」。 |
 | 页面标题跟随根节点 | 导图根节点 / 文档大标题 | 两处都写回 `Page.title` 与 `root.text`，顶栏与标签栏只读展示。 |
+
+### 3.1.1 底部导航与系统 inset
+
+- **结构**：`MindFlowApp` 改为「内容区 + 底部导航」的纵向布局；内容区 `weight(1f)`，底栏占 `bottomBarHeight = 60dp`（不含手势导航 inset），因此列表、导图、文档、Ray、搜索页都只使用剩余高度，不会被底栏盖住。
+- **主题**：底栏固定使用 `rail` 深色令牌（浅色 `#171A18` / 深色 `#0E100F`），与界面主题无关；选中底片固定用 `railInk` 浅色，保证写死双色的 active 图标始终可读。
+- **选中态**：图标盒 32dp、圆角 `radii.lg`，图标 24dp，文字 `navLabel`（9.5sp）；未选中图标用 `railInk` tint，选中态 active 矢量不做 tint。三项等宽 `weight(1f)`，单项高度 60dp，满足 48dp 触控目标。Ray 没有线性双色资源，沿用 `RayAvatar` / `RayAvatarDark` 两版头像，底片规则相同。
+- **inset**：状态栏由内容区 `WindowInsets.statusBars` 让位；导航条 inset 由底栏自身的 `navigationBarsPadding()` 吸收，深色背景会铺到系统手势条后面。设置页隐藏底栏时由内容区补 `navigationBars` 留白。
+- **层级**：弹窗仍用 Compose `Dialog` 浮在底栏之上；编辑态的焦点与输入法行为未改动。
 
 ### 3.2 数据契约
 
@@ -147,7 +155,7 @@ JSON 编解码在 `app/data/LibraryCodec.kt`，使用 Android 内置 `org.json`�
 
 | 行为 | Android 实现 | 与 PC 对齐 |
 | --- | --- | --- |
-| 列表入口 | 图标栏「笔记」与「知识库」都进入同一份页面 / 文件夹库，标题文案不同 | PC 的知识库是独立资料来源；Android 暂无 KB 数据模型，本阶段先让两个入口都能导航页面，不把页面藏起来，独立资料 / 检索留给后续阶段 |
+| 列表入口 | 底部导航「笔记」与「知识库」都进入同一份页面 / 文件夹库，标题文案不同 | PC 的知识库是独立资料来源；Android 暂无 KB 数据模型，本阶段先让两个入口都能导航页面，不把页面藏起来，独立资料 / 检索留给后续阶段 |
 | 层级 | `Folder.parentId` 递归展开，文件夹可建子文件夹 | 与 `DocSidebar` 的文件夹树一致 |
 | 排序 | 同一父级下文件夹在前、页面在后；默认按 `Collator(Locale.CHINA)` 标题排序，可切换「最近打开」查看排序（不写库） | 名称排序对齐 PC 的 `localeCompare('zh')`；最近排序是 Android 的查看项，PC 无手动 / 最近排序字段 |
 | 新建 | 顶栏 `+` 新建导图 / 文档 / 根文件夹；文件夹菜单可建子文件夹与页面 | 保留 PC 的新建入口语义 |
@@ -223,7 +231,7 @@ JSON 编解码在 `app/data/LibraryCodec.kt`，使用 Android 内置 `org.json`�
 | `accentSoft`（`mf_accent_soft`） | `#E6F2E9` | `#1E2A23` | 选中态底片，由容器绘制 |
 | `onAccent`（`mf_on_accent`） | `#FFFFFF` | `#101312` | 主按钮文字 / 图标 |
 | `focusRing`（`mf_focus_ring`） | `#1E7A46` | `#4CBA7F` | 焦点环，直接取 accent_deep |
-| `rail` / `railInk` | `#171A18` / `#F4F6F2` | `#0E100F` / `#F4F6F2` | 深色图标栏 |
+| `rail` / `railInk` | `#171A18` / `#F4F6F2` | `#0E100F` / `#F4F6F2` | 深色底部导航 |
 | `spacing` | `2 / 4 / 6 / 8 / 12 / 16 / 22dp` | 同左 | 对应 `--sp-*` |
 | `radii` | `4 / 6 / 8 / 10 / 12 / 16 / 999dp` | 同左 | 对应 `--r-*` |
 | `typography` | `9.5 / 10 / 11 / 12 / 12.5 / 13 / 15 / 26sp` | 同左 | 对应 `--fs-*` 与文档大标题 |
@@ -330,7 +338,7 @@ JSON 编解码在 `app/data/LibraryCodec.kt`，使用 Android 内置 `org.json`�
 | `brand_ic_<name>.xml`（28 个） | `assets/ray-brand-kit/icons/svg/line/*.svg` | 24 网格线性图标，描边 1.5，写为墨色，运行期 tint，用于未选中态。 |
 | `brand_ic_<name>_active.xml`（28 个） | `assets/ray-brand-kit/icons/svg/active/*.svg` | 双色 active：`#1E7A46` 描边 + `#2E9E60` 点缀；生成时剥离 `#E6F2E9` 底片，运行期不加 tint，底片由容器绘制。 |
 | `brand_logo_mark.xml` | `logo/svg/mark.svg` | 墨底板 + 白字形 + 绿右半。 |
-| `brand_logo_mark_inverse.xml` | `logo/svg/mark-inverse.svg` | 深色图标栏顶部。 |
+| `brand_logo_mark_inverse.xml` | `logo/svg/mark-inverse.svg` | 反白品牌标记；底部导航不再挂载，资源仍由品牌脚本维护。 |
 | `brand_logo_mark_glyph.xml` | `logo/svg/mark-glyph.svg` | 顶栏 16dp 字形。 |
 | `brand_logo_mark_glyph_white.xml` | `logo/svg/mark-glyph-white.svg` | 深底字形，也是启动图标前景的来源。 |
 | `brand_ray_avatar.xml` / `_dark` / `_24` | `ray/svg/ray-avatar*.svg` | Ray 三种尺寸 / 底色。 |
@@ -341,7 +349,7 @@ JSON 编解码在 `app/data/LibraryCodec.kt`，使用 Android 内置 `org.json`�
 
 **源文件选择**：`public/brand` 是 PC / Electron 运行期镜像（保持 `/brand/...` 绝对路径），`assets/ray-brand-kit` 是设计交付源。已核对两者的 `icons/svg/line`、`icons/svg/active`、`logo/svg`、`ray/svg` 内容一致（`assets` 额外包含 `inverse` 目录）。脚本以 `assets/ray-brand-kit` 为唯一输入，避免双源漂移；`public/brand` 不参与 Android 构建。
 
-**图标状态**：`line/` 用于未选中态，运行时用 `railInk` / `ink2` tint；`active/` 用于选中态，双色值写死在 vector 中，不做 tint，容器绘制底片（浅色界面 `mf_accent_soft`，深色图标栏用 `railInk` 浅底，保证固定双色 active 的对比度）。`inverse/` 不单独导入，用 tint 即可。这样 28 个图标各有一套单色与一套双色源，不会把底片烘焙进图标。
+**图标状态**：`line/` 用于未选中态，运行时用 `railInk` / `ink2` tint；`active/` 用于选中态，双色值写死在 vector 中，不做 tint，容器绘制底片（底部导航固定深色，选中底片统一用 `railInk` 浅色，保证固定双色 active 的对比度）。`inverse/` 不单独导入，用 tint 即可。这样 28 个图标各有一套单色与一套双色源，不会把底片烘焙进图标。
 
 **为什么没有多密度位图**：本阶段用到的 56 个图标状态、logo、Ray 与空状态插画都是形状简单的 SVG，全部派生为 vector drawable；`minSdk 26` 对 vector 支持完整，不需要 mdpi～xxxhdpi 的 PNG。后续若加入复杂插画（渐变、纹理、大量路径），再按密度导出位图，并在 lockfile 中登记。
 
@@ -417,12 +425,14 @@ node android/scripts/sync-brand-assets.mjs
 - 28 个双色 active 图标已生成，脚本验证底片 `#E6F2E9` 未出现在生成物中；选中态使用无 tint 的 active 矢量，底片由容器绘制；
 - 新建页面、标题 / 正文 / 块编辑、追加文本块、双视图切换的数据路径已通过编译；
 - 页面 / 文件夹导航、新建子文件夹、页面与文件夹重命名、多标签切换 / 关闭的数据路径已通过编译；
+- 导航布局改为底部导航：`MindFlowBottomBar` 横排 Ray / 知识库 / 笔记，深色 `rail` 面板在浅色 / 深色主题下都保持深色；选中态使用 active 矢量 + `railInk` 底片，未选中使用 line 图标 + `railInk` tint；设置入口统一放在笔记 / 知识库 / Ray 顶栏的齿轮，打开设置时底栏隐藏，关闭后回到进入前的 destination 与页面；
+- 内容区按 `statusBars` 留白，底栏自身吸收 `navigationBars` inset，列表、导图、文档、Ray、搜索页均只占底栏以上的高度；原 `MindFlowRail.kt` 与 `railWidth / railIconBox / railLabel` 令牌已删除；
 - 页面 / 文件夹整理已接入：`more` 菜单的删除（二次确认 + 影响数量）、「移动到…」文件夹选择弹窗、列表头部的名称 / 最近打开排序切换；删除当前页后标签与 `currentDocId` 同步清理，移动只改 `folderId` / `parentId`；
 - 标签顺序写入 `mindflow.android.tabs.v1`，当前页与「最近打开」继续由 `currentDocId / lastOpenedAt` 驱动；
 - 文档 Markdown 阅读模式已接入标题、段落、列表、引用、代码块、分隔线与内联粗体 / 斜体 / 删除线 / 行内代码 / 安全链接；编辑模式仍使用原字段；检索命中时正文内联高亮，页面结构递归展示嵌套块；
 - `LibraryCodec` 覆盖 v1 / v2 / v3 / v4 读取并统一写 v4；
 - `:app:testDebugUnitTest` 44 个 JVM 单元测试全部通过：`LibraryCodecTest` 6（v4 round-trip、v3 / v2 / v1 迁移、PC 导出信封、非法 JSON），`LibraryOpsTest` 18（移动页面保留 id / 标题、无效目标回退根目录、自身与后代循环校验、移动到根目录、重名追加序号、删除文件夹上移子项、子树影响统计、删除页面清理标签与 `currentDocId`、删除非当前页保持状态、删空标签补下一页、解除 `noteId` 引用、拒绝删除最后一页、名称 / 最近排序、移动目标排除子树与深度），`MapLayoutTest` 4（全树展开、折叠隐藏子孙、父节点在子树内居中、折叠后世界尺寸收缩），`NoteSearchTest` 3（分词、同一批样例分数在 1e-9 内一致、摘要窗口），`RayPromptTest` 7（引用编号与标题、上下文格式与 1200 字截断、system 提示词逐字对齐、最近 6 条历史、引用编号解析、配置判定），`ModelClientLogicTest` 6（地址归一、错误体提取、状态码分类、模型问题识别、空内容说明、预设地址）；
-- Ray 页面接入图标栏：提问、流式展示、停止、重试 / 重新生成、引用 chip 跳转，复用 `SearchJump` 的跳转与高亮；
+- Ray 页面接入底部导航：顶部同样有齿轮设置入口；提问、流式展示、停止、重试 / 重新生成、引用 chip 跳转，复用 `SearchJump` 的跳转与高亮；
 - 模型配置写入设置页，API Key 存 `noBackupFilesDir`，不写日志、不进库文件；`AndroidManifest` 只新增 `INTERNET` 权限；
 - 检索入口在顶栏，`SearchScreen` 即时检索并展示页面 / 节点 / 摘要，点击结果切到对应视图、展开祖先并高亮命中；`SearchJump` 不落盘；
 - `LibraryStore` 使用 `AtomicFile` + 上一版备份 + 单线程串行写入；
@@ -434,7 +444,7 @@ node android/scripts/sync-brand-assets.mjs
 
 **未验证 / 未实现**：
 
-- 未在真机或模拟器上启动过：沙箱没有可用的 Android Emulator / KVM；**删除 / 移动弹窗的确认与 Toast、列表排序切换、平移 / 双指缩放 / 双击的手感与事件冲突、表单焦点与输入法、检索跳转后的居中与高亮、Ray 的行内引用点击与流式滚动、Markdown 链接跳转、旋转与进程回收均未做运行验证**；
+- 未在真机或模拟器上启动过：沙箱没有可用的 Android Emulator / KVM；**底部导航的选中底片 / 触控热区、手势导航 inset 与横竖屏留白、设置页的进入 / 返回、删除 / 移动弹窗的确认与 Toast、列表排序切换、平移 / 双指缩放 / 双击的手感与事件冲突、表单焦点与输入法、检索跳转后的居中与高亮、Ray 的行内引用点击与流式滚动、Markdown 链接跳转、旋转与进程回收均未做运行验证**；
 - **未做真实模型调用**：沙箱没有 API Key，也没有对服务商发起网络请求；流式 SSE 解析、停止时 `disconnect()` 是否立刻打断读取、超时分支都只在代码层面实现，需要填入真实 key 后在设备上联调；
 - 模型设置里的「测试连接」同样未实测；
 - 检索摘要与命中片段只做文本窗口，不做 PDF / 图片区域定位；文档命中后不会自动滚动到段落位置，只在顶部显示命中片段；
@@ -454,7 +464,7 @@ node android/scripts/sync-brand-assets.mjs
 ## 7. 对 PC 端 / Electron 的影响
 
 - 新增 `android/` 独立 Gradle 工程；Vite、Electron、`server/` 不引用它，PC 构建与桌面打包不受影响。
-- 本阶段只改 `android/`：未修改 `src/`、`electron/`、`server/`，未改动绿色令牌（`mf_accent*`）与 `public/brand` / `assets/ray-brand-kit` 品牌资源。
+- 本阶段只改 `android/`：未修改 `src/`、`electron/`、`server/`，未改动绿色令牌（`mf_accent*`）与 `public/brand` / `assets/ray-brand-kit` 品牌资源；底部导航是 Android 独有的移动端适配，PC 的左侧 Ribbon 保持原样。
 - 根 `.gitignore` 只增加 Android 构建产物与 `local.properties` 忽略项。
 - 品牌脚本**只读** `assets/ray-brand-kit`，不会修改 `public/brand` 或设计物料；PC 的 `npm run brand:icons` 保持不变。
 - 数据契约与设计令牌以 PC 端为准；Android 侧只做映射，不反向修改 PC 端 token。
@@ -464,7 +474,7 @@ node android/scripts/sync-brand-assets.mjs
 
 ## 8. 后续阶段建议
 
-1. 在真机 / 模拟器补运行验证：平移与双指缩放手感、双击复位的判定阈值、节点编辑的焦点与输入法、检索跳转后的居中和命中高亮、Markdown 链接、杀进程与重启恢复。
+1. 在真机 / 模拟器补运行验证：底部导航与手势导航 inset、设置页进入 / 返回、平移与双指缩放手感、双击复位的判定阈值、节点编辑的焦点与输入法、检索跳转后的居中和命中高亮、Markdown 链接、杀进程与重启恢复。
 2. 导图补齐节点拖动排序、框选与长按菜单；检索补「命中位置滚动定位」与结果分页（当前取前 20 条）。
 3. 整理能力后续可补：PC 式拖拽移动 / 拖拽排序、多选批量移动删除、删除撤销栈；文件夹级联删除需先与 PC 与同步契约统一。
 4. 接入 `/sync-api`：SYNC_TOKEN 鉴权、三方合并、冲突提示；与服务端同步工程师确认请求 / 响应字段后再写 DTO。

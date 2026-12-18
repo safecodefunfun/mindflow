@@ -5,12 +5,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.mindflow.designsystem.brand.BrandActiveIcons
 import com.mindflow.designsystem.brand.BrandAssets
@@ -28,53 +30,50 @@ import com.mindflow.designsystem.brand.BrandIcons
 import com.mindflow.designsystem.theme.MindFlowTheme
 
 /**
- * 最左侧深色图标栏。对齐 PC 端 `Ribbon`：
- * - 顶部反白 logo；
- * - Ray / 知识库 / 笔记 三个一级入口；
- * - 底部设置入口（PC 在底部菜单里，Android 直接露出，减少一次点击）。
+ * 底部导航：Ray / 知识库 / 笔记。
  *
- * 选中态沿用 PC 的「浅色底片 + 墨色图标」，不用绿色块，
- * 绿色只留给品牌标记、Ray 与状态点缀。
+ * 深色面板在两个主题下都使用 `rail` 令牌，保持「深色导航」的品牌外观；
+ * 选中态用双色 active 矢量 + `railInk` 浅色底片，未选中用 line 图标 +
+ * `railInk` tint。设置入口不在这里，已移到顶栏齿轮。
+ *
+ * 导航栏自身处理 `navigationBarsPadding()`：手势 / 三键导航的 inset 由
+ * 深色底片覆盖，内容列只占剩余高度，因此列表、导图、文档、Ray 与搜索页
+ * 都不会被底栏遮挡。
  */
 @Composable
-fun MindFlowRail(
+fun MindFlowBottomBar(
     selected: ShellDestination,
-    settingsOpen: Boolean,
     onSelect: (ShellDestination) -> Unit,
-    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MindFlowTheme.colors
-    Column(
+    Row(
         modifier = modifier
-            .width(MindFlowTheme.sizes.railWidth)
-            .fillMaxHeight()
+            .fillMaxWidth()
             .background(colors.rail)
-            .padding(top = 10.dp, bottom = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Top,
+            .navigationBarsPadding()
+            .height(MindFlowTheme.sizes.bottomBarHeight)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        BrandImage(
-            resId = BrandAssets.MarkInverse,
-            contentDescription = "MindFlow",
-            size = 24.dp,
-            modifier = Modifier.padding(bottom = 14.dp),
-        )
-
-        RailItem(
+        BottomBarItem(
             label = "Ray",
             selected = selected == ShellDestination.Ray,
             onClick = { onSelect(ShellDestination.Ray) },
         ) {
-            // Ray 不是线性图标，选中时仍用常规头像；底片由 RailItem 容器绘制。
+            // Ray 没有线性图标，选中 / 未选中继续用深浅两版头像，底片由容器绘制。
             BrandImage(
-                resId = if (selected == ShellDestination.Ray) BrandAssets.RayAvatar else BrandAssets.RayAvatarDark,
+                resId = if (selected == ShellDestination.Ray) {
+                    BrandAssets.RayAvatar
+                } else {
+                    BrandAssets.RayAvatarDark
+                },
                 contentDescription = null,
                 size = 24.dp,
             )
         }
 
-        RailItem(
+        BottomBarItem(
             label = "知识库",
             selected = selected == ShellDestination.KnowledgeBase,
             onClick = { onSelect(ShellDestination.KnowledgeBase) },
@@ -96,7 +95,7 @@ fun MindFlowRail(
             }
         }
 
-        RailItem(
+        BottomBarItem(
             label = "笔记",
             selected = selected == ShellDestination.Notes,
             onClick = { onSelect(ShellDestination.Notes) },
@@ -116,34 +115,11 @@ fun MindFlowRail(
                 )
             }
         }
-
-        Spacer(Modifier.weight(1f))
-
-        RailItem(
-            label = "设置",
-            selected = settingsOpen,
-            onClick = onSettings,
-        ) {
-            if (settingsOpen) {
-                BrandImage(
-                    resId = BrandActiveIcons.Settings,
-                    contentDescription = null,
-                    size = 20.dp,
-                )
-            } else {
-                BrandIcon(
-                    resId = BrandIcons.Settings,
-                    contentDescription = null,
-                    tint = colors.railInk,
-                    size = 20.dp,
-                )
-            }
-        }
     }
 }
 
 @Composable
-private fun RailItem(
+private fun RowScope.BottomBarItem(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
@@ -151,22 +127,22 @@ private fun RailItem(
 ) {
     val colors = MindFlowTheme.colors
     val radii = MindFlowTheme.radii
-    // active 矢量固定为浅底配色（#1E7A46 / #2E9E60）。
-    // 浅色界面用 accentSoft 底片；深色图标栏改用 railInk 浅底，避免深绿压在深绿上。
-    val selectedPlate = if (colors.background.luminance() < 0.5f) colors.railInk else colors.accentSoft
+    // active 矢量固定为浅底配色，因此深色底栏始终配 railInk 浅色底片。
     Column(
         modifier = Modifier
-            .width(48.dp)
+            .weight(1f)
+            .fillMaxHeight()
             .clip(RoundedCornerShape(radii.lg))
             .clickable(onClick = onClick)
-            .padding(vertical = 5.dp),
+            .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
         Box(
             modifier = Modifier
-                .size(MindFlowTheme.sizes.railIconBox)
-                .clip(RoundedCornerShape(9.dp))
-                .background(if (selected) selectedPlate else Color.Transparent),
+                .size(MindFlowTheme.sizes.bottomBarIconBox)
+                .clip(RoundedCornerShape(radii.lg))
+                .background(if (selected) colors.railInk else Color.Transparent),
             contentAlignment = Alignment.Center,
         ) {
             icon()
@@ -175,7 +151,7 @@ private fun RailItem(
         Text(
             text = label,
             color = if (selected) colors.accent else colors.railInk,
-            style = MindFlowTheme.typography.railLabel,
+            style = MindFlowTheme.typography.navLabel,
             maxLines = 1,
         )
     }

@@ -55,6 +55,7 @@ import com.mindflow.app.pages.inlineMarkdown
 import com.mindflow.app.ray.ModelSettings
 import com.mindflow.app.ray.RayCitation
 import com.mindflow.app.ray.RayMessage
+import com.mindflow.app.shell.IconTap
 import com.mindflow.designsystem.brand.BrandAssets
 import com.mindflow.designsystem.brand.BrandIcon
 import com.mindflow.designsystem.brand.BrandImage
@@ -111,6 +112,9 @@ fun RayScreen(
             .fillMaxSize()
             .background(colors.background),
     ) {
+        // 与笔记 / 知识库共用的顶栏结构：品牌字形 + 页面名 + 顶栏齿轮设置入口。
+        RayTopBar(onOpenSettings = onOpenSettings)
+
         if (error != null) {
             RayBanner(
                 message = error,
@@ -173,6 +177,43 @@ fun RayScreen(
             onStop = onStop,
             onOpenSettings = onOpenSettings,
         )
+    }
+}
+
+/** Ray 顶栏：与笔记 / 知识库一致，右侧齿轮是全局设置入口。 */
+@Composable
+private fun RayTopBar(onOpenSettings: () -> Unit) {
+    val colors = MindFlowTheme.colors
+    Column(Modifier.fillMaxWidth().background(colors.surface)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(MindFlowTheme.sizes.topBarHeight)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BrandImage(
+                resId = BrandAssets.MarkGlyph,
+                contentDescription = null,
+                size = 16.dp,
+            )
+            Text(
+                text = "Ray",
+                color = colors.ink,
+                style = MindFlowTheme.typography.label,
+                modifier = Modifier.weight(1f),
+            )
+            IconTap(onClick = onOpenSettings, description = "设置") {
+                BrandIcon(
+                    resId = BrandIcons.Settings,
+                    contentDescription = null,
+                    tint = colors.ink2,
+                    size = 18.dp,
+                )
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
     }
 }
 
