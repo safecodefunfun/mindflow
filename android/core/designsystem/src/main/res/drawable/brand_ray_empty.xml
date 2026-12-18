@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 android/scripts/sync-brand-assets.mjs 生成，请勿手改。
+     来源：assets/ray-brand-kit/ray/svg/ray-empty.svg · 虚线连接线退化为实线 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="210dp"
+    android:viewportWidth="320"
+    android:viewportHeight="210">
+    <path
+        android:pathData="M62,26H122A10,10 0 0 1 132,36V70A10,10 0 0 1 122,80H62A10,10 0 0 1 52,70V36A10,10 0 0 1 62,26Z"
+        android:fillColor="@color/brand_illu_card"
+        android:strokeColor="@color/brand_illu_stroke"
+        android:strokeWidth="1" />
+    <path
+        android:pathData="M66,40H106A2,2 0 0 1 108,42V42A2,2 0 0 1 106,44H66A2,2 0 0 1 64,42V42A2,2 0 0 1 66,40Z"
+        android:fillColor="@color/brand_illu_line" />
+    <path
+        android:pathData="M66,51H114A2,2 0 0 1 116,53V53A2,2 0 0 1 114,55H66A2,2 0 0 1 64,53V53A2,2 0 0 1 66,51Z"
+        android:fillColor="@color/brand_illu_line" />
+    <path
+        android:pathData="M66,62H96A2,2 0 0 1 98,64V64A2,2 0 0 1 96,66H66A2,2 0 0 1 64,64V64A2,2 0 0 1 66,62Z"
+        android:fillColor="@color/brand_illu_line" />
+    <path
+        android:pathData="M198,18H264A10,10 0 0 1 274,28V66A10,10 0 0 1 264,76H198A10,10 0 0 1 188,66V28A10,10 0 0 1 198,18Z"
+        android:fillColor="@color/brand_illu_card"
+        android:strokeColor="@color/brand_illu_stroke"
+        android:strokeWidth="1" />
+    <path
+        android:pathData="M198,32A4,4 0 1 0 206,32A4,4 0 1 0 198,32Z"
+        android:fillColor="@color/brand_illu_hat" />
+    <path
+        android:pathData="M202,46H248A2,2 0 0 1 250,48V48A2,2 0 0 1 248,50H202A2,2 0 0 1 200,48V48A2,2 0 0 1 202,46Z"
+        android:fillColor="@color/brand_illu_line" />
+    <path
+        android:pathData="M202,57H236A2,2 0 0 1 238,59V59A2,2 0 0 1 236,61H202A2,2 0 0 1 200,59V59A2,2 0 0 1 202,57Z"
+        android:fillColor="@color/brand_illu_line" />
+    <path
+        android:pathData="M92 80c6 22 14 30 34 40"
+        android:fillColor="#00000000"
+        android:strokeColor="@color/brand_illu_connector"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M228 76c-6 24-18 32-38 44"
+        android:fillColor="#00000000"
+        android:strokeColor="@color/brand_illu_connector"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M149.8,108H170.2A23.8,23.8 0 0 1 194,131.8V150.2A23.8,23.8 0 0 1 170.2,174H149.8A23.8,23.8 0 0 1 126,150.2V131.8A23.8,23.8 0 0 1 149.8,108Z"
+        android:fillColor="@color/brand_illu_ink" />
+    <path
+        android:pathData="M147.9,131.86H147.9A3.13,3.13 0 0 1 151.03,134.99V141.73A3.13,3.13 0 0 1 147.9,144.86H147.9A3.13,3.13 0 0 1 144.77,141.73V134.99A3.13,3.13 0 0 1 147.9,131.86Z"
+        android:fillColor="@color/brand_illu_face" />
+    <path
+        android:pathData="M172.11,131.86H172.11A3.13,3.13 0 0 1 175.24,134.99V141.73A3.13,3.13 0 0 1 172.11,144.86H172.11A3.13,3.13 0 0 1 168.98,141.73V134.99A3.13,3.13 0 0 1 172.11,131.86Z"
+        android:fillColor="@color/brand_illu_face" />
+    <path
+        android:pathData="M151.3 153.21 Q160 160.8 168.7 153.21"
+        android:fillColor="#00000000"
+        android:strokeColor="@color/brand_illu_face"
+        android:strokeWidth="3.3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M128.66,104.57H191.42A5.24,5.15 0 0 1 196.66,109.72V109.72A5.24,5.15 0 0 1 191.42,114.87H128.66A5.24,5.15 0 0 1 123.42,109.72V109.72A5.24,5.15 0 0 1 128.66,104.57Z"
+        android:fillColor="@color/brand_illu_hat_brim" />
+    <path
+        android:pathData="M143.41,87.41H176.59A9.59,9.59 0 0 1 186.18,97V101.84A9.59,9.59 0 0 1 176.59,111.43H143.41A9.59,9.59 0 0 1 133.82,101.84V97A9.59,9.59 0 0 1 143.41,87.41Z"
+        android:fillColor="@color/brand_illu_hat" />
+</vector>

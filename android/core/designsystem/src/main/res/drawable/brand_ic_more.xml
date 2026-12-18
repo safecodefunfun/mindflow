@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 android/scripts/sync-brand-assets.mjs 生成，请勿手改。
+     来源：assets/ray-brand-kit/icons/svg/line/more.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M3.9,12A1.6,1.6 0 1 0 7.1,12A1.6,1.6 0 1 0 3.9,12Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M10.4,12A1.6,1.6 0 1 0 13.6,12A1.6,1.6 0 1 0 10.4,12Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M16.9,12A1.6,1.6 0 1 0 20.1,12A1.6,1.6 0 1 0 16.9,12Z"
+        android:fillColor="#FF000000" />
+</vector>

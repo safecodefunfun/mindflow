@@ -1,0 +1,80 @@
+package com.mindflow.designsystem.theme
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+
+/**
+ * 字号 token。对应 PC 端 `--fs-*` 与最终收敛层的字号层级：
+ *
+ * | Token        | PC 值     | 用途                         |
+ * | ------------ | --------- | ---------------------------- |
+ * | micro        | 10px      | 状态栏、极简辅助信息          |
+ * | caption      | 11px      | 元信息、提示                  |
+ * | control      | 12px      | 按钮、标签页                  |
+ * | label        | 12.5px    | 侧栏标题、顶栏页面名、控件     |
+ * | body         | 13px      | 正文（PC body 基准）          |
+ * | brand        | 15px      | 品牌名 / 空状态标题           |
+ * | docTitle     | 26px      | 文档视图大标题                |
+ * | railLabel    | 9.5px     | 图标栏文字（PC 固定值）        |
+ *
+ * 字体使用系统默认无衬线，与 PC 端 `-apple-system / Segoe UI / PingFang SC`
+ * 一样走平台字体栈，不额外打包字体文件。
+ */
+@Immutable
+data class MindFlowTypography(
+    val railLabel: TextStyle = TextStyle(
+        fontSize = 9.5.sp,
+        lineHeight = 11.sp,
+        letterSpacing = 0.2.sp,
+        fontWeight = FontWeight.Normal,
+    ),
+    val micro: TextStyle = TextStyle(
+        fontSize = 10.sp,
+        lineHeight = 13.sp,
+        letterSpacing = 0.2.sp,
+    ),
+    val caption: TextStyle = TextStyle(
+        fontSize = 11.sp,
+        lineHeight = 16.sp,
+    ),
+    val control: TextStyle = TextStyle(
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        fontWeight = FontWeight.Medium,
+    ),
+    val label: TextStyle = TextStyle(
+        fontSize = 12.5.sp,
+        lineHeight = 18.sp,
+        fontWeight = FontWeight.Medium,
+    ),
+    val body: TextStyle = TextStyle(
+        fontSize = 13.sp,
+        lineHeight = 22.sp,
+    ),
+    val brand: TextStyle = TextStyle(
+        fontSize = 15.sp,
+        lineHeight = 19.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.2).sp,
+    ),
+    val emptyTitle: TextStyle = TextStyle(
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+        fontWeight = FontWeight.SemiBold,
+    ),
+    val docTitle: TextStyle = TextStyle(
+        fontSize = 26.sp,
+        lineHeight = 34.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.5).sp,
+    ),
+    val nodeTitle: TextStyle = TextStyle(
+        fontSize = 12.5.sp,
+        lineHeight = 17.sp,
+        fontWeight = FontWeight.Medium,
+    ),
+    val fontFamily: FontFamily = FontFamily.Default,
+)

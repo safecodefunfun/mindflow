@@ -30,3 +30,14 @@ electron/bridge.cjs
 *.njsproj
 *.sln
 *.sw?
+
+# Android（android/ 为独立 Gradle 工程）
+android/.gradle
+android/local.properties
+android/**/build
+android/captures
+*.apk
+*.aab
+*.iml
+# Gradle wrapper jar 属于工程文件，不受全局 *.jar 忽略影响
+!android/gradle/wrapper/gradle-wrapper.jar

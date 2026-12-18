@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 android/scripts/sync-brand-assets.mjs 生成，请勿手改。
+     来源：assets/ray-brand-kit/ray/svg/ray-avatar-dark.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path
+        android:pathData="M28,0H100A28,28 0 0 1 128,28V100A28,28 0 0 1 100,128H28A28,28 0 0 1 0,100V28A28,28 0 0 1 28,0Z"
+        android:fillColor="#FF171A18" />
+    <path
+        android:pathData="M50.9,34H73.1A25.9,25.9 0 0 1 99,59.9V81.1A25.9,25.9 0 0 1 73.1,107H50.9A25.9,25.9 0 0 1 25,81.1V59.9A25.9,25.9 0 0 1 50.9,34Z"
+        android:fillColor="#FFF4F6F2" />
+    <path
+        android:pathData="M48.82,60.39H48.83A3.4,3.4 0 0 1 52.23,63.79V71.37A3.4,3.4 0 0 1 48.83,74.77H48.82A3.4,3.4 0 0 1 45.42,71.37V63.79A3.4,3.4 0 0 1 48.82,60.39Z"
+        android:fillColor="#FF171A18" />
+    <path
+        android:pathData="M75.17,60.39H75.18A3.4,3.4 0 0 1 78.58,63.79V71.37A3.4,3.4 0 0 1 75.18,74.77H75.17A3.4,3.4 0 0 1 71.77,71.37V63.79A3.4,3.4 0 0 1 75.17,60.39Z"
+        android:fillColor="#FF171A18" />
+    <path
+        android:pathData="M52.53 84 Q62 92.4 71.47 84"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF171A18"
+        android:strokeWidth="3.65"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M27.89,30.2H96.19A5.7,5.695 0 0 1 101.89,35.895V35.895A5.7,5.695 0 0 1 96.19,41.59H27.89A5.7,5.695 0 0 1 22.19,35.895V35.895A5.7,5.695 0 0 1 27.89,30.2Z"
+        android:fillColor="#FF35A46C" />
+    <path
+        android:pathData="M43.94,11.22H80.06A10.43,10.43 0 0 1 90.49,21.65V27.36A10.43,10.43 0 0 1 80.06,37.79H43.94A10.43,10.43 0 0 1 33.51,27.36V21.65A10.43,10.43 0 0 1 43.94,11.22Z"
+        android:fillColor="#FF4CBA7F" />
+</vector>
