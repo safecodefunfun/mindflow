@@ -340,6 +340,7 @@ function normalizeBlock(raw: unknown): Block | null {
     collapsed: Boolean(value.collapsed),
     children,
     ...(body ? { body } : {}),
+    ...(typeof value.noteId === 'string' && value.noteId ? { noteId: value.noteId } : {}),
     ...(value.image ? { image: value.image } : {}),
   }
 }
@@ -485,8 +486,16 @@ export function vaultBackupKeyOf(id: string): string {
   return id === DEFAULT_VAULT_ID ? VAULT_BACKUP_KEY : `mindflow.vault.${id}.backup`
 }
 
-export function loadVaultRegistry(): VaultRegistry {
+/** 是否已有仓库索引：没有说明是安装后的第一次启动，需要先建立本地目录 */
+export function hasVaultRegistry(): boolean {
   try {
+    return localStorage.getItem(VAULTS_KEY) !== null
+  } catch {
+    return true
+  }
+}
+
+export function loadVaultRegistry(): VaultRegistry {  try {
     const raw = localStorage.getItem(VAULTS_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as VaultRegistry
@@ -694,7 +703,56 @@ export function revealPath(root: Block, id: string): string[] | null {
   return null
 }
 
-/** 替换某个页面的根块；标题跟随根块文字 */
+/** 把全库中关联到 docId 的节点标题同步为页面标题 */
+function syncLinkedNoteTitles(docs: Page[], docId: string, title: string): Page[] {
+  let changed = false
+  const next = docs.map((doc) => {
+    let touched = false
+    const walk = (node: Block): Block => {
+      const children = node.children.map(walk)
+      const text = node.noteId === docId ? title : node.text
+      if (text === node.text && children.every((child, index) => child === node.children[index])) {
+        return node
+      }
+      touched = true
+      return { ...node, text, children }
+    }
+    const root = walk(doc.root)
+    if (!touched) return doc
+    changed = true
+    return {
+      ...doc,
+      root,
+      title: doc.view === 'map' ? docTitleOf(root) : doc.title,
+      updatedAt: Date.now(),
+    }
+  })
+  return changed ? next : docs
+}
+
+/** 删除页面后清理其他节点上指向它的关联，节点保留为普通节点 */
+export function unlinkNoteReferences(docs: Page[], noteId: string): Page[] {
+  let changed = false
+  const clean = (node: Block): Block => {
+    const children = node.children.map(clean)
+    if (node.noteId !== noteId) {
+      return children.every((child, index) => child === node.children[index])
+        ? node
+        : { ...node, children }
+    }
+    changed = true
+    const next = { ...node, children }
+    delete next.noteId
+    return next
+  }
+  const next = docs.map((doc) => {
+    const root = clean(doc.root)
+    return root === doc.root ? doc : { ...doc, root, updatedAt: Date.now() }
+  })
+  return changed ? next : docs
+}
+
+/** 替换某个页面的根块；标题跟随根块文字，并同步关联节点的标题 */
 export function updateMindmapRoot(lib: Library, docId: string, root: Block): Library {
   const active = findDoc(lib, docId)
   if (!active) return lib
@@ -704,7 +762,7 @@ export function updateMindmapRoot(lib: Library, docId: string, root: Block): Lib
       ? { ...doc, root, title, updatedAt: Date.now() }
       : doc,
   )
-  return { ...lib, docs, updatedAt: Date.now() }
+  return { ...lib, docs: syncLinkedNoteTitles(docs, docId, title), updatedAt: Date.now() }
 }
 
 /**
@@ -736,6 +794,9 @@ export function renameDoc(
       updatedAt: Date.now(),
     }
   })
+  if (titleChanged) {
+    return { ...lib, docs: syncLinkedNoteTitles(renamed, docId, title), updatedAt: Date.now() }
+  }
   return changed ? { ...lib, docs: renamed, updatedAt: Date.now() } : lib
 }
 
@@ -797,6 +858,7 @@ const isValidNodeShape = (node: unknown): node is Block => {
   if (value.body !== undefined && typeof value.body !== 'string') return false
   // 兼容 v3 的节点笔记字段
   if (value.note !== undefined && typeof value.note !== 'string') return false
+  if (value.noteId !== undefined && typeof value.noteId !== 'string') return false
   return value.children.every(isValidNodeShape)
 }
 
@@ -893,11 +955,17 @@ export function mergeLibraries(base: Library, incoming: Library): Library {
 
   const cloneNode = (node: Block, oldDocId: string): Block => {
     const idMap = nodeIdMaps.get(oldDocId)
-    return {
+    const next: Block = {
       ...node,
       id: idMap?.get(node.id) ?? uid(),
       children: node.children.map((child) => cloneNode(child, oldDocId)),
     }
+    if (node.noteId) {
+      const mapped = docIdMap.get(node.noteId)
+      if (mapped) next.noteId = mapped
+      else delete next.noteId
+    }
+    return next
   }
 
   const clones: Page[] = incoming.docs.map((doc) => {

@@ -12,6 +12,15 @@ import {
 import type { ModelSettings } from '../lib/model-client'
 import { PROVIDER_PRESETS, presetOf } from '../lib/model-providers'
 import type { ProviderId } from '../lib/model-providers'
+import {
+  getSyncStatus,
+  loadSyncSettings,
+  normalizeSyncBase,
+  runSync,
+  saveSyncSettings,
+  subscribeSyncStatus,
+} from '../lib/sync'
+import type { SyncSettings, SyncStatus } from '../lib/sync'
 import { CheckIcon, CloseIcon, SettingsIcon } from './icons'
 import { ProviderLogo } from './provider-logos'
 
@@ -28,12 +37,20 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
   const [showKey, setShowKey] = useState(false)
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null)
+  const [syncDraft, setSyncDraft] = useState<SyncSettings>(() => loadSyncSettings())
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(() => getSyncStatus())
+  const [showToken, setShowToken] = useState(false)
+
+  useEffect(() => subscribeSyncStatus(() => setSyncStatus(getSyncStatus())), [])
 
   useEffect(() => {
     if (!open) return
     setDraft(loadModelSettings())
     setTestResult(null)
     setShowKey(false)
+    setSyncDraft(loadSyncSettings())
+    setSyncStatus(getSyncStatus())
+    setShowToken(false)
   }, [open])
 
   useEffect(() => {
@@ -75,6 +92,12 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
       return
     }
     saveModelSettings(draft)
+    const savedSync = saveSyncSettings({
+      ...syncDraft,
+      baseUrl: normalizeSyncBase(syncDraft.baseUrl),
+    })
+    setSyncDraft(savedSync)
+    window.dispatchEvent(new Event('mindflow:sync-settings'))
     onSaved()
     onToast(`已保存：${describeModel(draft)}`)
     onClose()
@@ -111,6 +134,31 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
   }
 
   const endpoint = endpointOf(draft.baseUrl)
+  const lastSyncAt = syncStatus.lastSyncAt ?? syncDraft.lastSyncAt
+  const lastSyncText = lastSyncAt ? new Date(lastSyncAt).toLocaleString('zh-CN') : '尚未同步'
+
+  const persistSync = (): boolean => {
+    const raw = syncDraft.baseUrl.trim()
+    if (!raw) {
+      onToast('请填写同步服务器地址')
+      return false
+    }
+    const saved = saveSyncSettings({ ...syncDraft, baseUrl: normalizeSyncBase(raw) })
+    setSyncDraft(saved)
+    window.dispatchEvent(new Event('mindflow:sync-settings'))
+    return true
+  }
+
+  const syncNow = async () => {
+    if (!persistSync()) return
+    const result = await runSync()
+    if (result.ok) {
+      onToast(`同步完成：${result.pages} 页 · ${result.sources} 条资料`)
+    } else {
+      onToast(result.error ?? '同步失败')
+    }
+  }
+
   // 代理只替换前缀，路径里的版本段（/v1、/api/paas/v4 等）由请求地址保留，所以这里转发到服务商 origin
   const proxyOrigin = preset.directBaseUrl ? new URL(preset.directBaseUrl).origin : ''
   const nginxSample = preset.proxyPrefix
@@ -128,15 +176,15 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
       <div
         className="modal kb-settings-modal"
         role="dialog"
-        aria-label="模型设置"
+        aria-label="设置"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="modal-head">
           <div>
             <h2>
-              <SettingsIcon size={16} /> 模型设置
+              <SettingsIcon size={16} /> 设置
             </h2>
-            <p className="modal-sub">选择服务商 → 选择或输入模型 → 填入 API key · key 按服务商保存在本机</p>
+            <p className="modal-sub">模型连接与服务器同步 · key / 令牌只保存在本机</p>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="关闭">
             <CloseIcon size={15} />
@@ -286,6 +334,93 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
                 ) : null}
               </small>
             </label>
+          </section>
+
+          {/* 第四步：服务器同步 */}
+          <section className="kb-step">
+            <div className="kb-step-head">
+              <span className="kb-step-num">4</span>
+              <div>
+                <strong>服务器同步</strong>
+                <small>页面与知识库自动双向同步；地址与令牌只保存在本机</small>
+              </div>
+            </div>
+
+            <label className="kb-field">
+              <span>同步服务器</span>
+              <input
+                className="kb-input"
+                value={syncDraft.baseUrl}
+                placeholder="/sync-api 或 http://服务器地址:8790/sync-api"
+                spellCheck={false}
+                onChange={(event) =>
+                  setSyncDraft((current) => ({ ...current, baseUrl: event.target.value }))
+                }
+              />
+              <small>
+                开发环境默认由 Vite 提供 <code>/sync-api</code>；线上把 <code>/sync-api</code>{' '}
+                反向代理到 <code>npm run storage</code>。
+              </small>
+            </label>
+
+            <label className="kb-field">
+              <span>访问令牌（可选）</span>
+              <div className="kb-key-row">
+                <input
+                  className="kb-input"
+                  type={showToken ? 'text' : 'password'}
+                  value={syncDraft.token}
+                  placeholder="与服务器 SYNC_TOKEN 一致"
+                  spellCheck={false}
+                  autoComplete="off"
+                  onChange={(event) =>
+                    setSyncDraft((current) => ({ ...current, token: event.target.value }))
+                  }
+                />
+                <button type="button" className="ghost-btn" onClick={() => setShowToken((value) => !value)}>
+                  {showToken ? '隐藏' : '显示'}
+                </button>
+              </div>
+              <small>服务端设置 SYNC_TOKEN 后必须填写；服务器未启用令牌时留空即可。</small>
+            </label>
+
+            <label className="kb-sync-toggle">
+              <input
+                type="checkbox"
+                checked={syncDraft.auto}
+                onChange={(event) =>
+                  setSyncDraft((current) => ({ ...current, auto: event.target.checked }))
+                }
+              />
+              <span>自动同步：编辑停止后自动合并上传，启动或回到页面时自动拉取</span>
+            </label>
+
+            <div className="kb-endpoint-line">
+              <span>同步状态</span>
+              <code>
+                {syncStatus.running
+                  ? '同步中…'
+                  : syncStatus.lastError
+                    ? syncStatus.lastError
+                    : `${lastSyncText}${syncStatus.lastRevision ? ` · r${syncStatus.lastRevision}` : ''}`}
+              </code>
+            </div>
+
+            {syncStatus.lastMessage && !syncStatus.lastError && !syncStatus.running ? (
+              <p className="kb-step-tip">{syncStatus.lastMessage}</p>
+            ) : null}
+
+            <div className="kb-sync-actions">
+              <button
+                type="button"
+                className="ghost-btn"
+                onClick={() => void syncNow()}
+                disabled={syncStatus.running}
+              >
+                {syncStatus.running ? '同步中…' : '立即同步'}
+              </button>
+              <span className="muted">同步范围：全部仓库页面 + 知识库资料 / 片段 / 会话</span>
+            </div>
           </section>
 
           <div className="kb-endpoint-line">

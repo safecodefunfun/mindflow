@@ -1,5 +1,6 @@
 import { uid } from './tree'
 import type { KbMeta } from './kb-types'
+import { markSyncDirty, muteSyncDirty } from './sync-events'
 
 /** 知识库元数据：体积很小，放 localStorage；正文 / 片段在 IndexedDB */
 export const KB_META_KEY = 'mindflow.kb.v1'
@@ -19,6 +20,7 @@ function normalize(input: unknown): KbMeta[] {
       id: value.id,
       name: typeof value.name === 'string' && value.name.trim() ? value.name.trim() : '未命名知识库',
       description: typeof value.description === 'string' ? value.description : '',
+      ...(typeof value.cover === 'string' && value.cover ? { cover: value.cover } : {}),
       createdAt: typeof value.createdAt === 'number' ? value.createdAt : Date.now(),
       updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : Date.now(),
       sourceCount: typeof value.sourceCount === 'number' ? value.sourceCount : 0,
@@ -51,6 +53,14 @@ function persist(next: KbMeta[]) {
     // 写入失败不影响当前会话
   }
   listeners.forEach((listener) => listener())
+  markSyncDirty()
+}
+
+/** 同步用：整体替换知识库元信息；应用远端数据期间不触发脏事件 */
+export async function replaceKbMetas(metas: KbMeta[]): Promise<void> {
+  await muteSyncDirty(async () => {
+    persist(normalize(metas))
+  })
 }
 
 export function subscribeKbMetas(listener: () => void): () => void {
@@ -76,12 +86,13 @@ export function uniqueKbName(base: string, exceptId?: string): string {
   return `${value} ${index}`
 }
 
-export function createKbMeta(name: string, description = ''): KbMeta {
+export function createKbMeta(name: string, description = '', cover?: string): KbMeta {
   const now = Date.now()
   const meta: KbMeta = {
     id: `kb${now.toString(36)}${Math.random().toString(36).slice(2, 7)}`,
     name: uniqueKbName(name),
     description,
+    ...(cover ? { cover } : {}),
     createdAt: now,
     updatedAt: now,
     sourceCount: 0,
@@ -94,7 +105,7 @@ export function updateKbMeta(id: string, patch: Partial<Omit<KbMeta, 'id'>>): Kb
   let updated: KbMeta | null = null
   const next = getKbMetas().map((kb) => {
     if (kb.id !== id) return kb
-    updated = { ...kb, ...patch }
+    updated = { ...kb, ...patch, updatedAt: patch.updatedAt ?? Date.now() }
     return updated
   })
   if (updated) persist(next)

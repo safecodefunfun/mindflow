@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 import type { Folder, Page } from '../types'
 import { descendantFolderIds, folderPath, titleOfDoc } from '../lib/library'
+import { NOTE_MODE_HINTS, NOTE_MODE_LABELS } from '../lib/note-mode'
+import type { NoteMode } from '../lib/note-mode'
 import { walkNodes } from '../lib/tree'
 import {
   ChevronDownIcon,
@@ -21,6 +23,8 @@ interface DocSidebarProps {
   docs: Page[]
   folders: Folder[]
   currentDocId: string
+  noteMode: NoteMode
+  onNoteModeChange: (mode: NoteMode) => void
   onSelect: (id: string) => void
   onCreateMindmap: () => void
   onCreateMarkdown: () => void
@@ -107,6 +111,8 @@ export function DocSidebar({
   docs,
   folders,
   currentDocId,
+  noteMode,
+  onNoteModeChange,
   onSelect,
   onCreateMindmap,
   onCreateMarkdown,
@@ -728,6 +734,24 @@ export function DocSidebar({
       <p className="sidebar-hint">
         导图页面 {mapCount} · 文档页面 {markdownCount} · 文件夹 {folders.length}
       </p>
+
+      <div className="note-mode">
+        <span className="note-mode-label">节点模式</span>
+        <div className="note-mode-switch" role="group" aria-label="子节点创建模式">
+          {(['creation', 'flow', 'free'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              className={`note-mode-btn${noteMode === mode ? ' is-active' : ''}`}
+              aria-pressed={noteMode === mode}
+              title={NOTE_MODE_HINTS[mode]}
+              onClick={() => onNoteModeChange(mode)}
+            >
+              {NOTE_MODE_LABELS[mode]}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="sidebar-search">
         <SearchIcon size={14} />

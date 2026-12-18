@@ -19,6 +19,8 @@ export interface Block {
   children: Block[]
   /** 块正文（Markdown 源码） */
   body?: string
+  /** 节点关联的笔记页面：点击节点打开该页面，节点标题跟随页面标题 */
+  noteId?: string
   /** 旧版图片节点的数据，迁移时写入正文并从块上移除 */
   image?: NodeImage
 }

@@ -22,6 +22,7 @@ import {
   clearVaultStorage,
   emptyVaultLibrary,
   folderPath,
+  hasVaultRegistry,
   loadLibrary,
   loadVaultRegistry,
   makeMarkdownDoc,
@@ -38,6 +39,7 @@ import {
   saveVaultRegistry,
   titleOfDoc,
   uniqueDocTitle,
+  unlinkNoteReferences,
   updatePageBody,
   updateMindmapRoot,
 } from './lib/library'
@@ -55,20 +57,22 @@ import {
 import { MindMapCanvas } from './components/MindMapCanvas'
 import { NoteEditor } from './components/NoteEditor'
 import { DocSidebar } from './components/DocSidebar'
+import { NoteLinkPicker } from './components/NoteLinkPicker'
 import { LibraryFileModal } from './components/LibraryFileModal'
 import { TabBar } from './components/TabBar'
 import type { TabItem } from './components/TabBar'
 import { Ribbon } from './components/Ribbon'
 import type { RailSection } from './components/Ribbon'
 import { KbSidebar } from './components/KbSidebar'
+import { CreateKbModal } from './components/CreateKbModal'
 import { StatusBar } from './components/StatusBar'
 import { MarkdownReadingView } from './components/MarkdownReadingView'
 import { KnowledgeBaseView } from './components/KnowledgeBaseView'
 import { SettingsModal } from './components/SettingsModal'
 import { VaultModal } from './components/VaultModal'
+import { VaultSetup } from './components/VaultSetup'
 import { KbPickerModal } from './components/KbPickerModal'
 import { RAY_NOTES_SCOPE, RayView } from './components/RayView'
-import { RaySidebar } from './components/RaySidebar'
 import type { KbMeta } from './lib/kb-types'
 import {
   createKbMeta,
@@ -77,13 +81,16 @@ import {
   getKbMetas,
   renameKbMeta,
   subscribeKbMetas,
-  updateKbMeta,
 } from './lib/kb-meta'
 import { addTextSource } from './lib/kb-ingest'
 import { listSources, deleteKbData } from './lib/kb-store'
 import { deleteKbFile } from './lib/kb-files'
 import { exportMcpSnapshot, isMcpAutoSync } from './lib/mcp-export'
 import { makeVaultZip } from './lib/vault-zip'
+import { loadNoteMode, saveNoteMode } from './lib/note-mode'
+import type { NoteMode } from './lib/note-mode'
+import { isAutoSyncEnabled, isSyncConfigured, runSync } from './lib/sync'
+import { markSyncDirty, subscribeSyncApplied, subscribeSyncDirty } from './lib/sync-events'
 import {
   BookOpenIcon,
   CheckIcon,
@@ -107,6 +114,12 @@ interface NavEntry {
   nodeId?: string
   pane: 'main' | 'split'
 }
+
+/**
+ * 安装后第一次启动：仓库索引还不存在，先引导选择本地笔记目录。
+ * 在模块加载时判断一次，避免 StrictMode 重复执行初始化时误判。
+ */
+const FIRST_RUN = !hasVaultRegistry()
 
 const TABS_KEY = 'mindflow.tabs.v1'
 
@@ -157,6 +170,10 @@ function App() {
   /** 写盘串行队列，避免并发写同一个文件 */
   const fsQueue = useRef<Promise<void>>(Promise.resolve())
   const [vaultOpen, setVaultOpen] = useState(false)
+  /** 首次启动的本地目录引导 */
+  const [setupOpen, setSetupOpen] = useState(FIRST_RUN)
+  const [setupBusy, setSetupBusy] = useState(false)
+  const [setupError, setSetupError] = useState<string | null>(null)
 
   const [lib, setLib] = useState<Library>(() => {
     const loaded = loadLibrary(vaults.currentId)
@@ -240,11 +257,17 @@ function App() {
   const focusCounter = useRef(0)
   const [helpOpen, setHelpOpen] = useState(false)
   const [libraryFileOpen, setLibraryFileOpen] = useState(false)
-  // Ray 会话：检索范围 / 历史 / 消息都保存在 Ray 自己的线程里
+  const [createKbOpen, setCreateKbOpen] = useState(false)
+  const [noteMode, setNoteMode] = useState<NoteMode>(() => loadNoteMode())
+  /** 添加子节点时的选择弹层：链接已有笔记或改为新建笔记 */
+  const [notePick, setNotePick] = useState<{
+    target: { kind: 'child'; parentId: string } | { kind: 'sibling'; siblingId: string }
+    variant: Exclude<NoteMode, 'creation'>
+  } | null>(null)
+  /** 本次新建、等待输入标题后再创建笔记页面的节点 */
+  const pendingNoteNodes = useRef<Set<string>>(new Set())
+  // Ray 会话：检索范围 / 消息保存在 Ray 自己的线程里
   const [rayScope, setRayScope] = useState<string[] | null>(null)
-  const [rayVersion, setRayVersion] = useState(0)
-  const [rayThreadVersion, setRayThreadVersion] = useState(0)
-  const [rayJump, setRayJump] = useState<{ id: string; nonce: number } | null>(null)
   const [markdownOrigin, setMarkdownOrigin] = useState<string | null>(null)
   const [noteNodeId, setNoteNodeId] = useState<string | null>(null)
   const [notePaneOpen, setNotePaneOpen] = useState(false)
@@ -379,6 +402,7 @@ function App() {
       try {
         saveLibrary(lib, vaultId)
         storageWarned.current = false
+        markSyncDirty()
       } catch {
         if (!storageWarned.current) {
           storageWarned.current = true
@@ -427,6 +451,59 @@ function App() {
     }, 4000)
     return () => window.clearTimeout(timer)
   }, [lib])
+
+  // 服务器自动双向同步：编辑停止后节流一次，启动 / 回到前台时各补一次拉取
+  useEffect(() => {
+    let timer: number | null = null
+    const schedule = (delay = 6000) => {
+      if (!isAutoSyncEnabled() || !isSyncConfigured()) return
+      if (timer) window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        timer = null
+        void runSync().then((result) => {
+          if (!result.ok && !result.skipped) console.warn('自动同步失败：', result.error)
+        })
+      }, delay)
+    }
+    const offDirty = subscribeSyncDirty(() => schedule())
+    const onSettings = () => schedule(1200)
+    const onVisible = () => {
+      if (!document.hidden) schedule(800)
+    }
+    window.addEventListener('mindflow:sync-settings', onSettings)
+    document.addEventListener('visibilitychange', onVisible)
+    schedule(2500)
+    return () => {
+      if (timer) window.clearTimeout(timer)
+      offDirty()
+      window.removeEventListener('mindflow:sync-settings', onSettings)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [])
+
+  // 同步把远端数据合并回本地后，重新加载当前仓库与知识库元信息
+  useEffect(
+    () =>
+      subscribeSyncApplied(() => {
+        const registry = loadVaultRegistry()
+        vaultsRef.current = registry
+        vaultIdRef.current = registry.currentId
+        setVaults(registry)
+        const loaded = loadLibrary(registry.currentId)
+        libRef.current = loaded
+        setLib(loaded)
+        setKbMetas(getKbMetas())
+        setEditorEpoch((value) => value + 1)
+        setEditingId(null)
+        setEditingDraft('')
+        setSelectedIds([])
+        const alive = tabsRef.current.filter(
+          (id) => Boolean(findDoc(loaded, id)) || kbIdSet().has(id),
+        )
+        setTabs(alive.length ? alive : [loaded.currentDocId])
+      }),
+    [],
+  )
 
   /* ---------- 仓库（Vault）：新建 / 切换 / 重命名 / 删除 ---------- */
   /** 切仓库后清掉只属于旧仓库的界面状态 */
@@ -551,6 +628,64 @@ function App() {
     } catch (error) {
       console.error('打开本地仓库失败', error)
       showToast(error instanceof Error ? error.message : '打开本地仓库失败')
+    }
+  }, [resetVaultSession, showToast])
+
+  /** 首次启动：把用户选的文件夹注册成笔记仓库并进入笔记 */
+  const setupLocalVault = useCallback(async () => {
+    if (!localVaultSupported()) {
+      setSetupError('当前环境不支持打开本地文件夹，请使用桌面版或 Chrome / Edge')
+      return
+    }
+    let handle: FileSystemDirectoryHandle | null = null
+    try {
+      handle = await pickLocalVault()
+    } catch (error) {
+      setSetupError(error instanceof Error ? error.message : '打开文件夹失败')
+      return
+    }
+    if (!handle) return
+
+    setSetupBusy(true)
+    setSetupError(null)
+    try {
+      const { lib: loaded, files } = await readLocalLibrary(handle)
+      // 空文件夹直接用一页「开始记录」起步；已有 .md 则全部导入
+      const initial = loaded.docs.length ? loaded : emptyVaultLibrary(handle.name)
+      const id = `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+      await saveDirectoryHandle(id, handle)
+      localHandles.current.set(id, handle)
+      saveLibrary(initial, id)
+
+      const meta: VaultMeta = {
+        id,
+        name: handle.name,
+        createdAt: Date.now(),
+        storage: 'dir',
+        dirName: handle.name,
+        syncedFiles: files,
+      }
+      const registry = vaultsRef.current
+      // 全新安装只有默认的浏览器仓库：直接替换，避免空仓库干扰
+      const next: VaultRegistry = FIRST_RUN
+        ? { version: 1, currentId: id, vaults: [meta] }
+        : { ...registry, currentId: id, vaults: [...registry.vaults, meta] }
+      saveVaultRegistry(next)
+      vaultsRef.current = next
+      vaultIdRef.current = id
+      setVaults(next)
+      resetVaultSession(initial)
+      // 直接打开第一页，进入笔记就能开始写
+      setActiveKbId(null)
+      activeKbIdRef.current = null
+      setTabs(initial.docs.length ? [initial.currentDocId] : [])
+      setSetupOpen(false)
+      showToast(`笔记将保存到「${handle.name}」`)
+    } catch (error) {
+      console.error('设置本地笔记目录失败', error)
+      setSetupError(error instanceof Error ? error.message : '设置本地笔记目录失败')
+    } finally {
+      setSetupBusy(false)
     }
   }, [resetVaultSession, showToast])
 
@@ -1058,34 +1193,88 @@ function App() {
   }, [])
 
 
+  const changeNoteMode = useCallback((mode: NoteMode) => {
+    setNoteMode(mode)
+    saveNoteMode(mode)
+  }, [])
+
+  /** 在指定位置插入节点；noteId 存在时节点即为关联笔记 */
+  const insertNode = useCallback(
+    (
+      target: { kind: 'child'; parentId: string } | { kind: 'sibling'; siblingId: string },
+      text: string,
+      noteId?: string,
+    ) => {
+      const root = rootNow()
+      if (!root) return null
+      let parentId: string
+      let index: number | undefined
+      if (target.kind === 'child') {
+        if (!findNode(root, target.parentId)) return null
+        parentId = target.parentId
+      } else {
+        const parent = findParent(root, target.siblingId)
+        if (!parent) return null
+        parentId = parent.id
+        const at = parent.children.findIndex((child) => child.id === target.siblingId)
+        index = at >= 0 ? at + 1 : undefined
+      }
+      const node = createNode(text)
+      if (noteId) node.noteId = noteId
+      let next = updateNode(root, parentId, (item) =>
+        item.collapsed ? { ...item, collapsed: false } : item,
+      )
+      next = insertChild(next, parentId, node, index)
+      commitRoot(next)
+      setSelectedIds([node.id])
+      return node
+    },
+    [commitRoot, rootNow],
+  )
+
+  /** 新建笔记节点：先进入编辑，标题确认后再创建笔记页面 */
+  const startNewNoteNode = useCallback(
+    (target: { kind: 'child'; parentId: string } | { kind: 'sibling'; siblingId: string }) => {
+      const node = insertNode(target, '')
+      if (!node) return
+      pendingNoteNodes.current.add(node.id)
+      setEditingId(node.id)
+      setEditingDraft('')
+    },
+    [insertNode],
+  )
+
   const startEdit = useCallback(
     (id: string) => {
       const root = rootNow()
       if (!root) return
       const node = findNode(root, id)
       if (!node) return
+      if (node.noteId) {
+        showToast(
+          findDoc(libRef.current, node.noteId)
+            ? '该节点已关联笔记，标题跟随笔记'
+            : '关联的笔记已删除',
+        )
+        return
+      }
       setSelectedIds([id])
       setEditingId(id)
       setEditingDraft(node.text)
     },
-    [rootNow],
+    [rootNow, showToast],
   )
 
+  /** 添加子节点：按节点模式决定直接新建笔记，还是先弹出链接选择 */
   const addChild = useCallback(
     (parentId: string) => {
       const root = rootNow()
-      if (!root) return
-      const parent = findNode(root, parentId)
-      if (!parent) return
-      const child = createNode('')
-      let next = updateNode(root, parentId, (node) => ({ ...node, collapsed: false }))
-      next = insertChild(next, parentId, child)
-      commitRoot(next)
-      setSelectedIds([child.id])
-      setEditingId(child.id)
-      setEditingDraft('')
+      if (!root || !findNode(root, parentId)) return
+      const target = { kind: 'child' as const, parentId }
+      if (noteMode === 'creation') startNewNoteNode(target)
+      else setNotePick({ target, variant: noteMode })
     },
-    [commitRoot, rootNow],
+    [noteMode, rootNow, startNewNoteNode],
   )
 
   const addSibling = useCallback(
@@ -1097,16 +1286,33 @@ function App() {
         addChild(id)
         return
       }
-      const index = parent.children.findIndex((child) => child.id === id)
-      const sibling = createNode('')
-      let next = updateNode(root, parent.id, (node) => ({ ...node, collapsed: false }))
-      next = insertChild(next, parent.id, sibling, index + 1)
-      commitRoot(next)
-      setSelectedIds([sibling.id])
-      setEditingId(sibling.id)
-      setEditingDraft('')
+      const target = { kind: 'sibling' as const, siblingId: id }
+      if (noteMode === 'creation') startNewNoteNode(target)
+      else setNotePick({ target, variant: noteMode })
     },
-    [addChild, commitRoot, rootNow],
+    [addChild, noteMode, rootNow, startNewNoteNode],
+  )
+
+  const createNoteFromPicker = useCallback(() => {
+    const pick = notePick
+    if (!pick) return
+    setNotePick(null)
+    startNewNoteNode(pick.target)
+  }, [notePick, startNewNoteNode])
+
+  const linkNoteFromPicker = useCallback(
+    (docId: string) => {
+      const pick = notePick
+      if (!pick) return
+      const targetDoc = findDoc(libRef.current, docId)
+      if (!targetDoc) {
+        showToast('笔记不存在')
+        return
+      }
+      setNotePick(null)
+      insertNode(pick.target, titleOfDoc(targetDoc), docId)
+    },
+    [insertNode, notePick, showToast],
   )
 
   const removeNodeById = useCallback(
@@ -1159,6 +1365,7 @@ function App() {
       setEditingId(null)
       setEditingDraft('')
       if (!node) return
+      if (node.noteId) return
       const value = text.trim()
       if (!value) {
         // 空节点保留，仅显式删除（Delete / 删除按钮）才移除
@@ -1169,10 +1376,32 @@ function App() {
         }
         return
       }
+      if (pendingNoteNodes.current.has(id)) {
+        // 新节点标题确认后创建笔记页面，并把节点变成该笔记的关联节点
+        pendingNoteNodes.current.delete(id)
+        const current = libRef.current
+        const noteTitle = uniqueDocTitle(current.docs, value)
+        const note = makeMarkdownDoc(noteTitle)
+        const nextRoot = updateNode(root, id, (item) => ({
+          ...item,
+          text: noteTitle,
+          noteId: note.id,
+        }))
+        const withNote: Library = {
+          ...current,
+          docs: [...current.docs, note],
+          updatedAt: Date.now(),
+        }
+        commit(updateMindmapRoot(withNote, activeDocIdRef.current, nextRoot), {
+          scope: 'library',
+        })
+        showToast(`已新建笔记「${noteTitle}」`)
+        return
+      }
       if (node.text === value) return
       commitRoot(updateText(root, id, value))
     },
-    [commitRoot, rootNow],
+    [commit, commitRoot, rootNow, showToast],
   )
 
   const cancelEdit = useCallback(() => {
@@ -1376,7 +1605,11 @@ function App() {
         return
       }
       if (!findDoc(current, docId)) return
-      const docs = current.docs.filter((item) => item.id !== docId)
+      // 删除笔记页面时，其他页面上指向它的节点退化为普通节点
+      const docs = unlinkNoteReferences(
+        current.docs.filter((item) => item.id !== docId),
+        docId,
+      )
       const remainingTabs = tabsRef.current.filter((id) => id !== docId)
       // 只在文档标签里挑下一篇，避免把知识库 id 写进 currentDocId
       const docTabs = remainingTabs.filter((id) => docs.some((item) => item.id === id))
@@ -1410,8 +1643,8 @@ function App() {
 
   /* ---------- 知识库 ---------- */
   const createKnowledgeBase = useCallback(
-    (name = '新建知识库', description = '') => {
-      const meta = createKbMeta(name, description)
+    (name = '新建知识库', description = '', cover?: string) => {
+      const meta = createKbMeta(name, description, cover)
       setKbMetas(getKbMetas())
       openKb(meta.id)
       return meta
@@ -1421,11 +1654,6 @@ function App() {
 
   const renameKnowledgeBase = useCallback((id: string, name: string) => {
     renameKbMeta(id, name)
-    setKbMetas(getKbMetas())
-  }, [])
-
-  const updateKnowledgeDescription = useCallback((id: string, description: string) => {
-    updateKbMeta(id, { description, updatedAt: Date.now() })
     setKbMetas(getKbMetas())
   }, [])
 
@@ -1903,7 +2131,6 @@ function App() {
     setHelpOpen(false)
     if (next === 'ray') {
       setSection('ray')
-      setRayVersion((value) => value + 1)
       return
     }
     if (next === 'kb') {
@@ -1991,9 +2218,23 @@ function App() {
           onDelete={removeNodeById}
           onToggle={toggleNode}
           onOpenNote={openNote}
+          onOpenLinkedNote={(noteId) => openDoc(noteId, { fit: true })}
           onAddToKb={(nodeId) => startAddNodeToKb(nodeId)}
         />
       </main>
+    )
+  }
+
+  // 首次启动：先建立本地笔记目录，再进入主界面
+  if (setupOpen) {
+    return (
+      <VaultSetup
+        supported={localVaultSupported()}
+        busy={setupBusy}
+        error={setupError}
+        onPick={() => void setupLocalVault()}
+        onSkip={() => setSetupOpen(false)}
+      />
     )
   }
 
@@ -2091,35 +2332,15 @@ function App() {
       ) : null}
 
       <div className="workspace">
-        {!sidebarCollapsed ? (
-          rayOpen ? (
-            <RaySidebar
-              kbMetas={kbMetas}
-              scope={rayScopeIds}
-              version={rayVersion}
-              threadVersion={rayThreadVersion}
-              noteCount={lib.docs.length}
-              notesInScope={rayScopeIds.includes(RAY_NOTES_SCOPE)}
-              onToggleNotes={() => toggleRayScope(RAY_NOTES_SCOPE)}
-              onBack={() => setSidebarCollapsed(true)}
-              onToggleScope={toggleRayScope}
-              onJump={(id) => setRayJump({ id, nonce: Date.now() })}
-              onFocusComposer={() => {
-                const input = document.querySelector<HTMLTextAreaElement>('.ray-input')
-                input?.focus()
-              }}
-              onNewThread={() => {
-                setRayThreadVersion((value) => value + 1)
-                setRayVersion((value) => value + 1)
-              }}
-              onToast={showToast}
-            />
-          ) : section === 'kb' ? (
+        {!sidebarCollapsed && !rayOpen ? (
+          section === 'kb' ? (
             <KbSidebar
               kbMetas={kbMetas}
               activeKbId={activeKbId}
               onSelect={openKb}
-              onCreate={() => createKnowledgeBase()}
+              onCreate={() => setCreateKbOpen(true)}
+              onRename={renameKnowledgeBase}
+              onDelete={(id) => void deleteKnowledgeBase(id)}
               onCollapse={() => setSidebarCollapsed(true)}
             />
           ) : (
@@ -2127,6 +2348,8 @@ function App() {
               docs={lib.docs}
               folders={lib.folders}
               currentDocId={doc.id}
+              noteMode={noteMode}
+              onNoteModeChange={changeNoteMode}
               onSelect={(id) => openDoc(id, { fit: true })}
               onCreateMindmap={createMindmap}
               onCreateMarkdown={() => createMarkdown()}
@@ -2143,7 +2366,7 @@ function App() {
         ) : null}
 
         <div className="main">
-          {sidebarCollapsed ? (
+          {sidebarCollapsed && !rayOpen ? (
             <button
               type="button"
               className="panel-reveal"
@@ -2177,24 +2400,17 @@ function App() {
               docs={lib.docs}
               scope={rayScopeIds}
               modelVersion={modelVersion}
-              jump={rayJump}
-              threadVersion={rayThreadVersion}
               onToggleScope={toggleRayScope}
               onOpenSettings={() => setSettingsOpen(true)}
               onCreateNote={createNoteFromAnswer}
               onOpenNote={(docId, nodeId) => openDoc(docId, { nodeId, fit: false })}
               onToast={showToast}
-              onChanged={() => setRayVersion((value) => value + 1)}
             />
           ) : section === 'kb' ? (
             activeKb ? (
               <KnowledgeBaseView
                 kb={activeKb}
                 onToast={showToast}
-                onRename={renameKnowledgeBase}
-                onUpdateDescription={updateKnowledgeDescription}
-                onDelete={(id) => void deleteKnowledgeBase(id)}
-                onOpenSettings={() => setSettingsOpen(true)}
               />
             ) : (
               <div className="empty-state">
@@ -2205,7 +2421,7 @@ function App() {
                   <h2>还没有知识库</h2>
                   <p>新建一个知识库，导入 PDF / Word / Markdown / 网页或粘贴文本，Ray 会带引用回答。</p>
                   <div className="empty-actions">
-                    <button type="button" className="primary-btn" onClick={() => createKnowledgeBase()}>
+                    <button type="button" className="primary-btn" onClick={() => setCreateKbOpen(true)}>
                       <DatabaseIcon size={15} />
                       新建知识库
                     </button>
@@ -2234,7 +2450,7 @@ function App() {
                     <FilePlusIcon size={15} />
                     新建文档页面
                   </button>
-                  <button type="button" className="ghost-btn" onClick={() => createKnowledgeBase()}>
+                  <button type="button" className="ghost-btn" onClick={() => setCreateKbOpen(true)}>
                     <DatabaseIcon size={15} />
                     新建知识库
                   </button>
@@ -2307,6 +2523,28 @@ function App() {
         </div>
       </div>
       </div>
+
+      {notePick ? (
+        <NoteLinkPicker
+          variant={notePick.variant}
+          docs={lib.docs}
+          folders={lib.folders}
+          currentDocId={doc.id}
+          onCreateNew={createNoteFromPicker}
+          onPick={linkNoteFromPicker}
+          onClose={() => setNotePick(null)}
+        />
+      ) : null}
+
+      {createKbOpen ? (
+        <CreateKbModal
+          onClose={() => setCreateKbOpen(false)}
+          onCreate={(name, cover) => {
+            createKnowledgeBase(name, '', cover)
+            setCreateKbOpen(false)
+          }}
+        />
+      ) : null}
 
       {libraryFileOpen ? (
         <LibraryFileModal

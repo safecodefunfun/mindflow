@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { LayoutNode } from '../lib/layout'
+import { DocIcon } from './icons'
 
 interface NodeCardProps {
   item: LayoutNode
@@ -16,6 +17,7 @@ interface NodeCardProps {
 }
 
 const BADGE_SPACE = 24
+const NOTE_BADGE_SPACE = 20
 
 export function NodeCard({
   item,
@@ -35,16 +37,23 @@ export function NodeCard({
   const isEmpty = !item.node.text.trim()
   const spec = item.spec
   const collapsedBadge = item.node.collapsed && item.hasChildren
-  const badgeSpace = collapsedBadge ? BADGE_SPACE : 0
+  const badgeSpace =
+    (collapsedBadge ? BADGE_SPACE : 0) + (item.node.noteId ? NOTE_BADGE_SPACE : 0)
 
   useEffect(() => {
     if (!editing) return
     cancelledRef.current = false
     const el = textareaRef.current
-    if (el) {
+    if (!el) return
+    const focus = () => {
       el.focus({ preventScroll: true })
       el.setSelectionRange(el.value.length, el.value.length)
     }
+    // 从弹层里新建节点时，弹层按钮的移除会把焦点抢回 body，
+    // 下一帧再聚焦一次，确保输入框保持光标
+    focus()
+    const frame = window.requestAnimationFrame(focus)
+    return () => window.cancelAnimationFrame(frame)
   }, [editing])
 
   const finish = (text: string) => {
@@ -58,6 +67,7 @@ export function NodeCard({
         'node',
         `depth-${Math.min(item.depth, 4)}`,
         isRoot ? 'node-root' : '',
+        item.node.noteId ? 'is-note' : '',
         item.node.body?.trim() ? 'has-note' : '',
         selected ? 'is-selected' : '',
         editing ? 'is-editing' : '',
@@ -119,6 +129,12 @@ export function NodeCard({
           {item.node.text || (isRoot ? '中心主题' : '空白节点')}
         </span>
       )}
+
+      {!editing && item.node.noteId ? (
+        <span className="node-note-badge" title="已关联笔记，点击节点打开" aria-hidden="true">
+          <DocIcon size={11} />
+        </span>
+      ) : null}
 
       {!editing && item.node.collapsed && item.hasChildren ? (
         <button

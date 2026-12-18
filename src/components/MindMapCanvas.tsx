@@ -52,6 +52,8 @@ interface MindMapCanvasProps {
   onDelete: (id: string) => void
   onToggle: (id: string) => void
   onOpenNote: (id: string) => void
+  /** 点击已关联笔记的节点：打开对应页面 */
+  onOpenLinkedNote: (docId: string) => void
   onAddToKb: (id: string) => void
 }
 
@@ -79,6 +81,7 @@ export function MindMapCanvas({
   onDelete,
   onToggle,
   onOpenNote,
+  onOpenLinkedNote,
   onAddToKb,
 }: MindMapCanvasProps) {
   // 编辑时把草稿文本并入布局，节点宽度与子树位置随输入实时变化
@@ -334,6 +337,14 @@ export function MindMapCanvas({
   const handleNodePointerDown = (event: ReactPointerEvent<HTMLDivElement>, item: LayoutNode) => {
     if (event.button !== 0) return
     if (editingId === item.id) return
+    // 已关联笔记：点击打开笔记页面，Ctrl / Cmd + 点击打开节点笔记
+    if (item.node.noteId) {
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.ctrlKey || event.metaKey) onOpenNote(item.id)
+      else onOpenLinkedNote(item.node.noteId)
+      return
+    }
     // Ctrl / Cmd + 点击：打开节点笔记，不触发选中、拖拽或双击重命名
     if (event.ctrlKey || event.metaKey) {
       event.preventDefault()
@@ -363,6 +374,16 @@ export function MindMapCanvas({
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
     >
+      {/* 无限点阵网格：位置与间距跟随画布平移 / 缩放 */}
+      <div
+        className="canvas-grid"
+        aria-hidden="true"
+        style={{
+          backgroundPosition: `${view.x}px ${view.y}px`,
+          backgroundSize: `${24 * view.k}px ${24 * view.k}px`,
+          opacity: Math.max(0, Math.min(1, (view.k - 0.3) / 0.3)),
+        }}
+      />
       <div
         className="world"
         style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}

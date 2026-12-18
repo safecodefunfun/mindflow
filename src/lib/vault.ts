@@ -53,11 +53,19 @@ function folderPathOf(folderId: string, folders: Folder[]): string {
   return parts.join('/')
 }
 
-function serializeBlock(node: Block, depth: number, lines: string[]) {
+function serializeBlock(
+  node: Block,
+  depth: number,
+  lines: string[],
+  notePathById: Map<string, string>,
+) {
   const pad = '  '.repeat(depth)
   const meta = [`b:${node.id}`]
   if (node.collapsed && node.children.length) meta.push('c')
-  const content = inlineText(node.text.trim())
+  const label = inlineText(node.text.trim())
+  const notePath = node.noteId ? notePathById.get(node.noteId) : undefined
+  // 关联笔记的节点写成 Markdown 链接，读回时据此恢复关联
+  const content = notePath ? `[${label}](${notePath})` : label
   lines.push(`${pad}- ${content} <!--${meta.join(' ')}-->`)
 
   const body = node.body?.replace(/\s+$/, '')
@@ -66,10 +74,10 @@ function serializeBlock(node: Block, depth: number, lines: string[]) {
     for (const line of body.split('\n')) lines.push(`${pad}  ${escapeComment(line)}`)
     lines.push(`${pad}  -->`)
   }
-  for (const child of node.children) serializeBlock(child, depth + 1, lines)
+  for (const child of node.children) serializeBlock(child, depth + 1, lines, notePathById)
 }
 
-function serializePage(page: Page): string {
+function serializePage(page: Page, notePathById: Map<string, string>): string {
   const root = page.root
   const collapsed: string[] = []
   const walk = (node: Block) => {
@@ -88,7 +96,7 @@ function serializePage(page: Page): string {
 
   const body = root.body?.replace(/\s+$/, '')
   const outline: string[] = []
-  for (const child of root.children) serializeBlock(child, 0, outline)
+  for (const child of root.children) serializeBlock(child, 0, outline, notePathById)
 
   if (page.view === 'document') {
     // 文档页：正文就是标准 Markdown，结构放进注释块
@@ -122,7 +130,11 @@ export function serializeLibrary(lib: Library): VaultData {
     used.add(`${dir}/${name}.md`)
     const path = dir ? `${dir}/${name}.md` : `${name}.md`
     docPaths.set(doc.id, path)
-    files[path] = serializePage(doc)
+    files[path] = ''
+  }
+  for (const doc of lib.docs) {
+    const path = docPaths.get(doc.id)
+    if (path) files[path] = serializePage(doc, docPaths)
   }
 
   const folders = new Set<string>()
@@ -171,15 +183,17 @@ function parseItem(raw: string): Block {
   }
 
   const node: Block = { id: id || uid(), text: '', collapsed, children: [] }
-  // 旧数据里的链接语法不再建立关系，退化成普通文字，保证内容可读
+  // 关联笔记写成 [标题](页面.md)，读回时恢复为 noteId
+  const noteLink = /^\[([^\]]*)\]\(([^)]+\.md)\)$/.exec(content)
+  if (noteLink) {
+    node.text = blockText(noteLink[1].trim())
+    node.noteId = `@${noteLink[2]}`
+    return node
+  }
+  // 旧版 [[页面]] / [[页面#块]] 引用降级为普通文字
   const ref = /^\[\[([^\]]+?)(?:#([^\]\s]+))?\]\]$/.exec(content)
   if (ref) {
     node.text = blockText(ref[1].trim())
-    return node
-  }
-  const entry = /^\[([^\]]*)\]\(([^)]+\.md)\)$/.exec(content)
-  if (entry) {
-    node.text = blockText(entry[1].trim())
     return node
   }
   node.text = blockText(content.trim())
@@ -308,8 +322,10 @@ export function parseLibrary(vault: VaultData): Library {
   }))
 
   const pathToId = new Map<string, string>()
+  const titleToId = new Map<string, string>()
   for (const { path, page } of entries) {
     pathToId.set(path, page.id)
+    if (!titleToId.has(page.title)) titleToId.set(page.title, page.id)
   }
 
   // 文件夹：文件所在目录 + 显式的空目录
@@ -364,6 +380,25 @@ export function parseLibrary(vault: VaultData): Library {
       updatedAt: page.updatedAt ?? Date.now(),
     }
   })
+
+  // 解析节点与笔记的关联：先按文件路径匹配，失败再按标题兜底
+  for (const doc of docs) {
+    const walk = (node: Block) => {
+      if (node.noteId?.startsWith('@')) {
+        const link = node.noteId.slice(1)
+        const title = link.replace(/\.md$/, '').split('/').pop() ?? link
+        const target =
+          pathToId.get(link) ??
+          pathToId.get(decodeURIComponent(link)) ??
+          titleToId.get(title) ??
+          titleToId.get(decodeURIComponent(title))
+        if (target) node.noteId = target
+        else delete node.noteId
+      }
+      node.children.forEach(walk)
+    }
+    walk(doc.root)
+  }
 
   return {
     version: 4,

@@ -1,17 +1,56 @@
+import { useEffect, useRef, useState } from 'react'
 import type { KbMeta } from '../lib/kb-types'
 import { formatTime } from './KbBits'
-import { ChevronLeftIcon, DatabaseIcon, PlusIcon } from './icons'
+import { KbCover } from './KbCover'
+import { ChevronLeftIcon, DatabaseIcon, EditIcon, PlusIcon, TrashIcon } from './icons'
 
 interface KbSidebarProps {
   kbMetas: KbMeta[]
   activeKbId: string | null
   onSelect: (id: string) => void
   onCreate: () => void
+  onRename: (id: string, name: string) => void
+  onDelete: (id: string) => void
   onCollapse: () => void
 }
 
 /** 知识库页第二列：知识库列表 */
-export function KbSidebar({ kbMetas, activeKbId, onSelect, onCreate, onCollapse }: KbSidebarProps) {
+export function KbSidebar({
+  kbMetas,
+  activeKbId,
+  onSelect,
+  onCreate,
+  onRename,
+  onDelete,
+  onCollapse,
+}: KbSidebarProps) {
+  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const [draft, setDraft] = useState('')
+  const cancelled = useRef(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!renamingId) return
+    inputRef.current?.focus()
+    inputRef.current?.select()
+  }, [renamingId])
+
+  const startRename = (kb: KbMeta) => {
+    cancelled.current = false
+    setDraft(kb.name)
+    setRenamingId(kb.id)
+  }
+
+  const finishRename = (kb: KbMeta) => {
+    if (cancelled.current) {
+      setRenamingId(null)
+      return
+    }
+    const value = draft.trim()
+    if (value && value !== kb.name) onRename(kb.id, value)
+    setRenamingId(null)
+  }
+
   const totalSources = kbMetas.reduce((sum, kb) => sum + kb.sourceCount, 0)
 
   return (
@@ -46,26 +85,80 @@ export function KbSidebar({ kbMetas, activeKbId, onSelect, onCreate, onCollapse 
       <div className="tree-scroll">
         {kbMetas.length ? (
           <ul className="kb-tree-list">
-            {kbMetas.map((kb) => (
-              <li key={kb.id}>
-                <button
-                  type="button"
-                  className={`kb-tree-row${activeKbId === kb.id ? ' is-current' : ''}`}
-                  title={`${kb.name} · ${kb.sourceCount} 条资料`}
-                  onClick={() => onSelect(kb.id)}
-                >
-                  <span className="kb-tree-icon">
-                    <DatabaseIcon size={16} />
-                  </span>
-                  <span className="kb-tree-text">
-                    <span className="kb-tree-name">{kb.name}</span>
-                    <span className="kb-tree-meta">
-                      {kb.sourceCount} 条资料 · {formatTime(kb.updatedAt)}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
+            {kbMetas.map((kb) => {
+              const current = activeKbId === kb.id
+              const renaming = renamingId === kb.id
+              return (
+                <li key={kb.id} className={`kb-tree-row${current ? ' is-current' : ''}`}>
+                  {renaming ? (
+                    <input
+                      ref={inputRef}
+                      className="kb-tree-rename"
+                      value={draft}
+                      spellCheck={false}
+                      aria-label="重命名知识库"
+                      onChange={(event) => setDraft(event.target.value)}
+                      onBlur={() => finishRename(kb)}
+                      onKeyDown={(event) => {
+                        event.stopPropagation()
+                        if (event.key === 'Enter') {
+                          event.preventDefault()
+                          finishRename(kb)
+                        } else if (event.key === 'Escape') {
+                          event.preventDefault()
+                          cancelled.current = true
+                          setRenamingId(null)
+                        }
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="kb-tree-main"
+                        title={`${kb.name} · ${kb.sourceCount} 条资料`}
+                        onClick={() => onSelect(kb.id)}
+                        onDoubleClick={() => startRename(kb)}
+                      >
+                        <span className="kb-tree-icon">
+                          {kb.cover ? (
+                            <KbCover cover={kb.cover} size={22} className="kb-tree-cover" />
+                          ) : (
+                            <DatabaseIcon size={16} />
+                          )}
+                        </span>
+                        <span className="kb-tree-text">
+                          <span className="kb-tree-name">{kb.name}</span>
+                          <span className="kb-tree-meta">
+                            {kb.sourceCount} 条资料 · {formatTime(kb.updatedAt)}
+                          </span>
+                        </span>
+                      </button>
+                      <span className="kb-tree-actions">
+                        <button
+                          type="button"
+                          className="kb-tree-action"
+                          title="重命名"
+                          aria-label="重命名"
+                          onClick={() => startRename(kb)}
+                        >
+                          <EditIcon size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="kb-tree-action is-danger"
+                          title="删除知识库"
+                          aria-label="删除知识库"
+                          onClick={() => onDelete(kb.id)}
+                        >
+                          <TrashIcon size={14} />
+                        </button>
+                      </span>
+                    </>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         ) : (
           <div className="kb-side-empty">

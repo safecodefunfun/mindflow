@@ -9,6 +9,8 @@ export interface KbMeta {
   id: string
   name: string
   description: string
+  /** 封面：预设 id 或上传后的 data URL */
+  cover?: string
   createdAt: number
   updatedAt: number
   /** 资料条目数，随导入 / 删除更新 */

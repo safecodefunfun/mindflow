@@ -1,4 +1,5 @@
 import type { KbChunk, KbMessage, KbSource } from './kb-types'
+import { markSyncDirty, muteSyncDirty } from './sync-events'
 
 /** 知识库正文存储：IndexedDB，避免占用 localStorage 的库文件配额 */
 const DB_NAME = 'mindflow.kb.v1'
@@ -77,6 +78,7 @@ export async function putSource(source: KbSource): Promise<void> {
   const tx = db.transaction(SOURCES, 'readwrite')
   tx.objectStore(SOURCES).put(source)
   await transactionDone(tx)
+  markSyncDirty()
 }
 
 export async function patchSource(
@@ -117,6 +119,7 @@ export async function deleteSource(id: string): Promise<void> {
   const chunkStore = tx.objectStore(CHUNKS)
   for (const key of chunkKeys) chunkStore.delete(key)
   await transactionDone(tx)
+  markSyncDirty()
 }
 
 export async function putChunks(sourceId: string, chunks: KbChunk[]): Promise<void> {
@@ -127,6 +130,7 @@ export async function putChunks(sourceId: string, chunks: KbChunk[]): Promise<vo
   for (const key of oldKeys) store.delete(key)
   for (const chunk of chunks) store.put(chunk)
   await transactionDone(tx)
+  markSyncDirty()
 }
 
 export async function deleteChunksOfSource(sourceId: string): Promise<void> {
@@ -136,6 +140,7 @@ export async function deleteChunksOfSource(sourceId: string): Promise<void> {
   const store = tx.objectStore(CHUNKS)
   for (const key of keys) store.delete(key)
   await transactionDone(tx)
+  markSyncDirty()
 }
 
 export async function listChunks(kbId: string): Promise<KbChunk[]> {
@@ -164,6 +169,7 @@ export async function deleteKbData(kbId: string): Promise<void> {
   for (const key of chunkKeys) chunks.delete(key)
   for (const key of messageKeys) messages.delete(key)
   await transactionDone(tx)
+  markSyncDirty()
 }
 
 export async function listMessages(kbId: string): Promise<KbMessage[]> {
@@ -178,6 +184,7 @@ export async function putMessage(message: KbMessage): Promise<void> {
   const tx = db.transaction(MESSAGES, 'readwrite')
   tx.objectStore(MESSAGES).put(message)
   await transactionDone(tx)
+  markSyncDirty()
 }
 
 export async function deleteMessage(id: string): Promise<void> {
@@ -185,6 +192,7 @@ export async function deleteMessage(id: string): Promise<void> {
   const tx = db.transaction(MESSAGES, 'readwrite')
   tx.objectStore(MESSAGES).delete(id)
   await transactionDone(tx)
+  markSyncDirty()
 }
 
 export async function clearMessages(kbId: string): Promise<void> {
@@ -194,4 +202,43 @@ export async function clearMessages(kbId: string): Promise<void> {
   const store = tx.objectStore(MESSAGES)
   for (const key of keys) store.delete(key)
   await transactionDone(tx)
+  markSyncDirty()
+}
+
+/* ---------------------------------------------------------------- 服务器同步 */
+
+export interface KbSnapshotData {
+  sources: KbSource[]
+  chunks: KbChunk[]
+  messages: KbMessage[]
+}
+
+/** 同步用：读取全部知识库数据（调用方按知识库元信息过滤孤儿记录） */
+export async function exportAllKbData(): Promise<KbSnapshotData> {
+  const db = await openDb()
+  const tx = db.transaction([SOURCES, CHUNKS, MESSAGES], 'readonly')
+  const [sources, chunks, messages] = await Promise.all([
+    requestResult(tx.objectStore(SOURCES).getAll() as IDBRequest<KbSource[]>),
+    requestResult(tx.objectStore(CHUNKS).getAll() as IDBRequest<KbChunk[]>),
+    requestResult(tx.objectStore(MESSAGES).getAll() as IDBRequest<KbMessage[]>),
+  ])
+  return { sources, chunks, messages }
+}
+
+/** 同步用：用合并结果整体替换知识库数据，写入期间不触发脏事件 */
+export async function replaceAllKbData(data: KbSnapshotData): Promise<void> {
+  await muteSyncDirty(async () => {
+    const db = await openDb()
+    const tx = db.transaction([SOURCES, CHUNKS, MESSAGES], 'readwrite')
+    const sources = tx.objectStore(SOURCES)
+    const chunks = tx.objectStore(CHUNKS)
+    const messages = tx.objectStore(MESSAGES)
+    sources.clear()
+    chunks.clear()
+    messages.clear()
+    for (const source of data.sources) sources.put(source)
+    for (const chunk of data.chunks) chunks.put(chunk)
+    for (const message of data.messages) messages.put(message)
+    await transactionDone(tx)
+  })
 }

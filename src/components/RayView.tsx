@@ -27,14 +27,11 @@ interface RayViewProps {
   docs: Page[]
   scope: string[]
   modelVersion: number
-  jump: { id: string; nonce: number } | null
-  threadVersion: number
   onToggleScope: (id: string) => void
   onOpenSettings: () => void
   onCreateNote: (title: string, body: string) => void
   onOpenNote: (docId: string, nodeId?: string) => void
   onToast: (message: string) => void
-  onChanged: () => void
 }
 
 function citationNumber(text: string): number[] {
@@ -64,14 +61,11 @@ export function RayView({
   docs,
   scope,
   modelVersion,
-  jump,
-  threadVersion,
   onToggleScope,
   onOpenSettings,
   onCreateNote,
   onOpenNote,
   onToast,
-  onChanged,
 }: RayViewProps) {
   const [messages, setMessages] = useState<KbMessage[]>([])
   const [input, setInput] = useState('')
@@ -101,7 +95,7 @@ export function RayView({
     return () => {
       cancelled = true
     }
-  }, [onToast, threadVersion])
+  }, [onToast])
 
   useEffect(() => {
     const settings = loadModelSettings()
@@ -113,17 +107,6 @@ export function RayView({
     const element = scrollRef.current
     if (element) element.scrollTop = element.scrollHeight
   }, [messages, streamingId])
-
-  // 点击左侧历史：滚动到对应问题
-  useEffect(() => {
-    if (!jump) return
-    const node = document.getElementById(`ray-msg-${jump.id}`)
-    if (!node) return
-    node.scrollIntoView({ block: 'center', behavior: 'smooth' })
-    node.classList.add('is-flash')
-    const timer = window.setTimeout(() => node.classList.remove('is-flash'), 1400)
-    return () => window.clearTimeout(timer)
-  }, [jump])
 
   useEffect(() => {
     if (!scopeOpen) return
@@ -174,10 +157,8 @@ export function RayView({
   })()
 
   const persist = useCallback((message: KbMessage) => {
-    void putMessage(message)
-      .then(() => onChanged())
-      .catch(() => onToast('会话保存失败'))
-  }, [onChanged, onToast])
+    void putMessage(message).catch(() => onToast('会话保存失败'))
+  }, [onToast])
 
   const ask = useCallback(
     async (question: string) => {
@@ -342,7 +323,7 @@ export function RayView({
     if (streamingId || !message.question) return
     const question = message.question
     setMessages((current) => current.filter((item) => item.id !== message.id))
-    void deleteMessage(message.id).then(onChanged)
+    void deleteMessage(message.id)
     void ask(question)
   }
 
