@@ -15,6 +15,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "mock:model": "node mock/model-server.mjs",
+    "brand:icons": "node scripts/export-brand-icons.mjs",
     "build:app": "node scripts/build-app.mjs",
     "build:electron": "node scripts/build-electron.mjs",
     "desktop": "npm run build:app && npm run build:electron && electron .",
@@ -29,6 +30,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
