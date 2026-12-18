@@ -105,10 +105,10 @@ android/
 | `muted` / `faint` | `#71717A` / `#A1A1AA` | `#8F978F` / `#6F776F` | 说明文字 / 极弱信息 |
 | `border` / `borderStrong` / `divider` | `#ECECEE` / `#DEDEE1` / `#F1F1F2` | `#2B302C` / `#3A403B` / `#232724` | 描边与分隔线 |
 | `accent`（`mf_accent`） | `#2E9E60` | `#4CBA7F` | 选中态、品牌细节 |
-| `accentDeep`（`mf_accent_deep`） | `#1E7A46` | `#35A46C` | 主按钮、焦点环、选中态文字 |
-| `accentSoft`（`mf_accent_soft`） | `#E6F2E9` | `#1D2A22` | 选中态底片，由容器绘制 |
-| `onAccent`（`mf_on_accent`） | `#FFFFFF` | `#0F1512` | 主按钮文字 / 图标 |
-| `focusRing`（`mf_focus_ring`） | `#1E7A46` | `#35A46C` | 焦点环，直接取 accent_deep |
+| `accentDeep`（`mf_accent_deep`） | `#1E7A46` | `#4CBA7F` | 主按钮、焦点环、选中态文字 |
+| `accentSoft`（`mf_accent_soft`） | `#E6F2E9` | `#1E2A23` | 选中态底片，由容器绘制 |
+| `onAccent`（`mf_on_accent`） | `#FFFFFF` | `#101312` | 主按钮文字 / 图标 |
+| `focusRing`（`mf_focus_ring`） | `#1E7A46` | `#4CBA7F` | 焦点环，直接取 accent_deep |
 | `rail` / `railInk` | `#171A18` / `#F4F6F2` | `#0E100F` / `#F4F6F2` | 深色图标栏 |
 | `spacing` | `2 / 4 / 6 / 8 / 12 / 16 / 22dp` | 同左 | 对应 `--sp-*` |
 | `radii` | `4 / 6 / 8 / 10 / 12 / 16 / 999dp` | 同左 | 对应 `--r-*` |
@@ -223,7 +223,7 @@ node android/scripts/sync-brand-assets.mjs
 - 导图与文档都是只读预览，没有编辑、拖拽、缩放、框选；
 - 没有 BM25 检索、模型调用与 `/sync-api` 同步；
 - 多标签、分屏、文件夹、知识库导入均未实现；
-- 深色档已按令牌 1.1.0 取值（`#4CBA7F` / `#35A46C` / `#1D2A22` / `#0F1512`），但仍需视觉工程师在真机上校准对比度；
+- 深色档已按令牌 1.1.0 取值（`#4CBA7F` / `#4CBA7F` / `#1E2A23` / `#101312`），但仍需视觉工程师在真机上校准对比度；
 
 ---
 
