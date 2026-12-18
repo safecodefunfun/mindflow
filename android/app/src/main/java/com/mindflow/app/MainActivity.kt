@@ -57,6 +57,12 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /** 进入后台时把防抖窗口内的最后一笔编辑立即落盘。 */
+    override fun onStop() {
+        viewModel.flush()
+        super.onStop()
+    }
 }
 
 /** 系统栏图标明暗跟随主题；透明系统栏由 enableEdgeToEdge 处理。 */

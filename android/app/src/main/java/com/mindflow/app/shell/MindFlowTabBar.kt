@@ -58,7 +58,7 @@ fun MindFlowTabBar(
                 size = 16.dp,
             )
             Text(
-                text = page.title,
+                text = page.title.ifBlank { "未命名页面" },
                 color = colors.ink,
                 style = MindFlowTheme.typography.control,
                 maxLines = 1,

@@ -75,7 +75,7 @@ fun EmptyPagesScreen(
             Spacer(Modifier.height(6.dp))
             Text(
                 text = "从最近打开选择一个页面，或新建导图页面 / 文档页面开始。" +
-                    "Android 端当前是可运行骨架，编辑与同步将在后续阶段接入。",
+                    "页面会自动保存在本机，重启后可以继续编辑。",
                 color = colors.muted,
                 style = MindFlowTheme.typography.body.copy(lineHeight = 21.sp),
                 textAlign = TextAlign.Center,
@@ -114,7 +114,7 @@ fun EmptyPagesScreen(
             }
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "阶段一内容仅保存在内存中，退出应用后会回到空状态。",
+                text = "页面、块与最近打开会自动保存到应用私有目录。",
                 color = colors.faint,
                 style = MindFlowTheme.typography.micro,
                 textAlign = TextAlign.Center,
@@ -140,9 +140,11 @@ fun EmptyPagesScreen(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        pages.takeLast(8).reversed().forEach { page ->
-                            RecentPageChip(page = page, onClick = { onOpenPage(page.id) })
-                        }
+                        pages.sortedByDescending { it.lastOpenedAt ?: it.updatedAt }
+                            .take(8)
+                            .forEach { page ->
+                                RecentPageChip(page = page, onClick = { onOpenPage(page.id) })
+                            }
                     }
                 }
             }
@@ -171,7 +173,7 @@ private fun RecentPageChip(page: Page, onClick: () -> Unit) {
         )
         Spacer(Modifier.width(6.dp))
         Text(
-            text = page.title,
+            text = page.title.ifBlank { "未命名页面" },
             color = colors.ink3,
             style = MindFlowTheme.typography.control,
             maxLines = 1,

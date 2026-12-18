@@ -67,7 +67,7 @@ fun MindFlowStatusBar(
                         .background(colors.faint, CircleShape),
                 )
                 Text(
-                    text = "内存数据 · 未持久化",
+                    text = "已自动保存到本机",
                     color = colors.faint,
                     style = MindFlowTheme.typography.micro,
                 )

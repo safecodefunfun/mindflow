@@ -73,7 +73,7 @@ fun MindFlowTopBar(
                 size = 16.dp,
             )
             Text(
-                text = page?.title ?: "笔记",
+                text = page?.title?.ifBlank { "未命名页面" } ?: "笔记",
                 color = colors.ink,
                 style = MindFlowTheme.typography.label,
                 maxLines = 1,

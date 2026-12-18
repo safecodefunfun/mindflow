@@ -117,7 +117,15 @@ private fun NotesShell(viewModel: MindFlowViewModel) {
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                PageWorkspace(page = page, modifier = Modifier.fillMaxSize())
+                PageWorkspace(
+                    page = page,
+                    onTitleChange = viewModel::updateTitle,
+                    onRootBodyChange = viewModel::updateRootBody,
+                    onBlockTextChange = viewModel::updateBlockText,
+                    onBlockBodyChange = viewModel::updateBlockBody,
+                    onAddBlock = viewModel::addBlock,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
         }
         MindFlowStatusBar(

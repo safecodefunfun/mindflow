@@ -34,7 +34,7 @@ import com.mindflow.designsystem.theme.MindFlowTheme
  * 全页设置。PC 端设置页从图标栏右侧铺满，Android 沿用同一层级：
  * 图标栏保留，内容列整体切换为设置页。
  *
- * 阶段一只有外观（主题、字号）与只读的契约说明；
+ * 当前提供外观（主题、字号）与本地存储说明；
  * 模型、同步、快捷键等设置项在后续阶段接入。
  */
 @Composable
@@ -79,7 +79,7 @@ fun SettingsScreen(
                         style = MindFlowTheme.typography.emptyTitle,
                     )
                     Text(
-                        text = "MindFlow for Android · 阶段一骨架",
+                        text = "MindFlow for Android · 本地编辑",
                         color = colors.faint,
                         style = MindFlowTheme.typography.caption,
                     )
@@ -137,16 +137,18 @@ fun SettingsScreen(
 
                     SettingsCard(
                         title = "存储与同步",
-                        description = "阶段一只使用内存数据，不写本地库，也不会请求网络。",
+                        description = "页面、块与最近打开保存在应用私有目录；主题与字号保存在 SharedPreferences。",
                     ) {
-                        SettingsValueRow(label = "本地存储", value = "内存（骨架）")
+                        SettingsValueRow(label = "本地存储", value = "library.json")
+                        SettingsDivider()
+                        SettingsValueRow(label = "上一版备份", value = "library.backup.json")
                         SettingsDivider()
                         SettingsValueRow(label = "库格式", value = "mindflow-library v4")
                         SettingsDivider()
-                        SettingsValueRow(label = "同步接口", value = "阶段二接入 /sync-api")
+                        SettingsValueRow(label = "同步接口", value = "/sync-api（预留）")
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "同步将沿用 SYNC_TOKEN 鉴权与三方合并契约，具体字段以服务端与同步工程师确认的版本为准。",
+                            text = "JSON 字段与 PC 端导出格式一致；同步将沿用 SYNC_TOKEN 鉴权与三方合并契约，具体字段以服务端与同步工程师确认的版本为准。",
                             color = colors.faint,
                             style = MindFlowTheme.typography.caption,
                         )
@@ -172,7 +174,7 @@ fun SettingsScreen(
                                     style = MindFlowTheme.typography.brand,
                                 )
                                 Text(
-                                    text = "Android 0.1.0 · 阶段一骨架",
+                                    text = "Android 0.1.0 · 阶段二 · 本地编辑",
                                     color = colors.faint,
                                     style = MindFlowTheme.typography.caption,
                                 )
@@ -188,7 +190,7 @@ fun SettingsScreen(
                     }
 
                     Text(
-                        text = "构建版本 0.1.0 (1) · Kotlin + Jetpack Compose",
+                        text = "构建版本 0.1.0 (1) · Kotlin + Jetpack Compose · 本地 JSON 存储",
                         color = colors.faint,
                         style = MindFlowTheme.typography.micro,
                         modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 16.dp),
