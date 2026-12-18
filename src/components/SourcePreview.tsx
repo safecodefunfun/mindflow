@@ -8,7 +8,7 @@ import {
   SourceTypeIcon,
   STATUS_LABEL,
 } from './KbBits'
-import { CloseIcon, PaperclipIcon, RefreshIcon, TagIcon, TrashIcon } from './icons'
+import { CloseIcon, RefreshIcon, TagIcon, TrashIcon } from './icons'
 import { fileUrlOf } from '../lib/kb-files'
 import { PdfReader } from './PdfReader'
 
@@ -16,11 +16,9 @@ interface SourcePreviewProps {
   source: KbSource
   kbName: string
   highlight?: string
-  busy?: boolean
   onClose: () => void
   onRetry: (source: KbSource) => void
   onDelete: (source: KbSource) => void
-  onInsert: (source: KbSource) => void
   onUpdateTags: (sourceId: string, tags: string[]) => void
 }
 
@@ -29,11 +27,9 @@ export function SourcePreview({
   source,
   kbName,
   highlight,
-  busy,
   onClose,
   onRetry,
   onDelete,
-  onInsert,
   onUpdateTags,
 }: SourcePreviewProps) {
   const [tagDraft, setTagDraft] = useState('')
@@ -222,10 +218,6 @@ export function SourcePreview({
         </div>
 
         <div className="modal-foot kb-preview-foot">
-          <button type="button" className="ghost-btn" onClick={() => onInsert(source)} disabled={busy}>
-            <PaperclipIcon size={14} />
-            插入引用到导图
-          </button>
           {source.status === 'failed' || source.kind === 'url' ? (
             <button type="button" className="ghost-btn" onClick={() => onRetry(source)}>
               <RefreshIcon size={14} />

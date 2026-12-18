@@ -85,7 +85,7 @@ export function updateBody(node: Block, id: string, body: string | undefined): B
   })
 }
 
-/** 遍历整棵树（引用节点也作为叶子参与遍历） */
+/** 遍历整棵树 */
 export function walkNodes(root: Block, visit: (node: Block) => void) {
   visit(root)
   for (const child of root.children) walkNodes(child, visit)
@@ -110,15 +110,15 @@ export function sampleRoot(): Block {
       createNode('Tab 快速添加子节点'),
       createNode('Enter 添加同级节点'),
     ]),
-    createNode('整理结构', [
+    createNode('整理内容', [
       createNode('空格折叠 / 展开分支'),
       createNode('节点自动对齐，不会重叠'),
       createNode('新增节点自动排版'),
     ]),
-    createNode('连接内容', [
-      createNode('Alt+U 把节点变成引用'),
-      createNode('Alt+I 新建文档页面'),
-      createNode('关系图谱查看全部链接'),
+    createNode('页面双视图', [
+      createNode('顶栏切换导图 / 文档'),
+      createNode('Ctrl + 点击打开节点笔记'),
+      createNode('文档视图编辑页面正文'),
     ]),
     createNode('键盘优先', [
       createNode('方向键在节点间移动'),

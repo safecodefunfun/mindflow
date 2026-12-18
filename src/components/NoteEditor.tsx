@@ -23,7 +23,7 @@ import { fileUrlOf, uploadKbFile } from '../lib/kb-files'
 import { NoteBlockView } from './NoteBlockView'
 import { NoteInsertMenu } from './NoteInsertMenu'
 import { NoteColorMenu } from './NoteColorMenu'
-import { CloseIcon, ChevronLeftIcon, GraphIcon, LinkIcon, ListIcon } from './icons'
+import { CloseIcon, ChevronLeftIcon, LinkIcon, ListIcon } from './icons'
 
 interface NoteEditorProps {
   /** note：块的正文分栏；document：页面的文档视图 */
@@ -37,9 +37,6 @@ interface NoteEditorProps {
   onTitleCommit?: (title: string) => void
   /** 文档模式下正文实时保存 */
   onChange?: (note: string) => void
-  /** 查看入链 / 出链 */
-  onShowLinks?: () => void
-  linkCount?: number
   /** 文档视图附在正文后的页面结构（只读大纲） */
   outline?: Block[]
   onOpenBlock?: (id: string) => void
@@ -154,8 +151,6 @@ export function NoteEditor({
   onTitleChange,
   onTitleCommit,
   onChange,
-  onShowLinks,
-  linkCount = 0,
   outline,
   onOpenBlock,
 }: NoteEditorProps) {
@@ -920,11 +915,9 @@ export function NoteEditor({
         >
           <span className="note-outline-dot" />
           <span className="note-outline-text">
-            {block.text.trim() || (block.entry ? '入口节点' : '空白块')}
+            {block.text.trim() || '空白块'}
           </span>
           {block.body?.trim() ? <span className="note-outline-badge">正文</span> : null}
-          {block.entry ? <span className="note-outline-badge">入口</span> : null}
-          {block.ref ? <span className="note-outline-badge">引用</span> : null}
         </button>
         {block.children.length ? renderOutline(block.children, depth + 1) : null}
       </div>
@@ -970,13 +963,6 @@ export function NoteEditor({
               <h2 title={title}>{title || '未命名节点'}</h2>
             </div>
           )}
-          {isDocument && onShowLinks ? (
-            <button type="button" className="ghost-btn note-links-btn" onClick={onShowLinks}>
-              <GraphIcon size={14} />
-              关系
-              {linkCount > 0 ? <span className="note-links-count">{linkCount}</span> : null}
-            </button>
-          ) : null}
           <button
             type="button"
             className="icon-btn note-close"

@@ -30,7 +30,6 @@ import {
   GlobeIcon,
   GridIcon,
   ListIcon,
-  PaperclipIcon,
   RefreshIcon,
   SearchIcon,
   TrashIcon,
@@ -40,7 +39,6 @@ import {
 interface KbSourcesPanelProps {
   kb: KbMeta
   onToast: (message: string) => void
-  onInsert: (source: KbSource) => Promise<string>
 }
 
 const TYPE_OPTIONS: { value: SourceTypeFilter; label: string }[] = [
@@ -65,7 +63,7 @@ function loadView(): 'list' | 'grid' {
 }
 
 /** 资料库：导入、队列状态、筛选检索、列表 / 卡片视图 */
-export function KbSourcesPanel({ kb, onToast, onInsert }: KbSourcesPanelProps) {
+export function KbSourcesPanel({ kb, onToast }: KbSourcesPanelProps) {
   const [sources, setSources] = useState<KbSource[]>([])
   const [results, setResults] = useState<SourceSearchResult[]>([])
   const [query, setQuery] = useState('')
@@ -183,18 +181,6 @@ export function KbSourcesPanel({ kb, onToast, onInsert }: KbSourcesPanelProps) {
       onToast('资料已删除')
     } catch (caught) {
       onToast(caught instanceof Error ? caught.message : '删除失败')
-    }
-  }
-
-  const handleInsert = async (source: KbSource) => {
-    setBusy(true)
-    try {
-      const message = await onInsert(source)
-      onToast(message)
-    } catch (caught) {
-      onToast(caught instanceof Error ? caught.message : '插入引用失败')
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -381,18 +367,6 @@ export function KbSourcesPanel({ kb, onToast, onInsert }: KbSourcesPanelProps) {
                 ) : null}
                 <button
                   type="button"
-                  className="kb-icon-btn"
-                  title="插入引用到当前导图"
-                  disabled={source.status !== 'done'}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    void handleInsert(source)
-                  }}
-                >
-                  <PaperclipIcon size={14} />
-                </button>
-                <button
-                  type="button"
                   className="kb-icon-btn is-danger"
                   title="删除资料"
                   onClick={(event) => {
@@ -468,18 +442,6 @@ export function KbSourcesPanel({ kb, onToast, onInsert }: KbSourcesPanelProps) {
                     <RefreshIcon size={13} />
                   </button>
                 ) : null}
-                <button
-                  type="button"
-                  className="kb-icon-btn"
-                  title="插入引用到当前导图"
-                  disabled={source.status !== 'done'}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    void handleInsert(source)
-                  }}
-                >
-                  <PaperclipIcon size={13} />
-                </button>
               </div>
             </div>
           ))}
@@ -491,14 +453,12 @@ export function KbSourcesPanel({ kb, onToast, onInsert }: KbSourcesPanelProps) {
           source={previewSource}
           kbName={kb.name}
           highlight={preview?.highlight}
-          busy={busy}
           onClose={() => setPreview(null)}
           onRetry={(source) => {
             void retrySource(source)
             onToast('已重新加入解析队列')
           }}
           onDelete={(source) => void handleDelete(source)}
-          onInsert={(source) => void handleInsert(source)}
           onUpdateTags={(sourceId, tagsNext) => {
             void setSourceTags(sourceId, tagsNext)
           }}

@@ -24,7 +24,7 @@ export function KbSidebar({ kbMetas, activeKbId, onSelect, onCreate, onCollapse 
           aria-label="收起列表栏"
           onClick={onCollapse}
         >
-          <ChevronLeftIcon size={14} />
+          <ChevronLeftIcon size={16} />
         </button>
         <span className="sidebar-title">知识库</span>
         <span className="sidebar-actions">
@@ -35,7 +35,7 @@ export function KbSidebar({ kbMetas, activeKbId, onSelect, onCreate, onCollapse 
             aria-label="新建知识库"
             onClick={onCreate}
           >
-            <PlusIcon size={14} />
+            <PlusIcon size={16} />
           </button>
         </span>
       </div>
@@ -55,7 +55,7 @@ export function KbSidebar({ kbMetas, activeKbId, onSelect, onCreate, onCollapse 
                   onClick={() => onSelect(kb.id)}
                 >
                   <span className="kb-tree-icon">
-                    <DatabaseIcon size={14} />
+                    <DatabaseIcon size={16} />
                   </span>
                   <span className="kb-tree-text">
                     <span className="kb-tree-name">{kb.name}</span>

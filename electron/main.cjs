@@ -16,6 +16,13 @@ const path = require('node:path')
 const { app, BrowserWindow, Menu, dialog, shell } = require('electron')
 
 const APP_ID = 'com.mindflow.desktop'
+
+/**
+ * 固定端口。页面 origin 决定 localStorage / IndexedDB 的分区：
+ * 端口一变就是另一个 origin，等于换了一份空数据，历史资料看起来「消失」。
+ * 所以这里不再用 listen(0) 随机端口；端口被占用时宁可报错也不静默更换。
+ */
+const PREFERRED_PORT = Number(process.env.MINDFLOW_PORT) || 54044
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -41,6 +48,8 @@ const MIME_TYPES = {
 
 let mainWindow = null
 let appUrl = ''
+/** bridge.cjs 由 scripts/build-electron.mjs 生成，启动本地服务时载入 */
+let bridge = null
 
 app.setAppUserModelId(APP_ID)
 
@@ -86,7 +95,7 @@ async function start() {
 
 /** 本地服务：静态资源 + 文件服务 + 模型代理，三者同源，前端无需任何改动 */
 async function startLocalServer() {
-  const bridge = require('./bridge.cjs')
+  bridge = require('./bridge.cjs')
   const distDir = path.join(app.getAppPath(), 'dist')
   if (!fs.existsSync(path.join(distDir, 'index.html'))) {
     throw new Error(`未找到前端构建产物：${distDir}\n请先执行 npm run build:app`)
@@ -121,11 +130,47 @@ async function startLocalServer() {
     void serveStatic(req, res, url, distDir)
   })
 
-  await new Promise((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(0, '127.0.0.1', resolve)
-  })
+  await listenOnPort(server, PREFERRED_PORT)
   return server
+}
+
+/**
+ * 绑定固定端口：先等一小会儿再重试，覆盖上一次进程刚退出的情况；
+ * 仍然被占用时把原因说清楚，避免用户以为数据丢了。
+ */
+async function listenOnPort(server, port) {
+  const attempts = 3
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      await listenOnce(server, port)
+      return
+    } catch (error) {
+      if (!error || error.code !== 'EADDRINUSE') throw error
+      if (attempt === attempts) {
+        throw new Error(
+          `本地端口 127.0.0.1:${port} 被其他程序占用。MindFlow 的页面与知识库数据绑定在这个端口对应的 origin 上，` +
+            '换端口将读不到已有数据，因此不会自动更换。请关闭占用该端口的程序后重启应用。',
+        )
+      }
+      await new Promise((resolve) => setTimeout(resolve, 800))
+    }
+  }
+}
+
+function listenOnce(server, port) {
+  return new Promise((resolve, reject) => {
+    const onError = (error) => {
+      server.removeListener('listening', onListening)
+      reject(error)
+    }
+    const onListening = () => {
+      server.removeListener('error', onError)
+      resolve()
+    }
+    server.once('error', onError)
+    server.once('listening', onListening)
+    server.listen(port, '127.0.0.1')
+  })
 }
 
 function sendJson(res, status, body) {
@@ -165,6 +210,18 @@ function handleModelProxy(req, res, proxyTargets, pathname) {
   delete upstreamHeaders.connection
 
   const client = origin.protocol === 'http:' ? http : https
+  const agent = origin.protocol === 'https:' ? bridge.upstreamAgentFor(origin.origin) : undefined
+  let upstreamFinished = false
+
+  const fail = (error) => {
+    upstreamFinished = true
+    if (res.headersSent) {
+      res.destroy()
+      return
+    }
+    sendJson(res, 502, bridge.proxyFailureBody(error, origin.origin))
+  }
+
   const upstream = client.request(
     {
       protocol: origin.protocol,
@@ -173,6 +230,7 @@ function handleModelProxy(req, res, proxyTargets, pathname) {
       method: req.method,
       path: upstreamPath,
       headers: upstreamHeaders,
+      agent,
     },
     (upstreamRes) => {
       const responseHeaders = { ...upstreamRes.headers }
@@ -180,18 +238,24 @@ function handleModelProxy(req, res, proxyTargets, pathname) {
       delete responseHeaders['transfer-encoding']
       res.writeHead(upstreamRes.statusCode || 502, responseHeaders)
       upstreamRes.pipe(res)
-      upstreamRes.on('error', () => res.destroy())
+      upstreamRes.on('end', () => {
+        upstreamFinished = true
+      })
+      upstreamRes.on('error', () => {
+        upstreamFinished = true
+        res.destroy()
+      })
     },
   )
 
-  upstream.on('error', (error) => {
-    if (res.headersSent) {
-      res.destroy()
-      return
-    }
-    sendJson(res, 502, { error: { message: `模型服务连接失败：${error.message}` } })
+  upstream.on('error', fail)
+
+  // 只监听响应侧的断开：req 的 close 在请求体读完后就会触发，
+  // 用它销毁上游会让每个请求刚发出就被自己掐断（socket hang up → 必然 502）。
+  res.on('close', () => {
+    if (!res.writableEnded && !upstreamFinished) upstream.destroy()
   })
-  req.on('close', () => upstream.destroy())
+
   req.pipe(upstream)
 }
 

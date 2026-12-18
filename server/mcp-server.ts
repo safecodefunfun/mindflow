@@ -117,10 +117,6 @@ function findPage(data: McpSnapshot, args: { id?: string; title?: string }) {
   return undefined
 }
 
-function titleOfId(data: McpSnapshot, docId: string): string {
-  return data.pages.find((page) => page.id === docId)?.title ?? docId
-}
-
 /* ---------------------------------------------------------------- 工具实现 */
 
 function toolStatus(data: McpSnapshot): string {
@@ -147,7 +143,7 @@ function toolListPages(data: McpSnapshot, args: { query?: string; limit?: number
 
   const lines = pages.map((page, index) => {
     const tags = page.tags.length ? ` · 标签 ${page.tags.join('/')}` : ''
-    return `${index + 1}. 《${page.title}》 id=${page.id} · 更新 ${dayOf(page.updatedAt)} · 引用 ${page.refs.length}${tags}`
+    return `${index + 1}. 《${page.title}》 id=${page.id} · 更新 ${dayOf(page.updatedAt)}${tags}`
   })
   return trim([`# 页面（${pages.length} / ${data.pages.length}）`, ...lines].join('\n'))
 }
@@ -156,18 +152,11 @@ function toolReadPage(data: McpSnapshot, args: { id?: string; title?: string }):
   const page = findPage(data, args)
   if (!page) return `没有找到页面：${args.title ?? args.id ?? '（未提供标题或 id）'}`
 
-  const outgoing = page.refs.map((ref) => `《${titleOfId(data, ref.docId)}》`)
-  const incoming = data.pages
-    .filter((other) => other.id !== page.id && other.refs.some((ref) => ref.docId === page.id))
-    .map((other) => `《${other.title}》`)
-
   const head = [
     `# ${page.title}`,
     `- id：${page.id}`,
     `- 更新时间：${dayOf(page.updatedAt)}`,
     page.tags.length ? `- 标签：${page.tags.join('、')}` : null,
-    `- 出链：${outgoing.length ? outgoing.join('、') : '无'}`,
-    `- 入链：${incoming.length ? incoming.join('、') : '无'}`,
     '',
     '## 正文',
   ].filter((line) => line !== null)
@@ -284,28 +273,6 @@ function toolReadSource(data: McpSnapshot, args: { id?: string; title?: string; 
   return trim([...head, '', '## 正文', source.text || '（这份资料没有提取到正文）'].join('\n'))
 }
 
-function toolPageLinks(data: McpSnapshot, args: { id?: string; title?: string }): string {
-  const page = findPage(data, args)
-  if (!page) return `没有找到页面：${args.title ?? args.id ?? '（未提供标题或 id）'}`
-
-  const outgoing = page.refs.map((ref) => `- 《${titleOfId(data, ref.docId)}》 (${ref.docId})`)
-  const incoming = data.pages
-    .filter((other) => other.id !== page.id && other.refs.some((ref) => ref.docId === page.id))
-    .map((other) => `- 《${other.title}》 (${other.id})`)
-
-  return trim(
-    [
-      `# 《${page.title}》的关系`,
-      '',
-      `## 出链（${outgoing.length}）`,
-      ...(outgoing.length ? outgoing : ['- 无']),
-      '',
-      `## 入链（${incoming.length}）`,
-      ...(incoming.length ? incoming : ['- 无']),
-    ].join('\n'),
-  )
-}
-
 /* ---------------------------------------------------------------- 工具清单 */
 
 const TOOLS = [
@@ -328,7 +295,7 @@ const TOOLS = [
   },
   {
     name: 'read_page',
-    description: '按 id 或标题读取一页的完整正文，并给出出链 / 入链。',
+    description: '按 id 或标题读取一页的完整正文。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -384,18 +351,6 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
-  {
-    name: 'page_links',
-    description: '查看某一页的出链与入链，用于沿关系图谱扩展阅读。',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        id: { type: 'string', description: '页面 id' },
-        title: { type: 'string', description: '页面标题，支持片段匹配' },
-      },
-      additionalProperties: false,
-    },
-  },
 ] as const
 
 /* ---------------------------------------------------------------- JSON-RPC */
@@ -446,8 +401,6 @@ async function callTool(name: string, args: Record<string, unknown>) {
       return textResult(
         toolReadSource(data, args as { id?: string; title?: string; chunkIndex?: number }),
       )
-    case 'page_links':
-      return textResult(toolPageLinks(data, args as { id?: string; title?: string }))
     default:
       return textResult(`未知工具：${name}`, true)
   }

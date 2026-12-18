@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { KbMeta, KbSource } from '../lib/kb-types'
+import type { KbMeta } from '../lib/kb-types'
 import { formatTime } from './KbBits'
 import { KbSourcesPanel } from './KbSourcesPanel'
 import { DatabaseIcon, SettingsIcon, TrashIcon } from './icons'
@@ -11,7 +11,6 @@ interface KnowledgeBaseViewProps {
   onUpdateDescription: (id: string, description: string) => void
   onDelete: (id: string) => void
   onOpenSettings: () => void
-  onInsertSource: (source: KbSource) => Promise<string>
 }
 
 /** 知识库详情页：资料库 */
@@ -22,7 +21,6 @@ export function KnowledgeBaseView({
   onUpdateDescription,
   onDelete,
   onOpenSettings,
-  onInsertSource,
 }: KnowledgeBaseViewProps) {
   const [nameDraft, setNameDraft] = useState(kb.name)
   const [descDraft, setDescDraft] = useState(kb.description)
@@ -110,7 +108,7 @@ export function KnowledgeBaseView({
       </header>
 
       <div className="kb-body">
-        <KbSourcesPanel kb={kb} onToast={onToast} onInsert={onInsertSource} />
+        <KbSourcesPanel kb={kb} onToast={onToast} />
       </div>
     </div>
   )

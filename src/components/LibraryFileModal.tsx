@@ -38,7 +38,6 @@ function Stats({ stats }: { stats: LibraryStats }) {
     ['块', stats.nodes],
     ['正文', stats.notes],
     ['图片', stats.images],
-    ['链接', stats.links],
   ] as const
   return (
     <dl className="lib-stats">

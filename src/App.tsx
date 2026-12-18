@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { Library, Block, Page, Ref } from './types'
-import type { BrokenLink } from './lib/library'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { Library, Block, Page } from './types'
 import {
   collectIds,
   createNode,
@@ -14,25 +13,15 @@ import {
   updateText,
 } from './lib/tree'
 import {
-  checkDocRefCycle,
-  checkNodeRefCycle,
-  collectBrokenLinks,
-  countDocReferences,
-  countNodeReferences,
   createFolder,
   currentDocOf,
   deleteFolder,
   descendantFolderIds,
-  describeEntry,
-  describeRef,
   ensureUniqueDocTitles,
   findDoc,
   clearVaultStorage,
   emptyVaultLibrary,
   folderPath,
-  linkCountOf,
-  linksForDoc,
-  linksForNode,
   loadLibrary,
   loadVaultRegistry,
   makeMarkdownDoc,
@@ -66,11 +55,7 @@ import {
 import { MindMapCanvas } from './components/MindMapCanvas'
 import { NoteEditor } from './components/NoteEditor'
 import { DocSidebar } from './components/DocSidebar'
-import { RefPicker } from './components/RefPicker'
-import { GraphView } from './components/GraphView'
-import { LinkInfoModal } from './components/LinkInfoModal'
 import { LibraryFileModal } from './components/LibraryFileModal'
-import { BrokenLinksModal } from './components/BrokenLinksModal'
 import { TabBar } from './components/TabBar'
 import type { TabItem } from './components/TabBar'
 import { Ribbon } from './components/Ribbon'
@@ -84,7 +69,7 @@ import { VaultModal } from './components/VaultModal'
 import { KbPickerModal } from './components/KbPickerModal'
 import { RAY_NOTES_SCOPE, RayView } from './components/RayView'
 import { RaySidebar } from './components/RaySidebar'
-import type { KbMeta, KbSource } from './lib/kb-types'
+import type { KbMeta } from './lib/kb-types'
 import {
   createKbMeta,
   deleteKbMeta,
@@ -94,7 +79,7 @@ import {
   subscribeKbMetas,
   updateKbMeta,
 } from './lib/kb-meta'
-import { addTextSource, setSourceEntryDoc } from './lib/kb-ingest'
+import { addTextSource } from './lib/kb-ingest'
 import { listSources, deleteKbData } from './lib/kb-store'
 import { deleteKbFile } from './lib/kb-files'
 import { exportMcpSnapshot, isMcpAutoSync } from './lib/mcp-export'
@@ -106,8 +91,6 @@ import {
   ColumnsIcon,
   DatabaseIcon,
   FilePlusIcon,
-  GraphIcon,
-  LinkIcon,
   MindMapIcon,
   RedoIcon,
   UndoIcon,
@@ -158,8 +141,7 @@ function nodeToKbText(root: Block): string {
     if (node.body?.trim()) {
       for (const line of node.body.split('\n')) lines.push(`${indent}  ${line}`)
     }
-    if (!node.ref) for (const child of node.children) walk(child, depth + 1)
-  }
+    for (const child of node.children) walk(child, depth + 1)  }
   walk(root, 0)
   return lines.join('\n')
 }
@@ -258,17 +240,12 @@ function App() {
   const focusCounter = useRef(0)
   const [helpOpen, setHelpOpen] = useState(false)
   const [libraryFileOpen, setLibraryFileOpen] = useState(false)
-  const [refNodeId, setRefNodeId] = useState<string | null>(null)
-  const [graphOpen, setGraphOpen] = useState(false)
   // Ray 会话：检索范围 / 历史 / 消息都保存在 Ray 自己的线程里
   const [rayScope, setRayScope] = useState<string[] | null>(null)
   const [rayVersion, setRayVersion] = useState(0)
   const [rayThreadVersion, setRayThreadVersion] = useState(0)
   const [rayJump, setRayJump] = useState<{ id: string; nonce: number } | null>(null)
   const [markdownOrigin, setMarkdownOrigin] = useState<string | null>(null)
-  const [linkView, setLinkView] = useState<{ docId: string; nodeId?: string } | null>(null)
-  const [brokenOpen, setBrokenOpen] = useState(false)
-  const [retarget, setRetarget] = useState<BrokenLink | null>(null)
   const [noteNodeId, setNoteNodeId] = useState<string | null>(null)
   const [notePaneOpen, setNotePaneOpen] = useState(false)
   const noteCloseTimer = useRef<number | null>(null)
@@ -470,7 +447,6 @@ function App() {
     setEditingId(null)
     setEditingDraft('')
     setEditorEpoch((value) => value + 1)
-    setGraphOpen(false)
     setNoteNodeId(null)
     setNotePaneOpen(false)
     if (!keepSection) setSection('notes')
@@ -721,9 +697,8 @@ function App() {
   }, [resetVaultSession])
 
   useEffect(() => {
-    const label = graphOpen ? '关系图谱' : titleOfDoc(doc)
-    document.title = `${label} · MindFlow`
-  }, [doc, graphOpen])
+    document.title = `${titleOfDoc(doc)} · MindFlow`
+  }, [doc])
 
   // 切换文件时兜底去重：标题输入过程中允许临时编辑，离开时保证库内唯一
   useEffect(() => {
@@ -843,8 +818,6 @@ function App() {
       }
       activeDocIdRef.current = docId
 
-      setGraphOpen(false)
-      setRefNodeId(null)
       resetNotePane()
       setEditingId(null)
       setEditingDraft('')
@@ -858,7 +831,7 @@ function App() {
         setSelectedIds([targetNode.id])
         focusCounter.current += 1
         setFocusRequest({ id: targetNode.id, nonce: focusCounter.current })
-        if (options?.edit && !targetNode.ref) {
+        if (options?.edit) {
           setEditingId(targetNode.id)
           setEditingDraft(targetNode.text)
         }
@@ -926,15 +899,11 @@ function App() {
       setActivePane('main')
       activePaneRef.current = 'main'
       setTabs((items) => (items.includes(kbId) ? items : [...items, kbId]))
-      setGraphOpen(false)
-      setRefNodeId(null)
       resetNotePane()
       setEditingId(null)
       setEditingDraft('')
       setSelectedIds([])
-      setLinkView(null)
       setHelpOpen(false)
-      setBrokenOpen(false)
     },
     [resetNotePane, showToast],
   )
@@ -1089,46 +1058,17 @@ function App() {
   }, [])
 
 
-  const openRef = useCallback(
-    (ref: Ref) => {
-      const current = libRef.current
-      const targetDoc = findDoc(current, ref.docId)
-      if (!targetDoc) {
-        showToast('引用已失效：目标不存在')
-        return
-      }
-      if (ref.kind === 'doc') {
-        openDoc(ref.docId, { fit: true })
-        return
-      }
-      if (!findNode(targetDoc.root, ref.nodeId)) {
-        showToast('引用已失效：目标块不存在')
-        return
-      }
-      openDoc(ref.docId, { nodeId: ref.nodeId, fit: false })
-    },
-    [openDoc, showToast],
-  )
-
   const startEdit = useCallback(
     (id: string) => {
       const root = rootNow()
       if (!root) return
       const node = findNode(root, id)
       if (!node) return
-      if (node.ref) {
-        openRef(node.ref)
-        return
-      }
-      if (node.entry) {
-        showToast('入口节点标题跟随页面，请打开页面修改标题')
-        return
-      }
       setSelectedIds([id])
       setEditingId(id)
       setEditingDraft(node.text)
     },
-    [openRef, rootNow, showToast],
+    [rootNow],
   )
 
   const addChild = useCallback(
@@ -1137,10 +1077,6 @@ function App() {
       if (!root) return
       const parent = findNode(root, parentId)
       if (!parent) return
-      if (parent.ref) {
-        showToast('引用节点不能添加子节点')
-        return
-      }
       const child = createNode('')
       let next = updateNode(root, parentId, (node) => ({ ...node, collapsed: false }))
       next = insertChild(next, parentId, child)
@@ -1149,7 +1085,7 @@ function App() {
       setEditingId(child.id)
       setEditingDraft('')
     },
-    [commitRoot, rootNow, showToast],
+    [commitRoot, rootNow],
   )
 
   const addSibling = useCallback(
@@ -1181,17 +1117,7 @@ function App() {
         showToast('根节点不可删除')
         return
       }
-      const target = findNode(root, id)
-      if (!target) return
-      const subtree = new Set(collectIds(target))
-      const usage = countNodeReferences(libRef.current.docs, doc.id, subtree)
-      const notes: string[] = []
-      if (usage > 0) notes.push(`该节点（含子节点）被 ${usage} 处引用，删除后引用会失效`)
-      if (target.entry) notes.push('该节点是入口节点，删除后入口指向的页面仍保留')
-      if (notes.length) {
-        const ok = window.confirm(`${notes.join('；')}。仍要删除？`)
-        if (!ok) return
-      }
+      if (!findNode(root, id)) return
       const parent = findParent(root, id)
       const siblingIds = parent?.children.map((child) => child.id) ?? []
       const index = siblingIds.indexOf(id)
@@ -1201,7 +1127,7 @@ function App() {
       setEditingDraft('')
       setSelectedIds(nextId ? [nextId] : [])
     },
-    [commitRoot, doc.id, rootNow, showToast],
+    [commitRoot, rootNow, showToast],
   )
 
   /** 批量删除：根节点保留，其余按顺序移除 */
@@ -1214,22 +1140,6 @@ function App() {
         showToast('根节点不可删除')
         return
       }
-      const removedIds = new Set<string>()
-      let hasEntry = false
-      for (const id of removable) {
-        const node = findNode(root, id)
-        if (!node) continue
-        if (node.entry) hasEntry = true
-        collectIds(node).forEach((childId) => removedIds.add(childId))
-      }
-      const usage = countNodeReferences(libRef.current.docs, doc.id, removedIds)
-      const notes: string[] = []
-      if (usage > 0) notes.push(`选中的节点被 ${usage} 处引用，删除后引用会失效`)
-      if (hasEntry) notes.push('其中包含入口节点，删除后入口指向的页面仍保留')
-      if (notes.length) {
-        const ok = window.confirm(`${notes.join('；')}。仍要删除？`)
-        if (!ok) return
-      }
       let next = root
       for (const id of removable) next = removeNode(next, id)
       if (next === root) return
@@ -1238,7 +1148,7 @@ function App() {
       setEditingDraft('')
       setSelectedIds([])
     },
-    [commitRoot, doc.id, rootNow, showToast],
+    [commitRoot, rootNow, showToast],
   )
 
   const commitText = useCallback(
@@ -1248,7 +1158,7 @@ function App() {
       const node = findNode(root, id)
       setEditingId(null)
       setEditingDraft('')
-      if (!node || node.ref || node.entry) return
+      if (!node) return
       const value = text.trim()
       if (!value) {
         // 空节点保留，仅显式删除（Delete / 删除按钮）才移除
@@ -1276,7 +1186,7 @@ function App() {
       const root = rootNow()
       if (!root) return
       const node = findNode(root, id)
-      if (!node || node.ref) return
+      if (!node) return
       commitRoot(toggleCollapsed(root, id))
     },
     [commitRoot, rootNow],
@@ -1300,7 +1210,6 @@ function App() {
         noteOpenFrame.current = window.requestAnimationFrame(() => setNotePaneOpen(true))
       })
       setHelpOpen(false)
-      setRefNodeId(null)
     },
     [noteNodeId, showToast],
   )
@@ -1344,16 +1253,6 @@ function App() {
     setNotePaneOpen(false)
   }, [doc, noteNodeId])
 
-  const openGraph = useCallback(() => {
-    setGraphOpen(true)
-    setSection('notes')
-    setRefNodeId(null)
-    setEditingId(null)
-    setEditingDraft('')
-    resetNotePane()
-    setHelpOpen(false)
-  }, [resetNotePane])
-
   /** 新建思维导图文件 */
   const createMindmap = useCallback(() => {
     const current = libRef.current
@@ -1369,7 +1268,6 @@ function App() {
       { scope: 'library' },
     )
     setSection('notes')
-    setGraphOpen(false)
     setMarkdownOrigin(null)
     setTabs((items) => (items.includes(nextDoc.id) ? items : [...items, nextDoc.id]))
     setActivePane('main')
@@ -1403,7 +1301,6 @@ function App() {
         { scope: 'library' },
       )
       setSection('notes')
-      setGraphOpen(false)
       setTabs((items) => (items.includes(nextDoc.id) ? items : [...items, nextDoc.id]))
       setActivePane('main')
       activePaneRef.current = 'main'
@@ -1458,7 +1355,7 @@ function App() {
     [commit],
   )
 
-  /** 标题失焦 / 回车时统一去重，并同步入口节点 */
+  /** 标题失焦 / 回车时统一去重 */
   const commitMarkdownTitle = useCallback(
     (docId: string, title: string) => {
       lastCoalesceRef.current = null
@@ -1478,20 +1375,7 @@ function App() {
         showToast('至少保留一个页面')
         return
       }
-      const target = findDoc(current, docId)
-      if (!target) return
-      const usage = countDocReferences(current.docs, docId)
-      if (usage.total > 0) {
-        const parts = [
-          usage.docRefs ? `页面引用 ${usage.docRefs}` : '',
-          usage.nodeRefs ? `块引用 ${usage.nodeRefs}` : '',
-          usage.entryRefs ? `入口节点 ${usage.entryRefs}` : '',
-        ].filter(Boolean)
-        const ok = window.confirm(
-          `「${titleOfDoc(target)}」被 ${usage.total} 处链接（${parts.join('、')}），删除后这些链接会失效。仍要删除？`,
-        )
-        if (!ok) return
-      }
+      if (!findDoc(current, docId)) return
       const docs = current.docs.filter((item) => item.id !== docId)
       const remainingTabs = tabsRef.current.filter((id) => id !== docId)
       // 只在文档标签里挑下一篇，避免把知识库 id 写进 currentDocId
@@ -1524,8 +1408,6 @@ function App() {
     [commit, markdownOrigin, resetNotePane, showToast],
   )
 
-  const brokenLinks = useMemo(() => collectBrokenLinks(lib), [lib])
-
   /* ---------- 知识库 ---------- */
   const createKnowledgeBase = useCallback(
     (name = '新建知识库', description = '') => {
@@ -1552,7 +1434,7 @@ function App() {
       const meta = findKbMeta(id)
       if (!meta) return
       const ok = window.confirm(
-        `删除知识库「${meta.name}」？其中的资料、检索片段与问答记录都会删除；已插入导图的摘录文档和引用节点会保留。`,
+        `删除知识库「${meta.name}」？其中的资料、检索片段与问答记录都会删除。`,
       )
       if (!ok) return
       try {
@@ -1611,69 +1493,6 @@ function App() {
     [commit, showToast],
   )
 
-  /** 资料 → 导图：生成（或复用）摘录文档并插入现有引用节点 */
-  const insertSourceToMindmap = useCallback(
-    async (source: KbSource): Promise<string> => {
-      const current = libRef.current
-      const targetDoc = findDoc(current, activeDocIdRef.current)
-      if (!targetDoc || targetDoc.view !== 'map') {
-        return '请先打开一篇思维导图，再插入引用'
-      }
-      let docId: string | null =
-        source.entryDocId && findDoc(current, source.entryDocId) ? source.entryDocId : null
-      let docs = current.docs
-      if (!docId) {
-        const kbName = findKbMeta(source.kbId)?.name ?? '知识库'
-        const quotes = [
-          `> 来源：知识库《${kbName}》 · 资料《${source.title}》`,
-          source.url ? `> 链接：${source.url}` : '',
-        ].filter(Boolean)
-        const body = [
-          `# ${source.title}`,
-          '',
-          ...quotes,
-          '',
-          source.text?.trim() || source.warning || '（没有可提取的正文）',
-        ].join('\n')
-        const doc = makeMarkdownDoc(
-          uniqueDocTitle(current.docs, `${source.title}（知识库摘录）`),
-          body,
-        )
-        docs = [...current.docs, doc]
-        docId = doc.id
-        try {
-          await setSourceEntryDoc(source.id, doc.id)
-        } catch {
-          // 记录失败不阻断插入
-        }
-      }
-      let parentId = targetDoc.root.id
-      if (selectedId) {
-        const selectedNode = findNode(targetDoc.root, selectedId)
-        if (selectedNode) {
-          if (!selectedNode.ref) {
-            parentId = selectedNode.id
-          } else {
-            const parent = findParent(targetDoc.root, selectedId)
-            if (parent) parentId = parent.id
-          }
-        }
-      }
-      const refNode = createNode(source.title)
-      refNode.ref = { kind: 'doc', docId }
-      const root = updateNode(targetDoc.root, parentId, (node) =>
-        node.collapsed ? { ...node, collapsed: false } : node,
-      )
-      const withNode = insertChild(root, parentId, refNode)
-      let nextLib: Library =
-        docs === current.docs ? current : { ...current, docs, updatedAt: Date.now() }
-      nextLib = updateMindmapRoot(nextLib, targetDoc.id, withNode)
-      commit(nextLib, { scope: targetDoc.id })
-      setSelectedIds([refNode.id])
-      return `已插入引用节点「${source.title}」，点击节点可打开摘录文档`
-    },
-    [commit, selectedId],
-  )
 
   const startAddNodeToKb = useCallback(
     (nodeId: string) => {
@@ -1790,91 +1609,6 @@ function App() {
     [commit, showToast],
   )
 
-  /* ---------- 失效引用 ---------- */
-  const openBrokenLink = useCallback(
-    (item: BrokenLink) => {
-      setBrokenOpen(false)
-      openDoc(item.fromDocId, { nodeId: item.fromNodeId })
-    },
-    [openDoc],
-  )
-
-  const removeBrokenLink = useCallback(
-    (item: BrokenLink) => {
-      const current = libRef.current
-      const source = findDoc(current, item.fromDocId)
-      if (!source || source.view !== 'map') {
-        showToast('来源页面已不存在')
-        return
-      }
-      const node = findNode(source.root, item.fromNodeId)
-      if (!node) {
-        showToast('来源节点已不存在')
-        return
-      }
-      let root: Block
-      if (item.type === 'entry') {
-        root = updateNode(source.root, node.id, (value) => {
-          const next = { ...value }
-          delete next.entry
-          return next
-        })
-      } else if (node.id === source.root.id) {
-        root = updateNode(source.root, node.id, (value) => {
-          const next = { ...value }
-          delete next.ref
-          return next
-        })
-      } else {
-        root = removeNode(source.root, node.id)
-      }
-      commit(updateMindmapRoot(current, source.id, root), { scope: source.id })
-      showToast(item.type === 'entry' ? '已移除失效入口' : '已删除失效引用节点')
-    },
-    [commit, showToast],
-  )
-
-  /** 重新指定失效引用 / 入口的目标，返回错误提示 */
-  const applyRetarget = useCallback(
-    (ref: Ref): string | null => {
-      const item = retarget
-      if (!item) return '没有待重设的引用'
-      const current = libRef.current
-      const source = findDoc(current, item.fromDocId)
-      if (!source || source.view !== 'map') return '来源页面已不存在'
-      const node = findNode(source.root, item.fromNodeId)
-      if (!node) return '来源节点已不存在'
-
-      if (item.type === 'entry') {
-        if (ref.kind !== 'doc') return '入口节点只能指向一个页面'
-        const target = findDoc(current, ref.docId)
-        if (!target) return '入口页面不存在'
-        const error = checkDocRefCycle(current.docs, source.id, ref.docId)
-        if (error) return error
-        const root = updateNode(source.root, node.id, (value) => ({
-          ...value,
-          entry: ref.docId,
-          text: titleOfDoc(target),
-        }))
-        commit(updateMindmapRoot(current, source.id, root), { scope: source.id })
-        setRetarget(null)
-        showToast('已重新指定入口页面')
-        return null
-      }
-
-      const error =
-        ref.kind === 'doc'
-          ? checkDocRefCycle(current.docs, source.id, ref.docId)
-          : checkNodeRefCycle(current.docs, source.id, item.fromNodeId, ref.docId, ref.nodeId)
-      if (error) return error
-      const root = updateNode(source.root, node.id, (value) => ({ ...value, ref }))
-      commit(updateMindmapRoot(current, source.id, root), { scope: source.id })
-      setRetarget(null)
-      showToast('已重新指定引用目标')
-      return null
-    },
-    [commit, retarget, showToast],
-  )
 
   const exportLibraryFile = useCallback(() => {
     const payload = makeLibraryFile(libRef.current)
@@ -1929,9 +1663,6 @@ function App() {
       }
       commit({ ...next, updatedAt: Date.now() }, { scope: 'library' })
       setLibraryFileOpen(false)
-      setGraphOpen(false)
-      setLinkView(null)
-      setRefNodeId(null)
       setMarkdownOrigin(null)
       setSelectedIds([])
       setEditingId(null)
@@ -1943,180 +1674,9 @@ function App() {
     [commit, resetNotePane, showToast],
   )
 
-  /** U：把节点变成引用节点 */
-  const requestRef = useCallback(
-    (nodeId: string) => {
-      const current = libRef.current
-      const active =
-        findDoc(current, activeDocIdRef.current) ?? currentDocOf(current)
-      if (active.view !== 'map') return
-      const node = findNode(active.root, nodeId)
-      if (!node) return
-      if (node.ref) {
-        showToast('该节点已经是引用节点')
-        return
-      }
-      if (node.entry) {
-        showToast('入口节点标题跟随页面，不能变成引用节点')
-        return
-      }
-      if (node.id === active.root.id) {
-        showToast('根节点不能变成引用节点')
-        return
-      }
-      if (node.children.length) {
-        showToast('含子节点的节点不能变成引用节点，请先移出子节点')
-        return
-      }
-      setEditingId(null)
-      setEditingDraft('')
-      setRefNodeId(nodeId)
-    },
-    [showToast],
-  )
-
-  const convertToRef = useCallback(
-    (ref: Ref): string | null => {
-      const current = libRef.current
-      const active =
-        findDoc(current, activeDocIdRef.current) ?? currentDocOf(current)
-      if (active.view !== 'map') return '请切换到导图视图后再设置引用'
-      if (!refNodeId) return '节点已失效'
-      const node = findNode(active.root, refNodeId)
-      if (!node) return '节点已不存在'
-      if (node.id === active.root.id) return '根节点不能变成引用节点'
-      if (node.children.length) return '该节点已有子节点，不能变成引用节点'
-
-      const error =
-        ref.kind === 'doc'
-          ? checkDocRefCycle(current.docs, active.id, ref.docId)
-          : checkNodeRefCycle(current.docs, active.id, refNodeId, ref.docId, ref.nodeId)
-      if (error) return error
-
-      const root = updateNode(active.root, refNodeId, (item) => {
-        const next: Block = { ...item, text: '', children: [], ref }
-        delete next.entry
-        delete next.body
-        delete next.image
-        return next
-      })
-      commitRoot(root)
-      setSelectedIds([refNodeId])
-      setRefNodeId(null)
-      showToast('已变成引用节点')
-      return null
-    },
-    [commitRoot, refNodeId, showToast],
-  )
-
-  /** I：以节点名新建 Markdown 文档，节点成为入口 */
-  const createEntryForNode = useCallback(
-    (nodeId: string, draftTitle?: string) => {
-      const current = libRef.current
-      const active =
-        findDoc(current, activeDocIdRef.current) ?? currentDocOf(current)
-      if (active.view !== 'map') return
-      const node = findNode(active.root, nodeId)
-      if (!node) return
-      if (node.ref) {
-        showToast('引用节点不能创建入口页面')
-        return
-      }
-      if (node.entry) {
-        const existing = findDoc(current, node.entry)
-        if (existing) {
-          openDoc(existing.id)
-          return
-        }
-      }
-      const base = (draftTitle ?? node.text).trim() || '未命名文档'
-      const title = uniqueDocTitle(current.docs, base)
-      const markdown = makeMarkdownDoc(title)
-      const root = updateNode(active.root, nodeId, (item) => ({
-        ...item,
-        entry: markdown.id,
-        text: title,
-        collapsed: false,
-      }))
-      const withDoc: Library = {
-        ...current,
-        docs: [...current.docs, markdown],
-        updatedAt: Date.now(),
-      }
-      commit(updateMindmapRoot(withDoc, active.id, root), { scope: 'library' })
-      setSelectedIds([nodeId])
-      setEditingId(null)
-      setEditingDraft('')
-      showToast(`已新建文档页面「${title}」，点击入口节点打开`)
-    },
-    [commit, openDoc, showToast],
-  )
-
-  // 依赖整个库：文件删除 / 改名后，引用节点需要立刻反映失效或新标题
-  const describe = useCallback((ref: Ref) => describeRef(lib, ref), [lib])
-  const describeEntryInfo = useCallback((docId: string) => describeEntry(lib, docId), [lib])
-
-  const refUsage = useMemo(() => {
-    const map = new Map<string, number>()
-    for (const item of lib.docs) {
-      map.set(item.id, countDocReferences(lib.docs, item.id).total)
-    }
-    return map
-  }, [lib.docs])
-
-  const linkData = useMemo(() => {
-    if (!linkView) return null
-    const target = findDoc(lib, linkView.docId)
-    if (!target) return null
-    if (linkView.nodeId && target.view === 'map') {
-      const node = findNode(target.root, linkView.nodeId)
-      if (!node) return null
-      return {
-        title: node.text.trim() || '空白节点',
-        subtitle: `${titleOfDoc(target)} · 块`,
-        links: linksForNode(lib, target.id, node.id),
-      }
-    }
-    return {
-      title: titleOfDoc(target),
-      subtitle: target.view === 'map' ? '导图页面' : '文档页面',
-      links: linksForDoc(lib, target.id),
-    }
-  }, [lib, linkView])
-
   useEffect(() => {
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.isComposing) return
-      if (retarget) {
-        event.preventDefault()
-        event.stopImmediatePropagation()
-        setRetarget(null)
-        return
-      }
-      if (brokenOpen) {
-        event.preventDefault()
-        event.stopImmediatePropagation()
-        setBrokenOpen(false)
-        return
-      }
-      if (refNodeId) {
-        event.preventDefault()
-        event.stopImmediatePropagation()
-        setRefNodeId(null)
-        return
-      }
-      if (linkView) {
-        event.preventDefault()
-        event.stopImmediatePropagation()
-        setLinkView(null)
-        return
-      }
-      if (graphOpen) {
-        event.preventDefault()
-        event.stopImmediatePropagation()
-        setGraphOpen(false)
-        return
-      }
       if (helpOpen) {
         event.preventDefault()
         event.stopImmediatePropagation()
@@ -2125,7 +1685,7 @@ function App() {
     }
     window.addEventListener('keydown', onEscape, true)
     return () => window.removeEventListener('keydown', onEscape, true)
-  }, [refNodeId, linkView, graphOpen, helpOpen, brokenOpen, retarget])
+  }, [helpOpen])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -2142,7 +1702,6 @@ function App() {
       ) {
         return
       }
-      if (graphOpen || refNodeId || brokenOpen || retarget) return
       // 只有笔记（导图 / 文档）视图响应画布快捷键，Ray 与知识库页面不响应
       if (sectionRef.current !== 'notes') return
       // 知识库详情页不响应画布 / 文档快捷键
@@ -2160,19 +1719,6 @@ function App() {
         event.preventDefault()
         redo()
         return
-      }
-      // Alt+U / Alt+I：明确的引用与入口快捷键
-      if (event.altKey && !mod) {
-        if (doc.view !== 'map') return
-        const key = event.key.toLowerCase()
-        if (key === 'u' || key === 'i') {
-          event.preventDefault()
-          const targetNode = (selectedId ? findNode(doc.root, selectedId) : null) ?? doc.root
-          setSelectedIds([targetNode.id])
-          if (key === 'u') requestRef(targetNode.id)
-          else createEntryForNode(targetNode.id)
-          return
-        }
       }
       if (mod || event.altKey) return
       if (doc.view !== 'map') return
@@ -2264,17 +1810,11 @@ function App() {
   }, [
     addChild,
     addSibling,
-    brokenOpen,
-    createEntryForNode,
     doc,
     editingId,
-    graphOpen,
     redo,
-    refNodeId,
     removeNodeById,
     removeNodesByIds,
-    requestRef,
-    retarget,
     selectedId,
     selectedIds,
     startEdit,
@@ -2284,7 +1824,6 @@ function App() {
 
   const noteNode =
     doc.view === 'map' && noteNodeId ? findNode(doc.root, noteNodeId) : null
-  const refNode = doc.view === 'map' && refNodeId ? findNode(doc.root, refNodeId) : null
 
   /* ---------- 标签页 / 状态栏 ---------- */
   const tabItems: TabItem[] = useMemo(
@@ -2306,8 +1845,6 @@ function App() {
         .filter((item): item is TabItem => Boolean(item)),
     [kbMetas, lib, tabs],
   )
-
-  const inboundCount = useMemo(() => countDocReferences(lib.docs, doc.id).total, [lib.docs, doc.id])
 
   const docStats = useMemo(() => {
     if (doc.view === 'document') {
@@ -2363,7 +1900,6 @@ function App() {
   /** 左侧栏入口：Ray / 知识库 / 笔记，切换时展开列表栏并收起浮层 */
   const pickSection = (next: RailSection) => {
     setSidebarCollapsed(false)
-    setGraphOpen(false)
     setHelpOpen(false)
     if (next === 'ray') {
       setSection('ray')
@@ -2407,7 +1943,7 @@ function App() {
     })
   }
 
-  const renderPane = (paneDoc: typeof doc, pane: 'main' | 'split') => {
+  const renderPane = (paneDoc: typeof doc) => {
     if (paneDoc.view === 'document') {
       const body = paneDoc.root.body ?? ''
       return (
@@ -2429,8 +1965,6 @@ function App() {
               }
               onTitleCommit={(title) => commitMarkdownTitle(paneDoc.id, title)}
               onChange={(body) => updateMarkdownDirect(paneDoc.id, { body }, `body:${paneDoc.id}`)}
-              onShowLinks={() => setLinkView({ docId: paneDoc.id })}
-              linkCount={linkCountOf(lib, paneDoc.id)}
               outline={paneDoc.root.children}
               onOpenBlock={(blockId) => openBlockInMap(paneDoc.id, blockId)}
             />
@@ -2447,8 +1981,6 @@ function App() {
           editingDraft={editingDraft}
           fitNonce={fitNonce}
           focusRequest={focusRequest}
-          describeRef={describe}
-          describeEntry={describeEntryInfo}
           onSelect={setSelectedIds}
           onStartEdit={startEdit}
           onDraftChange={setEditingDraft}
@@ -2459,11 +1991,6 @@ function App() {
           onDelete={removeNodeById}
           onToggle={toggleNode}
           onOpenNote={openNote}
-          onOpenRef={openRef}
-          onOpenEntry={(docId) => openDoc(docId, { pane })}
-          onRequestRef={requestRef}
-          onCreateEntry={createEntryForNode}
-          onShowNodeLinks={(id) => setLinkView({ docId: paneDoc.id, nodeId: id })}
           onAddToKb={(nodeId) => startAddNodeToKb(nodeId)}
         />
       </main>
@@ -2475,13 +2002,10 @@ function App() {
       <Ribbon
         section={section}
         sidebarCollapsed={sidebarCollapsed}
-        brokenCount={brokenLinks.length}
         vaultName={
           vaults.vaults.find((vault) => vault.id === vaults.currentId)?.name ?? '我的笔记'
         }
         onSection={pickSection}
-        onBroken={() => setBrokenOpen(true)}
-        onGraph={openGraph}
         onHelp={() => setHelpOpen(true)}
         onSettings={() => setSettingsOpen(true)}
         onLibraryFile={() => setLibraryFileOpen(true)}
@@ -2499,7 +2023,7 @@ function App() {
           </span>
         </div>
         <div className="topbar-actions">
-          {!graphOpen && tabs.length > 0 ? (
+          {tabs.length > 0 ? (
             <div className="view-switch" role="group" aria-label="页面视图">
               <button
                 type="button"
@@ -2521,7 +2045,7 @@ function App() {
               </button>
             </div>
           ) : null}
-          {!graphOpen && !activeKb ? (
+          {!activeKb ? (
             <div className="btn-group">
               <button
                 type="button"
@@ -2551,18 +2075,7 @@ function App() {
             <FilePlusIcon size={15} />
             新建文档
           </button>
-          {!graphOpen && !activeKb && tabs.length > 0 ? (
-            <button
-              type="button"
-              className="ghost-btn"
-              title="查看当前内容的入链与出链"
-              onClick={() => setLinkView({ docId: doc.id })}
-            >
-              <LinkIcon size={15} />
-              关系
-            </button>
-          ) : null}
-          {!graphOpen && !activeKb && tabs.length > 0 && doc.view === 'document' ? (
+          {!activeKb && tabs.length > 0 && doc.view === 'document' ? (
             <button
               type="button"
               className={`ghost-btn${reading ? ' is-active' : ''}`}
@@ -2573,15 +2086,6 @@ function App() {
               {reading ? '编辑' : '阅读'}
             </button>
           ) : null}
-          <button
-            type="button"
-            className={`primary-btn${graphOpen ? ' is-graph' : ''}`}
-            onClick={graphOpen ? () => setGraphOpen(false) : openGraph}
-            title={graphOpen ? '返回当前内容' : '打开关系图谱'}
-          >
-            <GraphIcon size={15} />
-            {graphOpen ? '返回' : '图谱'}
-          </button>
         </div>
       </header>
       ) : null}
@@ -2623,9 +2127,6 @@ function App() {
               docs={lib.docs}
               folders={lib.folders}
               currentDocId={doc.id}
-              refUsage={refUsage}
-              graphOpen={graphOpen}
-              brokenCount={brokenLinks.length}
               onSelect={(id) => openDoc(id, { fit: true })}
               onCreateMindmap={createMindmap}
               onCreateMarkdown={() => createMarkdown()}
@@ -2636,8 +2137,6 @@ function App() {
               onDeleteFolder={removeLibraryFolder}
               onMoveDoc={moveDocumentToFolder}
               onMoveFolder={moveLibraryFolder}
-              onOpenGraph={openGraph}
-              onOpenBroken={() => setBrokenOpen(true)}
               onCollapse={() => setSidebarCollapsed(true)}
             />
           )
@@ -2687,14 +2186,6 @@ function App() {
               onToast={showToast}
               onChanged={() => setRayVersion((value) => value + 1)}
             />
-          ) : graphOpen ? (
-            <GraphView
-              lib={lib}
-              currentDocId={doc.id}
-              onOpenDoc={(docId) => openDoc(docId, { fit: true })}
-              onOpenNode={(docId, nodeId) => openDoc(docId, { nodeId, fit: false })}
-              onClose={() => setGraphOpen(false)}
-            />
           ) : section === 'kb' ? (
             activeKb ? (
               <KnowledgeBaseView
@@ -2704,7 +2195,6 @@ function App() {
                 onUpdateDescription={updateKnowledgeDescription}
                 onDelete={(id) => void deleteKnowledgeBase(id)}
                 onOpenSettings={() => setSettingsOpen(true)}
-                onInsertSource={insertSourceToMindmap}
               />
             ) : (
               <div className="empty-state">
@@ -2774,7 +2264,7 @@ function App() {
                 className={`pane${activePane === 'main' ? ' is-active' : ''}`}
                 onPointerDownCapture={() => activatePane('main', mainDoc.id)}
               >
-                {renderPane(mainDoc, 'main')}
+                {renderPane(mainDoc)}
               </section>
 
               {splitDoc ? (
@@ -2788,7 +2278,7 @@ function App() {
                       <CloseIcon size={12} />
                     </button>
                   </div>
-                  {renderPane(splitDoc, 'split')}
+                  {renderPane(splitDoc)}
                 </section>
               ) : null}
 
@@ -2811,76 +2301,12 @@ function App() {
             words={tabs.length ? docStats.words : 0}
             chars={tabs.length ? docStats.chars : 0}
             nodes={tabs.length ? docStats.nodes : 0}
-            inbound={tabs.length ? inboundCount : 0}
             reading={reading}
-            onOpenBacklinks={() => {
-              if (tabs.length) setLinkView({ docId: doc.id })
-            }}
           />
           ) : null}
         </div>
       </div>
       </div>
-
-      {refNode ? (
-        <RefPicker
-          docs={lib.docs}
-          currentDocId={doc.id}
-          onClose={() => setRefNodeId(null)}
-          onPickDoc={(targetDocId) => convertToRef({ kind: 'doc', docId: targetDocId })}
-          onPickNode={(targetDocId, targetNodeId) =>
-            convertToRef({ kind: 'node', docId: targetDocId, nodeId: targetNodeId })
-          }
-        />
-      ) : null}
-
-      {retarget ? (
-        <RefPicker
-          docs={lib.docs}
-          currentDocId={retarget.fromDocId}
-          heading={retarget.type === 'entry' ? '重新指定入口页面' : '重新指定引用目标'}
-          subheading={
-            retarget.type === 'entry'
-              ? '入口节点可以指向任意页面'
-              : `来源：${retarget.fromDocTitle} · ${retarget.fromNodeLabel}`
-          }
-          initialTab={
-            retarget.type === 'entry' || retarget.refKind === 'doc' ? 'doc' : 'node'
-          }
-          allowNode={retarget.type !== 'entry' && retarget.refKind !== 'doc'}
-          docFilter={undefined}
-          onClose={() => setRetarget(null)}
-          onPickDoc={(docId) => applyRetarget({ kind: 'doc', docId })}
-          onPickNode={(docId, nodeId) => applyRetarget({ kind: 'node', docId, nodeId })}
-        />
-      ) : null}
-
-      {brokenOpen ? (
-        <BrokenLinksModal
-          items={brokenLinks}
-          onClose={() => setBrokenOpen(false)}
-          onJump={openBrokenLink}
-          onRemove={removeBrokenLink}
-          onRetarget={(item) => setRetarget(item)}
-        />
-      ) : null}
-
-      {linkData ? (
-        <LinkInfoModal
-          title={linkData.title}
-          subtitle={linkData.subtitle}
-          links={linkData.links}
-          onClose={() => setLinkView(null)}
-          onOpenDoc={(docId) => {
-            setLinkView(null)
-            openDoc(docId, { fit: true })
-          }}
-          onOpenNode={(docId, nodeId) => {
-            setLinkView(null)
-            openDoc(docId, { nodeId, fit: false })
-          }}
-        />
-      ) : null}
 
       {libraryFileOpen ? (
         <LibraryFileModal
@@ -2960,18 +2386,6 @@ function App() {
                 <kbd>双击</kbd>
                 <span className="or">或</span>
                 <kbd>F2</kbd>
-              </li>
-              <li>
-                <span>从已有节点中选择（变为引用）</span>
-                <kbd>Alt</kbd> + <kbd>U</kbd>
-              </li>
-              <li>
-                <span>以节点名新建文档页面</span>
-                <kbd>Alt</kbd> + <kbd>I</kbd>
-              </li>
-              <li>
-                <span>普通输入 U / I</span>
-                <span className="muted">直接输入文字，不触发弹层</span>
               </li>
               <li>
                 <span>打开节点笔记</span>

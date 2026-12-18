@@ -246,13 +246,6 @@ export async function setSourceTags(sourceId: string, tags: string[]): Promise<v
   emit(source.kbId)
 }
 
-export async function setSourceEntryDoc(sourceId: string, docId: string): Promise<void> {
-  const source = await getSource(sourceId)
-  if (!source) return
-  await patchSource(sourceId, { entryDocId: docId })
-  emit(source.kbId)
-}
-
 /** 打开知识库时恢复上次未完成的队列 */
 export async function resumePending(kbId: string, onResume?: () => void): Promise<void> {
   const sources = await listSources(kbId)

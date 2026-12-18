@@ -3,21 +3,16 @@ import type {
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
 } from 'react'
-import type { Block, Ref, View } from '../types'
+import type { Block, View } from '../types'
 import { computeLayout } from '../lib/layout'
 import type { LayoutNode } from '../lib/layout'
 import { updateText } from '../lib/tree'
-import type { EntryDisplay, RefDisplay } from '../lib/library'
 import { NodeCard } from './NodeCard'
 import {
-  ArrowJumpIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   DatabaseIcon,
-  EntryIcon,
   FitIcon,
-  GraphIcon,
-  LinkIcon,
   MinusIcon,
   PlusIcon,
   TrashIcon,
@@ -47,8 +42,6 @@ interface MindMapCanvasProps {
   fitNonce: number
   /** 请求把某个节点居中（nonce 变化时生效） */
   focusRequest: { id: string; nonce: number } | null
-  describeRef: (ref: Ref) => RefDisplay
-  describeEntry: (docId: string) => EntryDisplay
   onSelect: (ids: string[]) => void
   onStartEdit: (id: string) => void
   onDraftChange: (text: string) => void
@@ -59,11 +52,6 @@ interface MindMapCanvasProps {
   onDelete: (id: string) => void
   onToggle: (id: string) => void
   onOpenNote: (id: string) => void
-  onOpenRef: (ref: Ref) => void
-  onOpenEntry: (docId: string) => void
-  onRequestRef: (nodeId: string) => void
-  onCreateEntry: (id: string, draft?: string) => void
-  onShowNodeLinks: (id: string) => void
   onAddToKb: (id: string) => void
 }
 
@@ -81,8 +69,6 @@ export function MindMapCanvas({
   editingDraft,
   fitNonce,
   focusRequest,
-  describeRef,
-  describeEntry,
   onSelect,
   onStartEdit,
   onDraftChange,
@@ -93,38 +79,12 @@ export function MindMapCanvas({
   onDelete,
   onToggle,
   onOpenNote,
-  onOpenRef,
-  onOpenEntry,
-  onRequestRef,
-  onCreateEntry,
-  onShowNodeLinks,
   onAddToKb,
 }: MindMapCanvasProps) {
-  // 引用节点的文本/子节点实时取自目标文档；这里生成用于布局与渲染的副本
-  const { displayRoot, refInfoById, entryInfoById } = useMemo(() => {
-    const refs = new Map<string, RefDisplay>()
-    const entries = new Map<string, EntryDisplay>()
-    const walk = (node: Block): Block => {
-      if (node.entry) entries.set(node.id, describeEntry(node.entry))
-      if (node.ref) {
-        const display = describeRef(node.ref)
-        refs.set(node.id, display)
-        return { ...node, text: `${display.label}\n${display.subLabel}`, children: [] }
-      }
-      const children = node.children.map(walk)
-      if (children.some((child, index) => child !== node.children[index])) {
-        return { ...node, children }
-      }
-      return node
-    }
-    const displayRoot = walk(root)
-    return { displayRoot, refInfoById: refs, entryInfoById: entries }
-  }, [root, describeRef, describeEntry])
-
   // 编辑时把草稿文本并入布局，节点宽度与子树位置随输入实时变化
   const layoutRoot = useMemo(
-    () => (editingId ? updateText(displayRoot, editingId, editingDraft) : displayRoot),
-    [displayRoot, editingId, editingDraft],
+    () => (editingId ? updateText(root, editingId, editingDraft) : root),
+    [root, editingId, editingDraft],
   )
   const layout = useMemo(() => computeLayout(layoutRoot, editingId), [layoutRoot, editingId])
   const containerRef = useRef<HTMLDivElement>(null)
@@ -374,21 +334,6 @@ export function MindMapCanvas({
   const handleNodePointerDown = (event: ReactPointerEvent<HTMLDivElement>, item: LayoutNode) => {
     if (event.button !== 0) return
     if (editingId === item.id) return
-    // 引用节点：点击直接跳转到被引用的文档 / 节点
-    if (item.node.ref) {
-      event.preventDefault()
-      event.stopPropagation()
-      onOpenRef(item.node.ref)
-      return
-    }
-    // 入口节点：点击打开对应的 Markdown 文档
-    if (item.node.entry) {
-      event.preventDefault()
-      event.stopPropagation()
-      if (event.ctrlKey || event.metaKey) onOpenNote(item.id)
-      else onOpenEntry(item.node.entry)
-      return
-    }
     // Ctrl / Cmd + 点击：打开节点笔记，不触发选中、拖拽或双击重命名
     if (event.ctrlKey || event.metaKey) {
       event.preventDefault()
@@ -443,17 +388,12 @@ export function MindMapCanvas({
             selected={selectedIds.includes(item.id)}
             editing={editingId === item.id}
             draft={editingDraft}
-            refInfo={refInfoById.get(item.id)}
-            entryInfo={entryInfoById.get(item.id)}
             onDraftChange={onDraftChange}
             onPointerDown={handleNodePointerDown}
             onDoubleClick={(node) => onStartEdit(node.id)}
             onCommitText={onCommitText}
             onCancelEdit={onCancelEdit}
             onToggle={onToggle}
-            onDelete={onDelete}
-            onRequestRef={onRequestRef}
-            onCreateEntry={onCreateEntry}
           />
         ))}
       </div>
@@ -482,136 +422,47 @@ export function MindMapCanvas({
             if (event.button === 0) event.stopPropagation()
           }}
         >
-          {selectedNode.node.ref ? (
-            <>
-              <button
-                type="button"
-                className="tool-btn"
-                title="跳转到被引用的位置"
-                onClick={() => onOpenRef(selectedNode.node.ref!)}
-              >
-                <ArrowJumpIcon size={13} />
-                <span>跳转</span>
-              </button>
-              <button
-                type="button"
-                className="tool-icon"
-                title="查看入链 / 出链"
-                onClick={() => onShowNodeLinks(selectedNode.id)}
-              >
-                <GraphIcon size={15} />
-              </button>
-              <span className="tool-sep" />
-              <button
-                type="button"
-                className="tool-icon danger"
-                title="删除引用（不影响被引用内容）"
-                onClick={() => onDelete(selectedNode.id)}
-              >
-                <TrashIcon size={15} />
-              </button>
-            </>
-          ) : selectedNode.node.entry ? (
-            <>
-              <button
-                type="button"
-                className="tool-btn"
-                title="打开入口页面"
-                onClick={() => onOpenEntry(selectedNode.node.entry!)}
-              >
-                <ArrowJumpIcon size={13} />
-                <span>打开页面</span>
-              </button>
-              <button
-                type="button"
-                className="tool-icon"
-                title="查看入链 / 出链"
-                onClick={() => onShowNodeLinks(selectedNode.id)}
-              >
-                <GraphIcon size={15} />
-              </button>
-              <span className="tool-sep" />
-              <button
-                type="button"
-                className="tool-icon danger"
-                title="删除节点（文档仍保留）"
-                disabled={!selectedNode.parentId}
-                onClick={() => onDelete(selectedNode.id)}
-              >
-                <TrashIcon size={15} />
-              </button>
-            </>
-          ) : (
-            <>
-              <button type="button" className="tool-btn" title="添加子节点（Tab）" onClick={() => onAddChild(selectedNode.id)}>
-                <PlusIcon size={13} />
-                <span>子节点</span>
-              </button>
-              <button type="button" className="tool-btn" title="添加同级节点（Enter）" onClick={() => onAddSibling(selectedNode.id)}>
-                <PlusIcon size={13} />
-                <span>同级</span>
-              </button>
-              <button
-                type="button"
-                className="tool-btn"
-                title="从已有节点中选择（Alt+U）"
-                onClick={() => onRequestRef(selectedNode.id)}
-              >
-                <LinkIcon size={13} />
-                <span>引用</span>
-              </button>
-              <button
-                type="button"
-                className="tool-btn"
-                title="以节点名新建文档页面（Alt+I）"
-                onClick={() => onCreateEntry(selectedNode.id)}
-              >
-                <EntryIcon size={13} />
-                <span>文档</span>
-              </button>
-              <button
-                type="button"
-                className="tool-icon"
-                title="把节点及子节点加入知识库"
-                onClick={() => onAddToKb(selectedNode.id)}
-              >
-                <DatabaseIcon size={15} />
-              </button>
-              <span className="tool-sep" />
-              <button
-                type="button"
-                className="tool-icon"
-                title={selectedNode.node.collapsed ? '展开分支（空格）' : '折叠分支（空格）'}
-                disabled={!selectedNode.hasChildren}
-                onClick={() => onToggle(selectedNode.id)}
-              >
-                {selectedNode.node.collapsed ? <ChevronRightIcon size={15} /> : <ChevronDownIcon size={15} />}
-              </button>
-              <button
-                type="button"
-                className="tool-icon"
-                title="查看入链 / 出链"
-                onClick={() => onShowNodeLinks(selectedNode.id)}
-              >
-                <GraphIcon size={15} />
-              </button>
-              <span className="tool-sep" />
-              <button
-                type="button"
-                className="tool-icon danger"
-                title="删除节点（Delete）"
-                disabled={!selectedNode.parentId}
-                onClick={() => onDelete(selectedNode.id)}
-              >
-                <TrashIcon size={15} />
-              </button>
-            </>
-          )}
+          <button type="button" className="tool-btn" title="添加子节点（Tab）" onClick={() => onAddChild(selectedNode.id)}>
+            <PlusIcon size={13} />
+            <span>子节点</span>
+          </button>
+          <button type="button" className="tool-btn" title="添加同级节点（Enter）" onClick={() => onAddSibling(selectedNode.id)}>
+            <PlusIcon size={13} />
+            <span>同级</span>
+          </button>
+          <button
+            type="button"
+            className="tool-icon"
+            title="把节点及子节点加入知识库"
+            onClick={() => onAddToKb(selectedNode.id)}
+          >
+            <DatabaseIcon size={15} />
+          </button>
+          <span className="tool-sep" />
+          <button
+            type="button"
+            className="tool-icon"
+            title={selectedNode.node.collapsed ? '展开分支（空格）' : '折叠分支（空格）'}
+            disabled={!selectedNode.hasChildren}
+            onClick={() => onToggle(selectedNode.id)}
+          >
+            {selectedNode.node.collapsed ? <ChevronRightIcon size={15} /> : <ChevronDownIcon size={15} />}
+          </button>
+          <span className="tool-sep" />
+          <button
+            type="button"
+            className="tool-icon danger"
+            title="删除节点（Delete）"
+            disabled={!selectedNode.parentId}
+            onClick={() => onDelete(selectedNode.id)}
+          >
+            <TrashIcon size={15} />
+          </button>
         </div>
       ) : null}
 
       <p className="canvas-hint">
-        <kbd>Alt</kbd>+<kbd>U</kbd> 引用 · <kbd>Alt</kbd>+<kbd>I</kbd> 新建文档 · 普通 U / I 直接输入
+        双击重命名 · <kbd>Tab</kbd> 子节点 · <kbd>Enter</kbd> 同级 · <kbd>空格</kbd> 折叠
       </p>
 
       <div className="zoom-bar">

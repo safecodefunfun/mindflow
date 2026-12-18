@@ -61,7 +61,6 @@ export interface McpSnapshot {
     tags: string[]
     createdAt?: number
     updatedAt?: number
-    refs: Array<{ docId: string; title?: string }>
   }>
   stats: {
     kbCount: number

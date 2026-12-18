@@ -14018,3 +14018,361 @@ body {
   font-size: var(--fs-2xs);
   line-height: 1.5;
 }
+
+/* =====================================================================
+   批 4：侧栏信息层级 —— 放大图标与字号，用块面与强调色拉开主次
+   ===================================================================== */
+
+/* 第二列：略加宽，标题与两行信息有足够呼吸空间
+   收敛层把全局 accent 压成了灰色，这里用局部绿色 token 恢复主次层级 */
+.sidebar {
+  --sb-accent: #2e9e60;
+  --sb-accent-deep: #1e7a46;
+  --sb-accent-soft: #e9f5ed;
+  --sb-accent-tint: #f3f9f4;
+  --sb-accent-line: #cfe6d6;
+  --sb-accent-ring: rgba(46, 158, 96, 0.16);
+
+  flex-basis: 252px;
+  padding: 12px 10px 10px;
+}
+
+/* 头部：标题与新建动作分组，底部一条分隔线立住区块 */
+.sidebar-head {
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 2px 2px 10px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.sidebar-title {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.sidebar-collapse {
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ink-3);
+}
+
+.sidebar-collapse:hover {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.sidebar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* 新建动作：白底描边的小工具按钮，hover 用强调色，不再是一片灰字 */
+.sidebar-add {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-2);
+  box-shadow: var(--shadow-1);
+  transition:
+    color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+
+.sidebar-add:hover {
+  border-color: var(--sb-accent-line);
+  background: var(--sb-accent-tint);
+  color: var(--sb-accent-deep);
+}
+
+.sidebar-add:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.sidebar-hint {
+  margin: 0 2px 10px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.sidebar-graph {
+  height: 32px;
+  margin-bottom: 8px;
+  padding: 0 10px;
+  gap: 7px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.sidebar-graph svg {
+  color: var(--ink-3);
+}
+
+.sidebar-graph:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.sidebar-graph:hover svg {
+  color: var(--ink-2);
+}
+
+.sidebar-graph.is-active {
+  border-color: var(--sb-accent-line);
+  background: var(--sb-accent-soft);
+  color: var(--sb-accent-deep);
+  font-weight: 600;
+}
+
+.sidebar-graph.is-active svg {
+  color: var(--sb-accent-deep);
+}
+
+.sidebar-search {
+  height: 32px;
+  margin: 0 2px 8px;
+  padding: 0 10px;
+  border-color: var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--faint);
+}
+
+.sidebar-search:focus-within {
+  border-color: var(--sb-accent-line);
+  box-shadow: 0 0 0 3px var(--sb-accent-ring);
+}
+
+.sidebar-search .sidebar-search-input {
+  font-size: 12.5px;
+}
+
+.sidebar-filter {
+  gap: 4px;
+  margin: 8px 0 6px;
+}
+
+.sidebar-filter-btn {
+  height: 26px;
+  padding: 0 11px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.sidebar-filter-btn:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.sidebar-filter-btn.is-active {
+  border-color: var(--sb-accent-line);
+  background: var(--sb-accent-soft);
+  color: var(--sb-accent-deep);
+  font-weight: 600;
+}
+
+/* 分组标题与计数 */
+.side-group {
+  margin-top: 14px;
+}
+
+.side-group-title {
+  margin: 0 8px 6px;
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.side-group-count {
+  min-width: 18px;
+  height: 17px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 17px;
+  text-align: center;
+}
+
+/* 列表行：图标放大并恢复类型配色，当前项用强调色底与左侧色条 */
+.doc-row {
+  margin: 2px 0;
+}
+
+.doc-row .doc-main {
+  gap: 9px;
+  padding: 7px 8px;
+}
+
+.doc-type-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--surface-3);
+  color: var(--muted);
+}
+
+.doc-type-icon.is-map,
+.doc-row .doc-type-icon.is-map {
+  background: var(--sb-accent-soft);
+  color: var(--sb-accent);
+}
+
+.doc-type-icon.is-md,
+.doc-row .doc-type-icon.is-md {
+  background: var(--surface-3);
+  color: var(--ink-3);
+}
+
+.doc-row.is-current .doc-type-icon.is-map {
+  color: var(--sb-accent-deep);
+}
+
+.doc-row.is-current .doc-type-icon.is-md {
+  color: var(--ink-2);
+}
+
+.doc-type-icon.is-folder {
+  background: #fdf4e3;
+  color: #b45309;
+}
+
+.doc-main .doc-type-icon svg,
+.doc-main .doc-type-icon.is-map svg,
+.doc-main .doc-type-icon.is-md svg {
+  color: inherit;
+}
+
+.doc-row .doc-type-icon {
+  margin-top: 1px;
+}
+
+.doc-name {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.doc-meta {
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.doc-row.is-current {
+  background: var(--sb-accent-soft);
+  box-shadow: inset 2px 0 0 var(--sb-accent);
+}
+
+.doc-row.is-current .doc-name {
+  color: var(--sb-accent-deep);
+  font-weight: 600;
+}
+
+.doc-row.is-current .doc-meta {
+  color: var(--muted);
+}
+
+.doc-row.is-current .doc-type-icon svg {
+  color: inherit;
+}
+
+.doc-action {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.folder-row {
+  padding: 6px 8px;
+}
+
+.folder-main {
+  gap: 8px;
+}
+
+.folder-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.folder-toggle {
+  width: 20px;
+  height: 26px;
+  color: var(--ink-3);
+}
+
+.folder-count {
+  font-size: 10px;
+}
+
+.sidebar-broken {
+  height: 30px;
+  padding: 0 8px;
+  font-size: 12.5px;
+}
+
+.sidebar-foot {
+  font-size: 10.5px;
+}
+
+/* 窄屏时同步收回宽度，保持原有断点行为 */
+@media (max-width: 1200px) {
+  .sidebar {
+    flex-basis: 232px;
+  }
+}
+
+@media (max-width: 980px) {
+  .sidebar {
+    flex-basis: 216px;
+  }
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    flex-basis: 204px;
+  }
+}
+
+@media (max-width: 480px) {
+  .sidebar {
+    flex-basis: 146px;
+  }
+
+  .sidebar-add {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+@media (max-width: 400px) {
+  .sidebar {
+    flex-basis: 132px;
+    padding-right: 5px;
+    padding-left: 5px;
+  }
+
+  .sidebar-graph {
+    height: 30px;
+    margin: 6px 0 5px;
+  }
+}

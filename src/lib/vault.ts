@@ -2,13 +2,12 @@ import type { Block, Folder, Library, Page } from '../types'
 import { uid } from './tree'
 
 /**
- * Markdown 库（vault）：把「页面 / 文件夹 / 引用 / 附件」统一成文件系统语义。
+ * Markdown 库（vault）：把「页面 / 文件夹 / 附件」统一成文件系统语义。
  *
  * - 一个页面 = 一个 .md 文件，所在目录 = 侧栏文件夹
  * - 导图页：结构是标准嵌套列表；块正文用 <!--note --> 注释块保存
  * - 文档页：正文是普通 Markdown；页面结构用 <!--outline --> 注释块保存
  * - frontmatter 保存页面 id、默认视图、折叠状态等运行时信息
- * - 引用写成 [[页面]] / [[页面#块id]]，入口写成 [页面](页面.md)
  * - 图片等附件在正文里就是链接（存文件服务），不再内嵌 base64
  *
  * 运行时仍然使用块树，Markdown 只作为唯一持久化格式，保证「能进能出」。
@@ -54,20 +53,11 @@ function folderPathOf(folderId: string, folders: Folder[]): string {
   return parts.join('/')
 }
 
-function serializeBlock(node: Block, depth: number, titleById: Map<string, string>, lines: string[]) {
+function serializeBlock(node: Block, depth: number, lines: string[]) {
   const pad = '  '.repeat(depth)
   const meta = [`b:${node.id}`]
   if (node.collapsed && node.children.length) meta.push('c')
-  let content: string
-  if (node.ref) {
-    const title = titleById.get(node.ref.docId) ?? '?'
-    content = node.ref.kind === 'node' ? `[[${title}#${node.ref.nodeId}]]` : `[[${title}]]`
-  } else if (node.entry) {
-    const title = titleById.get(node.entry) ?? '?'
-    content = `[${title}](${title}.md)`
-  } else {
-    content = inlineText(node.text.trim())
-  }
+  const content = inlineText(node.text.trim())
   lines.push(`${pad}- ${content} <!--${meta.join(' ')}-->`)
 
   const body = node.body?.replace(/\s+$/, '')
@@ -76,10 +66,10 @@ function serializeBlock(node: Block, depth: number, titleById: Map<string, strin
     for (const line of body.split('\n')) lines.push(`${pad}  ${escapeComment(line)}`)
     lines.push(`${pad}  -->`)
   }
-  for (const child of node.children) serializeBlock(child, depth + 1, titleById, lines)
+  for (const child of node.children) serializeBlock(child, depth + 1, lines)
 }
 
-function serializePage(page: Page, titleById: Map<string, string>): string {
+function serializePage(page: Page): string {
   const root = page.root
   const collapsed: string[] = []
   const walk = (node: Block) => {
@@ -98,7 +88,7 @@ function serializePage(page: Page, titleById: Map<string, string>): string {
 
   const body = root.body?.replace(/\s+$/, '')
   const outline: string[] = []
-  for (const child of root.children) serializeBlock(child, 0, titleById, outline)
+  for (const child of root.children) serializeBlock(child, 0, outline)
 
   if (page.view === 'document') {
     // 文档页：正文就是标准 Markdown，结构放进注释块
@@ -117,7 +107,6 @@ function serializePage(page: Page, titleById: Map<string, string>): string {
 }
 
 export function serializeLibrary(lib: Library): VaultData {
-  const titleById = new Map(lib.docs.map((doc) => [doc.id, doc.title || SAFE_FALLBACK]))
   const folderPaths = new Map<string, string>()
   for (const folder of lib.folders) folderPaths.set(folder.id, folderPathOf(folder.id, lib.folders))
 
@@ -133,7 +122,7 @@ export function serializeLibrary(lib: Library): VaultData {
     used.add(`${dir}/${name}.md`)
     const path = dir ? `${dir}/${name}.md` : `${name}.md`
     docPaths.set(doc.id, path)
-    files[path] = serializePage(doc, titleById)
+    files[path] = serializePage(doc)
   }
 
   const folders = new Set<string>()
@@ -182,18 +171,15 @@ function parseItem(raw: string): Block {
   }
 
   const node: Block = { id: id || uid(), text: '', collapsed, children: [] }
+  // 旧数据里的链接语法不再建立关系，退化成普通文字，保证内容可读
   const ref = /^\[\[([^\]]+?)(?:#([^\]\s]+))?\]\]$/.exec(content)
   if (ref) {
-    const title = ref[1].trim()
-    node.ref = ref[2]
-      ? { kind: 'node', docId: `@${title}`, nodeId: ref[2] }
-      : { kind: 'doc', docId: `@${title}` }
+    node.text = blockText(ref[1].trim())
     return node
   }
   const entry = /^\[([^\]]*)\]\(([^)]+\.md)\)$/.exec(content)
   if (entry) {
-    node.text = entry[1]
-    node.entry = `@${entry[2]}`
+    node.text = blockText(entry[1].trim())
     return node
   }
   node.text = blockText(content.trim())
@@ -322,10 +308,8 @@ export function parseLibrary(vault: VaultData): Library {
   }))
 
   const pathToId = new Map<string, string>()
-  const titleToId = new Map<string, string>()
   for (const { path, page } of entries) {
     pathToId.set(path, page.id)
-    if (!titleToId.has(page.title)) titleToId.set(page.title, page.id)
   }
 
   // 文件夹：文件所在目录 + 显式的空目录
@@ -380,26 +364,6 @@ export function parseLibrary(vault: VaultData): Library {
       updatedAt: page.updatedAt ?? Date.now(),
     }
   })
-
-  // 解析引用 / 入口：先按标题占位写入，再统一替换成页面 id
-  for (const doc of docs) {
-    const walk = (node: Block) => {
-      if (node.ref && node.ref.docId.startsWith('@')) {
-        const title = node.ref.docId.slice(1)
-        const docId = titleToId.get(title) ?? ''
-        node.ref =
-          node.ref.kind === 'node'
-            ? { kind: 'node', docId, nodeId: node.ref.nodeId }
-            : { kind: 'doc', docId }
-      }
-      if (node.entry?.startsWith('@')) {
-        const title = decodeURIComponent(node.entry.slice(1).replace(/\.md$/, ''))
-        node.entry = titleToId.get(title) ?? ''
-      }
-      node.children.forEach(walk)
-    }
-    walk(doc.root)
-  }
 
   return {
     version: 4,

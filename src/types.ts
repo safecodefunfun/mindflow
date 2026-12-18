@@ -7,21 +7,6 @@ export interface NodeImage {
   name?: string
 }
 
-/** 页面引用：把整篇页面作为块挂进当前树 */
-export interface DocRef {
-  kind: 'doc'
-  docId: string
-}
-
-/** 块引用：引用某个页面里的一块 */
-export interface NodeRef {
-  kind: 'node'
-  docId: string
-  nodeId: string
-}
-
-export type Ref = DocRef | NodeRef
-
 /**
  * 块：页面的最小内容单位。
  * - text 是块标题（导图里显示在节点上）
@@ -34,11 +19,7 @@ export interface Block {
   children: Block[]
   /** 块正文（Markdown 源码） */
   body?: string
-  /** 引用块：只保存引用目标，文本/内容实时取自目标；引用块为叶子 */
-  ref?: Ref
-  /** 入口块：指向另一个页面，点击打开该页面 */
-  entry?: string
-  /** 旧版图片节点数据，迁移时写入正文并从块上移除 */
+  /** 旧版图片节点的数据，迁移时写入正文并从块上移除 */
   image?: NodeImage
 }
 

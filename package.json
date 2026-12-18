@@ -2,7 +2,7 @@
   "name": "mindflow",
   "private": true,
   "version": "1.0.0",
-  "description": "MindFlow 库 —— 页面与块、导图/文档双视图、跨页引用与关系图谱",
+  "description": "MindFlow 库 —— 页面与块、导图/文档双视图",
   "author": "MindFlow",
   "main": "electron/main.cjs",
   "type": "module",

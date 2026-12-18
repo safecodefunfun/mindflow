@@ -10,7 +10,6 @@ export const edgeColorForDepth = (depth: number) =>
 const BORDER = 1
 const MAX_LINES = 6
 const BADGE_SPACE = 24
-const ENTRY_BADGE_SPACE = 24
 
 export interface NodeSpec {
   font: number
@@ -173,9 +172,8 @@ interface MeasuredNode {
 function measureByDepth(node: Block, depth: number, editingId?: string | null): MeasuredNode {
   const spec = specForDepth(depth)
   const font = `${spec.weight} ${spec.font}px ${FONT_FAMILY}`
-  // 折叠徽标与入口文档徽标都会占用右侧空间
-  const badgeSpace =
-    (node.collapsed && node.children.length ? BADGE_SPACE : 0) + (node.entry ? ENTRY_BADGE_SPACE : 0)
+  // 折叠徽标会占用右侧空间
+  const badgeSpace = node.collapsed && node.children.length ? BADGE_SPACE : 0
 
   if (node.image) {
     const limit = IMAGE_LIMITS[Math.min(depth, IMAGE_LIMITS.length - 1)]

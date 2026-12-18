@@ -1,5 +1,5 @@
-import type { Block, Folder, Library, Page, Ref } from '../types'
-import { createNode, findNode, nodePath, sampleRoot, uid, walkNodes } from './tree'
+﻿import type { Block, Folder, Library, Page } from '../types'
+import { createNode, sampleRoot, uid, walkNodes } from './tree'
 import type { VaultData } from './vault'
 import { parseLibrary as parseVaultLibrary, serializeLibrary as serializeVault } from './vault'
 
@@ -56,7 +56,7 @@ export function uniqueFolderName(
   return `${value} ${index}`
 }
 
-/** 文件夹路径（用于搜索结果、移动菜单与失效引用来源） */
+/** 文件夹路径（用于搜索结果与移动菜单） */
 export function folderPath(folders: Folder[], id: string | null | undefined): string {
   if (!id) return ROOT_LABEL
   const parts: string[] = []
@@ -198,10 +198,9 @@ function normalizeFolders(input: unknown): Folder[] {
   }))
 }
 
-/** 清洗全库标题：重名自动加序号，并让入口节点跟随文档标题 */
+/** 清洗全库标题：重名自动加序号 */
 export function ensureUniqueDocTitles(lib: Library): Library {
   const used = new Set<string>()
-  const titleMap = new Map<string, string>()
   let changed = false
 
   const docs = lib.docs.map((doc) => {
@@ -213,7 +212,6 @@ export function ensureUniqueDocTitles(lib: Library): Library {
       index += 1
     }
     used.add(title)
-    titleMap.set(doc.id, title)
     if (doc.view === 'document') {
       if (doc.title !== title || doc.root.text !== title) {
         changed = true
@@ -228,36 +226,8 @@ export function ensureUniqueDocTitles(lib: Library): Library {
     return doc
   })
 
-  let synced = false
-  const syncEntries = (node: Block): Block => {
-    let next = node
-    if (node.entry && titleMap.has(node.entry)) {
-      const title = titleMap.get(node.entry) as string
-      if (node.text !== title) {
-        next = { ...next, text: title }
-        synced = true
-      }
-    }
-    const children = next.children.map(syncEntries)
-    if (children.some((child, i) => child !== next.children[i])) {
-      next = { ...next, children }
-      synced = true
-    }
-    return next
-  }
-  const finalDocs = docs.map((doc) => {
-    const root = syncEntries(doc.root)
-    if (root === doc.root) return doc
-    return {
-      ...doc,
-      root,
-      title: doc.view === 'map' ? docTitleOf(root) : doc.title,
-      updatedAt: Date.now(),
-    }
-  })
-
-  if (!changed && !synced) return lib
-  return { ...lib, docs: finalDocs, updatedAt: Date.now() }
+  if (!changed) return lib
+  return { ...lib, docs, updatedAt: Date.now() }
 }
 
 /** 页面是否以导图视图呈现 */
@@ -296,20 +266,13 @@ const WELCOME_BODY = [
   '- 文档视图下方的「页面结构」展示页面的块，点按可切回导图定位',
   '',
   '## 在导图中使用',
-  '- 按 U：把节点变成引用块，从已有页面或块中选择目标',
-  '- 按 I：以当前块名新建文档页面，块成为入口',
-  '- 点击引用 / 入口即可跳转，改名后链接处会同步更新',
-  '',
-  '## 关系图谱',
-  '从左侧或顶栏打开关系图谱，查看页面、块之间的全部链接。',
+  '- 双击节点重命名，Tab 添加子节点，Enter 添加同级节点',
+  '- 空格折叠 / 展开分支，方向键在节点间移动',
 ].join('\n')
 
 export function sampleLibrary(): Library {
   const root = sampleRoot()
   const markdown = makeMarkdownDoc('使用指南', WELCOME_BODY)
-  const guide = createNode('使用指南')
-  guide.entry = markdown.id
-  root.children.push(guide)
   const map = wrapRoot(root)
   return {
     version: 4,
@@ -377,8 +340,6 @@ function normalizeBlock(raw: unknown): Block | null {
     collapsed: Boolean(value.collapsed),
     children,
     ...(body ? { body } : {}),
-    ...(value.ref ? { ref: value.ref } : {}),
-    ...(typeof value.entry === 'string' ? { entry: value.entry } : {}),
     ...(value.image ? { image: value.image } : {}),
   }
 }
@@ -712,75 +673,15 @@ export interface FlatNode {
   depth: number
 }
 
-/** 按先序展开整棵树（引用节点作为叶子，不再深入） */
+/** 按先序展开整棵树 */
 export function flattenNodes(root: Block): FlatNode[] {
   const result: FlatNode[] = []
   const walk = (node: Block, depth: number) => {
     result.push({ node, depth })
-    if (node.ref) return
     for (const child of node.children) walk(child, depth + 1)
   }
   walk(root, 0)
   return result
-}
-
-export function eachRef(root: Block, visit: (node: Block, ref: Ref) => void) {
-  walkNodes(root, (node) => {
-    if (node.ref) visit(node, node.ref)
-  })
-}
-
-/** fromDocId 沿引用能否（直接或间接）到达 targetDocId */
-export function docReachable(docs: Page[], fromDocId: string, targetDocId: string): boolean {
-  const visited = new Set<string>()
-  const stack = [fromDocId]
-  while (stack.length) {
-    const id = stack.pop() as string
-    if (id === targetDocId) return true
-    if (visited.has(id)) continue
-    visited.add(id)
-    const doc = docs.find((item) => item.id === id)
-    if (!doc) continue
-    eachRef(doc.root, (_node, ref) => {
-      if (ref.docId !== id) stack.push(ref.docId)
-    })
-  }
-  return false
-}
-
-/** 文档引用循环检测：返回错误提示，null 表示可以引用 */
-export function checkDocRefCycle(docs: Page[], currentDocId: string, targetDocId: string): string | null {
-  if (targetDocId === currentDocId) return '不能引用当前页面本身'
-  const target = docs.find((doc) => doc.id === targetDocId)
-  if (!target) return '目标不存在'
-  if (docReachable(docs, targetDocId, currentDocId)) {
-    return '该页面已直接或间接引用当前页面，继续引用会形成循环'
-  }
-  return null
-}
-
-/** 节点引用循环检测：目标节点不能是插入位置本身或其祖先 */
-export function checkNodeRefCycle(
-  docs: Page[],
-  currentDocId: string,
-  parentId: string,
-  targetDocId: string,
-  targetNodeId: string,
-): string | null {
-  const targetDoc = docs.find((item) => item.id === targetDocId)
-  if (!targetDoc) return '目标页面不存在'
-  const target = findNode(targetDoc.root, targetNodeId)
-  if (!target) return '目标块不存在'
-  if (targetDocId === currentDocId) {
-    if (target.id === parentId) return '不能引用块自身'
-    // 插入位置位于目标块子树内 → 目标包含引用自身，会形成环
-    if (revealPath(target, parentId)) return '目标块包含引用位置，会形成循环引用'
-    return null
-  }
-  if (docReachable(docs, targetDocId, currentDocId)) {
-    return '该页面已直接或间接引用当前页面，继续引用会形成循环'
-  }
-  return null
 }
 
 /** 返回从根到目标节点的祖先 id 路径（含根，不含目标）；找不到返回 null */
@@ -793,128 +694,7 @@ export function revealPath(root: Block, id: string): string[] | null {
   return null
 }
 
-export interface RefUsage {
-  docRefs: number
-  nodeRefs: number
-  entryRefs: number
-  total: number
-}
-
-/** 统计全库中指向某文件的链接数量（文档引用 / 节点引用 / 入口节点） */
-export function countDocReferences(docs: Page[], docId: string, exceptDocId?: string): RefUsage {
-  let docRefs = 0
-  let nodeRefs = 0
-  let entryRefs = 0
-  for (const doc of docs) {
-    if (exceptDocId && doc.id === exceptDocId) continue
-    walkNodes(doc.root, (node) => {
-      if (node.ref?.docId === docId) {
-        if (node.ref.kind === 'doc') docRefs += 1
-        else nodeRefs += 1
-      }
-      if (node.entry === docId) entryRefs += 1
-    })
-  }
-  return { docRefs, nodeRefs, entryRefs, total: docRefs + nodeRefs + entryRefs }
-}
-
-/** 统计指向指定节点集合（含子树）的节点引用数；被一并删除的引用节点本身不计入 */
-export function countNodeReferences(docs: Page[], docId: string, nodeIds: Set<string>): number {
-  let count = 0
-  for (const doc of docs) {
-    eachRef(doc.root, (node, ref) => {
-      if (ref.kind !== 'node' || ref.docId !== docId) return
-      // 引用节点自身就在待删除集合里（随子树一起删除），无需提示
-      if (nodeIds.has(node.id)) return
-      if (nodeIds.has(ref.nodeId)) count += 1
-    })
-  }
-  return count
-}
-
-export interface RefDisplay {
-  kind: 'doc' | 'node'
-  label: string
-  subLabel: string
-  missing: boolean
-}
-
-/** 引用节点的可读信息（用于画布渲染与关系弹层） */
-export function describeRef(lib: Library, ref: Ref): RefDisplay {
-  const doc = findDoc(lib, ref.docId)
-  if (ref.kind === 'doc') {
-    if (!doc) return { kind: 'doc', label: '引用已失效', subLabel: '页面不存在', missing: true }
-    return {
-      kind: 'doc',
-      label: titleOfDoc(doc),
-      subLabel: doc.view === 'document' ? '文档页面' : '导图页面',
-      missing: false,
-    }
-  }
-  if (!doc) return { kind: 'node', label: '引用已失效', subLabel: '页面不存在', missing: true }
-  const node = findNode(doc.root, ref.nodeId)
-  if (!node) return { kind: 'node', label: '引用已失效', subLabel: titleOfDoc(doc), missing: true }
-  return {
-    kind: 'node',
-    label: node.text.trim() || '空白块',
-    subLabel: `${titleOfDoc(doc)} · 块`,
-    missing: false,
-  }
-}
-
-export interface EntryDisplay {
-  label: string
-  subLabel: string
-  missing: boolean
-}
-
-/** 入口节点的可读信息 */
-export function describeEntry(lib: Library, docId: string): EntryDisplay {
-  const doc = findDoc(lib, docId)
-  if (!doc) return { label: '入口页面已失效', subLabel: '页面不存在', missing: true }
-  return { label: titleOfDoc(doc), subLabel: '入口页面', missing: false }
-}
-
-export function findEntryNodeIds(root: Block, docId: string): string[] {
-  const ids: string[] = []
-  walkNodes(root, (node) => {
-    if (node.entry === docId) ids.push(node.id)
-  })
-  return ids
-}
-
-/** 把全库中指向 docId 的入口节点文字同步为页面标题 */
-function syncEntryTitle(
-  docs: Page[],
-  docId: string,
-  title: string,
-): { docs: Page[]; changed: boolean } {
-  let changed = false
-  const next = docs.map((doc) => {
-    let rootChanged = false
-    const updateTexts = (node: Block): Block => {
-      const children = node.children.map(updateTexts)
-      const text = node.entry === docId ? title : node.text
-      if (text === node.text && children.every((child, index) => child === node.children[index])) {
-        return node
-      }
-      rootChanged = true
-      return { ...node, text, children }
-    }
-    const root = updateTexts(doc.root)
-    if (!rootChanged) return doc
-    changed = true
-    return {
-      ...doc,
-      root,
-      title: doc.view === 'map' ? docTitleOf(root) : doc.title,
-      updatedAt: Date.now(),
-    }
-  })
-  return { docs: changed ? next : docs, changed }
-}
-
-/** 替换某个页面的根块；标题跟随根块文字，并同步所有入口节点 */
+/** 替换某个页面的根块；标题跟随根块文字 */
 export function updateMindmapRoot(lib: Library, docId: string, root: Block): Library {
   const active = findDoc(lib, docId)
   if (!active) return lib
@@ -924,8 +704,7 @@ export function updateMindmapRoot(lib: Library, docId: string, root: Block): Lib
       ? { ...doc, root, title, updatedAt: Date.now() }
       : doc,
   )
-  const synced = syncEntryTitle(docs, docId, title)
-  return { ...lib, docs: synced.docs, updatedAt: Date.now() }
+  return { ...lib, docs, updatedAt: Date.now() }
 }
 
 /**
@@ -957,9 +736,7 @@ export function renameDoc(
       updatedAt: Date.now(),
     }
   })
-  const synced = syncEntryTitle(renamed, docId, title)
-  if (synced.changed) changed = true
-  return changed ? { ...lib, docs: synced.docs, updatedAt: Date.now() } : lib
+  return changed ? { ...lib, docs: renamed, updatedAt: Date.now() } : lib
 }
 
 /** 写入页面正文（文档视图的正文保存在根块 body 里） */
@@ -977,202 +754,6 @@ export function updatePageBody(lib: Library, docId: string, body: string): Libra
   }
 }
 
-export interface LinkEdge {
-  id: string
-  type: 'ref' | 'entry'
-  fromDocId: string
-  fromDocTitle: string
-  fromNodeId: string
-  fromLabel: string
-  toDocId: string
-  toDocTitle: string
-  toNodeId?: string
-  toLabel: string
-  toKind: 'mindmap' | 'markdown' | 'node'
-  missing: boolean
-}
-
-/** 汇总全库链接关系：引用节点 + 入口节点 */
-export function collectLinkEdges(lib: Library): LinkEdge[] {
-  const edges: LinkEdge[] = []
-  for (const doc of lib.docs) {
-    walkNodes(doc.root, (node) => {
-      if (node.ref) {
-        const info = describeRef(lib, node.ref)
-        const targetDoc = findDoc(lib, node.ref.docId)
-        edges.push({
-          id: `${doc.id}:${node.id}:ref`,
-          type: 'ref',
-          fromDocId: doc.id,
-          fromDocTitle: titleOfDoc(doc),
-          fromNodeId: node.id,
-          fromLabel: info.label,
-          toDocId: node.ref.docId,
-          toDocTitle: targetDoc ? titleOfDoc(targetDoc) : '（已删除）',
-          toNodeId: node.ref.kind === 'node' ? node.ref.nodeId : undefined,
-          toLabel: info.label,
-          toKind:
-            node.ref.kind === 'node'
-              ? 'node'
-              : targetDoc
-                ? targetDoc.view === 'document'
-                  ? 'markdown'
-                  : 'mindmap'
-                : 'mindmap',
-          missing: info.missing,
-        })
-      }
-      if (node.entry) {
-        const info = describeEntry(lib, node.entry)
-        edges.push({
-          id: `${doc.id}:${node.id}:entry`,
-          type: 'entry',
-          fromDocId: doc.id,
-          fromDocTitle: titleOfDoc(doc),
-          fromNodeId: node.id,
-          fromLabel: node.text.trim() || info.label,
-          toDocId: node.entry,
-          toDocTitle: info.missing ? '（已删除）' : info.label,
-          toLabel: info.label,
-          toKind:
-            findDoc(lib, node.entry)?.view === 'document' ? 'markdown' : 'mindmap',
-          missing: info.missing,
-        })
-      }
-    })
-  }
-  return edges
-}
-
-export interface DocLinks {
-  out: LinkEdge[]
-  in: LinkEdge[]
-}
-
-/** 失效引用：目标文件被删除、类型变化或目标节点不存在 */
-export interface BrokenLink {
-  id: string
-  /** ref：引用节点；entry：入口节点 */
-  type: 'ref' | 'entry'
-  refKind?: 'doc' | 'node'
-  fromDocId: string
-  fromDocTitle: string
-  fromNodeId: string
-  fromNodeLabel: string
-  /** 来源节点路径（根到节点） */
-  fromPath: string
-  targetDocId: string
-  targetDocTitle: string
-  targetNodeId?: string
-  targetLabel: string
-  reason: string
-}
-
-/** 汇总全库的失效引用 / 失效入口，供全局面板处理 */
-export function collectBrokenLinks(lib: Library): BrokenLink[] {
-  const items: BrokenLink[] = []
-  for (const doc of lib.docs) {
-    walkNodes(doc.root, (node) => {
-      // nodePath 返回含目标节点的标题路径；引用节点本身没有文字，用「引用节点」占位
-      const nodeLabel = node.text.trim() || (node.ref ? '引用节点' : '空白节点')
-      const labels = nodePath(doc.root, node.id) ?? [nodeLabel]
-      if (labels.length) labels[labels.length - 1] = nodeLabel
-      const fromPath = labels.join(' / ')
-
-      if (node.ref) {
-        const targetDoc = findDoc(lib, node.ref.docId)
-        if (!targetDoc) {
-          items.push({
-            id: `${doc.id}:${node.id}:ref`,
-            type: 'ref',
-            refKind: node.ref.kind,
-            fromDocId: doc.id,
-            fromDocTitle: titleOfDoc(doc),
-            fromNodeId: node.id,
-            fromNodeLabel: node.text.trim() || '引用节点',
-            fromPath,
-            targetDocId: node.ref.docId,
-            targetDocTitle: '（已删除）',
-            targetNodeId: node.ref.kind === 'node' ? node.ref.nodeId : undefined,
-            targetLabel:
-              node.ref.kind === 'node' ? `块 #${node.ref.nodeId.slice(-4)}` : '整个页面',
-            reason: '目标页面已删除',
-          })
-          return
-        }
-        if (node.ref.kind === 'node') {
-          if (!findNode(targetDoc.root, node.ref.nodeId)) {
-            items.push({
-              id: `${doc.id}:${node.id}:ref`,
-              type: 'ref',
-              refKind: node.ref.kind,
-              fromDocId: doc.id,
-              fromDocTitle: titleOfDoc(doc),
-              fromNodeId: node.id,
-              fromNodeLabel: node.text.trim() || '引用节点',
-              fromPath,
-              targetDocId: targetDoc.id,
-              targetDocTitle: titleOfDoc(targetDoc),
-              targetNodeId: node.ref.nodeId,
-              targetLabel: `块 #${node.ref.nodeId.slice(-4)}`,
-              reason: '目标块已删除',
-            })
-          }
-        }
-        return
-      }
-
-      if (node.entry) {
-        const targetDoc = findDoc(lib, node.entry)
-        if (!targetDoc) {
-          items.push({
-            id: `${doc.id}:${node.id}:entry`,
-            type: 'entry',
-            fromDocId: doc.id,
-            fromDocTitle: titleOfDoc(doc),
-            fromNodeId: node.id,
-            fromNodeLabel: node.text.trim() || '入口节点',
-            fromPath,
-            targetDocId: node.entry,
-            targetDocTitle: '（已删除）',
-            targetLabel: '入口页面',
-            reason: '入口指向的页面已删除',
-          })
-          return
-        }
-      }
-    })
-  }
-  return items
-}
-
-/** 当前文件内失效引用的数量（侧栏入口徽标使用） */
-export function countBrokenLinks(lib: Library, docId?: string): number {
-  const items = collectBrokenLinks(lib)
-  return docId ? items.filter((item) => item.fromDocId === docId).length : items.length
-}
-
-export function linksForDoc(lib: Library, docId: string): DocLinks {
-  const edges = collectLinkEdges(lib)
-  return {
-    out: edges.filter((edge) => edge.fromDocId === docId),
-    in: edges.filter((edge) => edge.toDocId === docId),
-  }
-}
-
-export function linksForNode(lib: Library, docId: string, nodeId: string): DocLinks {
-  const edges = collectLinkEdges(lib)
-  return {
-    out: edges.filter((edge) => edge.fromDocId === docId && edge.fromNodeId === nodeId),
-    in: edges.filter((edge) => edge.toDocId === docId && edge.toNodeId === nodeId),
-  }
-}
-
-export function linkCountOf(lib: Library, docId: string): number {
-  const links = linksForDoc(lib, docId)
-  return links.out.length + links.in.length
-}
-
 export interface LibraryStats {
   docs: number
   mindmaps: number
@@ -1180,7 +761,6 @@ export interface LibraryStats {
   nodes: number
   notes: number
   images: number
-  links: number
 }
 
 export function libraryStats(lib: Library): LibraryStats {
@@ -1206,7 +786,6 @@ export function libraryStats(lib: Library): LibraryStats {
     nodes,
     notes,
     images,
-    links: collectLinkEdges(lib).length,
   }
 }
 
@@ -1218,13 +797,6 @@ const isValidNodeShape = (node: unknown): node is Block => {
   if (value.body !== undefined && typeof value.body !== 'string') return false
   // 兼容 v3 的节点笔记字段
   if (value.note !== undefined && typeof value.note !== 'string') return false
-  if (value.entry !== undefined && typeof value.entry !== 'string') return false
-  if (value.ref !== undefined) {
-    const ref = value.ref
-    if (!ref || typeof ref.docId !== 'string') return false
-    if (ref.kind !== 'doc' && ref.kind !== 'node') return false
-    if (ref.kind === 'node' && typeof ref.nodeId !== 'string') return false
-  }
   return value.children.every(isValidNodeShape)
 }
 
@@ -1321,25 +893,11 @@ export function mergeLibraries(base: Library, incoming: Library): Library {
 
   const cloneNode = (node: Block, oldDocId: string): Block => {
     const idMap = nodeIdMaps.get(oldDocId)
-    const next: Block = {
+    return {
       ...node,
       id: idMap?.get(node.id) ?? uid(),
       children: node.children.map((child) => cloneNode(child, oldDocId)),
     }
-    if (node.ref) {
-      const targetDocId = docIdMap.get(node.ref.docId) ?? `missing-${uid()}`
-      if (node.ref.kind === 'doc') {
-        next.ref = { kind: 'doc', docId: targetDocId }
-      } else {
-        const targetNodeId =
-          nodeIdMaps.get(node.ref.docId)?.get(node.ref.nodeId) ?? node.ref.nodeId
-        next.ref = { kind: 'node', docId: targetDocId, nodeId: targetNodeId }
-      }
-    }
-    if (node.entry) {
-      next.entry = docIdMap.get(node.entry) ?? `missing-${uid()}`
-    }
-    return next
   }
 
   const clones: Page[] = incoming.docs.map((doc) => {

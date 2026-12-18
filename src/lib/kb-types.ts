@@ -42,8 +42,6 @@ export interface KbSource {
   size?: number
   /** 待解析的原始文件，解析完成后可从记录中移除 */
   payload?: Blob
-  /** 插入导图时复用的 Markdown 摘录文档 id */
-  entryDocId?: string
   /** 从画布节点加入时的来源位置 */
   origin?: { docId: string; nodeId: string }
   parsedAt?: number

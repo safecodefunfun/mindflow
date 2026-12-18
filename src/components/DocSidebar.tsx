@@ -11,23 +11,16 @@ import {
   EditIcon,
   FolderIcon,
   FolderPlusIcon,
-  GraphIcon,
   MindMapIcon,
   MoveIcon,
   SearchIcon,
   TrashIcon,
-  UnlinkIcon,
 } from './icons'
 
 interface DocSidebarProps {
   docs: Page[]
   folders: Folder[]
   currentDocId: string
-  /** 每篇内容被链接的次数 */
-  refUsage: Map<string, number>
-  graphOpen: boolean
-  /** 全库失效引用数量 */
-  brokenCount: number
   onSelect: (id: string) => void
   onCreateMindmap: () => void
   onCreateMarkdown: () => void
@@ -38,8 +31,6 @@ interface DocSidebarProps {
   onDeleteFolder: (id: string) => void
   onMoveDoc: (docId: string, folderId: string | null) => void
   onMoveFolder: (folderId: string, parentId: string | null) => void
-  onOpenGraph: () => void
-  onOpenBroken: () => void
   /** 收起列表栏（与图标栏的收起互为一体） */
   onCollapse: () => void
 }
@@ -116,9 +107,6 @@ export function DocSidebar({
   docs,
   folders,
   currentDocId,
-  refUsage,
-  graphOpen,
-  brokenCount,
   onSelect,
   onCreateMindmap,
   onCreateMarkdown,
@@ -129,8 +117,6 @@ export function DocSidebar({
   onDeleteFolder,
   onMoveDoc,
   onMoveFolder,
-  onOpenGraph,
-  onOpenBroken,
   onCollapse,
 }: DocSidebarProps) {
   const [renaming, setRenaming] = useState<RenameState>(null)
@@ -405,7 +391,7 @@ export function DocSidebar({
             setMoveMenu(null)
           }}
         >
-          <FolderIcon size={13} />
+          <FolderIcon size={14} />
           根目录
         </button>
         {folders
@@ -423,7 +409,7 @@ export function DocSidebar({
                 setMoveMenu(null)
               }}
             >
-              <FolderIcon size={13} />
+              <FolderIcon size={14} />
               <span className="move-menu-label">{folderPath(folders, folder.id)}</span>
             </button>
           ))}
@@ -433,7 +419,7 @@ export function DocSidebar({
 
   const renderCreateFolder = () => (
     <li className="tree-create">
-      <FolderIcon size={13} />
+      <FolderIcon size={14} />
       <input
         className="folder-create-input"
         value={newFolderName}
@@ -538,7 +524,7 @@ export function DocSidebar({
                     aria-label={expanded ? '收起文件夹' : '展开文件夹'}
                     onClick={() => toggleExpand(folder.id)}
                   >
-                    {expanded ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
+                    {expanded ? <ChevronDownIcon size={13} /> : <ChevronRightIcon size={13} />}
                   </button>
                   <button
                     type="button"
@@ -548,7 +534,7 @@ export function DocSidebar({
                     onDoubleClick={() => startRenameFolder(folder)}
                   >
                     <span className="doc-type-icon is-folder">
-                      <FolderIcon size={14} />
+                      <FolderIcon size={15} />
                     </span>
                     <span className="folder-name">{folder.name}</span>
                     {docCount + subCount > 0 ? (
@@ -562,7 +548,7 @@ export function DocSidebar({
                       title="重命名文件夹"
                       onClick={() => startRenameFolder(folder)}
                     >
-                      <EditIcon size={13} />
+                      <EditIcon size={14} />
                     </button>
                     <button
                       type="button"
@@ -570,7 +556,7 @@ export function DocSidebar({
                       title="新建子文件夹"
                       onClick={() => startCreateFolder(folder.id)}
                     >
-                      <FolderPlusIcon size={13} />
+                      <FolderPlusIcon size={14} />
                     </button>
                     <button
                       type="button"
@@ -578,7 +564,7 @@ export function DocSidebar({
                       title="移动文件夹"
                       onClick={(event) => openMoveMenu(event, 'folder', folder.id)}
                     >
-                      <MoveIcon size={13} />
+                      <MoveIcon size={14} />
                     </button>
                     <button
                       type="button"
@@ -586,7 +572,7 @@ export function DocSidebar({
                       title="删除文件夹（内容上移）"
                       onClick={() => onDeleteFolder(folder.id)}
                     >
-                      <TrashIcon size={13} />
+                      <TrashIcon size={14} />
                     </button>
                   </span>
                   {moveMenu?.type === 'folder' && moveMenu.id === folder.id
@@ -603,8 +589,7 @@ export function DocSidebar({
         })}
 
         {childDocs.map((doc) => {
-          const active = doc.id === currentDocId && !graphOpen
-          const usage = refUsage.get(doc.id) ?? 0
+          const active = doc.id === currentDocId
           const isMap = doc.view === 'map'
           const isRenaming = renaming?.type === 'doc' && renaming.id === doc.id
           return (
@@ -650,13 +635,12 @@ export function DocSidebar({
                     onDoubleClick={() => startRename(doc)}
                   >
                     <span className={`doc-type-icon ${isMap ? 'is-map' : 'is-md'}`}>
-                      {isMap ? <MindMapIcon size={14} /> : <DocIcon size={14} />}
+                      {isMap ? <MindMapIcon size={15} /> : <DocIcon size={15} />}
                     </span>
                     <span className="doc-row-text">
                       <span className="doc-name">{titleOfDoc(doc)}</span>
                       <span className="doc-meta">
                         {listTime(doc.updatedAt)} · {docSummary(doc)}
-                        {usage > 0 ? ` · 被引用 ${usage}` : ''}
                       </span>
                     </span>
                   </button>
@@ -667,7 +651,7 @@ export function DocSidebar({
                       title="重命名"
                       onClick={() => startRename(doc)}
                     >
-                      <EditIcon size={13} />
+                      <EditIcon size={14} />
                     </button>
                     <button
                       type="button"
@@ -675,7 +659,7 @@ export function DocSidebar({
                       title="移动到文件夹"
                       onClick={(event) => openMoveMenu(event, 'doc', doc.id)}
                     >
-                      <MoveIcon size={13} />
+                      <MoveIcon size={14} />
                     </button>
                     <button
                       type="button"
@@ -683,7 +667,7 @@ export function DocSidebar({
                       title="删除"
                       onClick={() => onDelete(doc.id)}
                     >
-                      <TrashIcon size={13} />
+                      <TrashIcon size={14} />
                     </button>
                   </span>
                   {moveMenu?.type === 'doc' && moveMenu.id === doc.id
@@ -708,7 +692,7 @@ export function DocSidebar({
           aria-label="收起列表栏"
           onClick={onCollapse}
         >
-          <ChevronLeftIcon size={14} />
+          <ChevronLeftIcon size={16} />
         </button>
         <span className="sidebar-title">笔记</span>
         <span className="sidebar-actions">
@@ -719,7 +703,7 @@ export function DocSidebar({
             aria-label="新建导图页面"
             onClick={onCreateMindmap}
           >
-            <MindMapIcon size={14} />
+            <MindMapIcon size={16} />
           </button>
           <button
             type="button"
@@ -728,7 +712,7 @@ export function DocSidebar({
             aria-label="新建文档页面"
             onClick={onCreateMarkdown}
           >
-            <DocIcon size={14} />
+            <DocIcon size={16} />
           </button>
           <button
             type="button"
@@ -737,7 +721,7 @@ export function DocSidebar({
             aria-label="新建文件夹"
             onClick={() => startCreateFolder(null)}
           >
-            <FolderPlusIcon size={14} />
+            <FolderPlusIcon size={16} />
           </button>
         </span>
       </div>
@@ -745,19 +729,8 @@ export function DocSidebar({
         导图页面 {mapCount} · 文档页面 {markdownCount} · 文件夹 {folders.length}
       </p>
 
-      <button
-        type="button"
-        className={`sidebar-graph${graphOpen ? ' is-active' : ''}`}
-        onClick={onOpenGraph}
-        title="打开关系图谱"
-      >
-        <GraphIcon size={15} />
-        <span>关系图谱</span>
-        {graphOpen ? <span className="graph-chip">当前</span> : null}
-      </button>
-
       <div className="sidebar-search">
-        <SearchIcon size={13} />
+        <SearchIcon size={14} />
         <input
           ref={searchRef}
           className="sidebar-search-input"
@@ -808,18 +781,17 @@ export function DocSidebar({
         <ul className="search-results" aria-label="搜索结果">
           {results.map((doc, index) => {
             const isMap = doc.view === 'map'
-            const usage = refUsage.get(doc.id) ?? 0
             return (
               <li key={doc.id}>
                 <button
                   type="button"
-                  className={`search-result${index === activeIndex ? ' is-active' : ''}${doc.id === currentDocId && !graphOpen ? ' is-current' : ''}`}
+                  className={`search-result${index === activeIndex ? ' is-active' : ''}${doc.id === currentDocId ? ' is-current' : ''}`}
                   title={`${titleOfDoc(doc)} · ${folderPath(folders, doc.folderId)}`}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => handlePickResult(doc)}
                 >
                   <span className={`doc-type-icon ${isMap ? 'is-map' : 'is-md'}`}>
-                    {isMap ? <MindMapIcon size={14} /> : <DocIcon size={14} />}
+                    {isMap ? <MindMapIcon size={15} /> : <DocIcon size={15} />}
                   </span>
                   <span className="search-result-main">
                     <span className="search-result-name">{titleOfDoc(doc)}</span>
@@ -827,7 +799,6 @@ export function DocSidebar({
                       {isMap ? '导图视图' : '文档视图'} · {folderPath(folders, doc.folderId)}
                     </span>
                   </span>
-                  {usage > 0 ? <span className="doc-ref-count">{usage}</span> : null}
                 </button>
               </li>
             )
@@ -882,11 +853,11 @@ export function DocSidebar({
                   <span>新建页面（导图或文档视图）开始整理内容</span>
                   <div className="sidebar-empty-actions">
                     <button type="button" className="empty-action" onClick={onCreateMindmap}>
-                      <MindMapIcon size={13} />
+                      <MindMapIcon size={14} />
                       新建导图页面
                     </button>
                     <button type="button" className="empty-action" onClick={onCreateMarkdown}>
-                      <DocIcon size={13} />
+                      <DocIcon size={14} />
                       新建文档页面
                     </button>
                   </div>
@@ -899,23 +870,8 @@ export function DocSidebar({
         </>
       )}
 
-      <button
-        type="button"
-        className={`sidebar-broken${brokenCount ? ' has-items' : ''}`}
-        onClick={onOpenBroken}
-        title="查看目标已删除或失效的引用"
-      >
-        <UnlinkIcon size={14} />
-        <span>失效引用</span>
-        {brokenCount > 0 ? (
-          <span className="sidebar-broken-count">{brokenCount}</span>
-        ) : (
-          <span className="sidebar-broken-ok">无</span>
-        )}
-      </button>
-
       <p className="sidebar-foot">
-        Alt+U 变成引用、Alt+I 新建文档页面；拖动页面到文件夹，或使用「移动」菜单。Ctrl+K 搜索标题。
+        拖动页面到文件夹，或使用「移动」菜单；Ctrl+K 搜索标题。
       </p>
     </aside>
   )

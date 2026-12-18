@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { DatabaseIcon, GraphIcon, HelpIcon, SettingsIcon, UnlinkIcon } from './icons'
+import { DatabaseIcon, HelpIcon, SettingsIcon } from './icons'
 import { CloseIcon, KnowledgeBaseIcon, NoteIcon } from './brand-icons'
 
 export type RailSection = 'ray' | 'kb' | 'notes'
@@ -8,14 +8,11 @@ export type RailSection = 'ray' | 'kb' | 'notes'
 interface RibbonProps {
   section: RailSection
   sidebarCollapsed: boolean
-  brokenCount: number
   /** 当前仓库名，显示在菜单里 */
   vaultName: string
   onSection: (section: RailSection) => void
   onSettings: () => void
   onLibraryFile: () => void
-  onGraph: () => void
-  onBroken: () => void
   onHelp: () => void
   onVaults: () => void
   onToggleSidebar: () => void
@@ -60,13 +57,10 @@ const MenuIcon = ({ size = 18 }: { size?: number }) => (
 export function Ribbon({
   section,
   sidebarCollapsed,
-  brokenCount,
   vaultName,
   onSection,
   onSettings,
   onLibraryFile,
-  onGraph,
-  onBroken,
   onHelp,
   onVaults,
   onToggleSidebar,
@@ -157,15 +151,6 @@ export function Ribbon({
             <button type="button" className="rail-menu-item" role="menuitem" onClick={pick(onToggleSidebar)}>
               <NoteIcon size={14} />
               {sidebarCollapsed ? '展开列表栏' : '收起列表栏'}
-            </button>
-            <button type="button" className="rail-menu-item" role="menuitem" onClick={pick(onGraph)}>
-              <GraphIcon size={14} />
-              关系图谱
-            </button>
-            <button type="button" className="rail-menu-item" role="menuitem" onClick={pick(onBroken)}>
-              <UnlinkIcon size={14} />
-              失效引用
-              <span className="rail-menu-count">{brokenCount}</span>
             </button>
             <button type="button" className="rail-menu-item" role="menuitem" onClick={pick(onLibraryFile)}>
               <DatabaseIcon size={14} />

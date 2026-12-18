@@ -2,8 +2,8 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import type { ProxyOptions } from 'vite'
 import type { Plugin } from 'vite'
-import { HttpsProxyAgent } from 'https-proxy-agent'
 import { PROVIDER_PRESETS, proxyTargetOf } from './src/lib/model-providers.ts'
+import { upstreamAgentFor } from './server/upstream-proxy.ts'
 import { fileServiceHandler } from './server/file-service.ts'
 import { mcpSnapshotHandler } from './server/mcp-snapshot.ts'
 
@@ -16,10 +16,9 @@ import { mcpSnapshotHandler } from './server/mcp-snapshot.ts'
  * 只转发 src/lib/model-providers.ts 里登记的服务商前缀（白名单），
  * 未登记的路径不会被转发，避免 dev server 变成任意地址的开放代理。
  *
- * 部分受限网络需要通过环境变量 HTTPS_PROXY 出网；这里只读取地址，不打印任何请求头或 key。
+ * 受限网络下由 server/upstream-proxy.ts 统一决定是否经 HTTPS_PROXY 出网，
+ * 并保证本机 / 内网地址直连；这里只读取地址，不打印任何请求头或 key。
  */
-const upstreamProxy = process.env.HTTPS_PROXY || process.env.https_proxy
-const proxyAgent = upstreamProxy ? new HttpsProxyAgent(upstreamProxy) : undefined
 
 /** 白名单前缀，用于拦截未登记的 /model-proxy 路径 */
 const allowedProxyPrefixes = PROVIDER_PRESETS.map((preset) => preset.proxyPrefix).filter(Boolean)
@@ -98,12 +97,13 @@ const modelProxy: Record<string, ProxyOptions> = {}
 for (const preset of PROVIDER_PRESETS) {
   if (!preset.proxyPrefix) continue
   const prefix = preset.proxyPrefix
+  const target = proxyTargetOf(preset)
   modelProxy[prefix] = {
-    target: proxyTargetOf(preset),
+    target,
     changeOrigin: true,
     secure: true,
     ws: false,
-    agent: proxyAgent,
+    agent: upstreamAgentFor(target),
     rewrite: (path: string) => (path.startsWith(prefix) ? path.slice(prefix.length) : path),
   }
 }

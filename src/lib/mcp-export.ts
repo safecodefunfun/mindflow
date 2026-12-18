@@ -1,7 +1,7 @@
 import { getKbMetas } from './kb-meta'
 import { listChunks, listSources } from './kb-store'
 import type { KbChunk, KbSource } from './kb-types'
-import { eachRef, LIBRARY_KEY, VAULTS_KEY, vaultKeyOf, VAULT_KEY } from './library'
+import { LIBRARY_KEY, VAULTS_KEY, vaultKeyOf, VAULT_KEY } from './library'
 import { parseLibrary } from './vault'
 import type { VaultData } from './vault'
 import type { Block, Library, Page } from '../types'
@@ -105,12 +105,6 @@ export async function buildMcpSnapshot(): Promise<McpSnapshot> {
   const livePages = currentVaultPages()
   const pages = (livePages ?? collectPages(library, vault)).map((page) => {
     const text = page.root ? blockText(page.root) : ''
-    const refs: Array<{ docId: string; title?: string }> = []
-    if (page.root) {
-      eachRef(page.root, (_node, ref) => {
-        refs.push({ docId: ref.docId })
-      })
-    }
     return {
       id: page.id,
       title: page.title,
@@ -118,7 +112,6 @@ export async function buildMcpSnapshot(): Promise<McpSnapshot> {
       tags: (page as unknown as { tags?: string[] }).tags ?? [],
       createdAt: (page as unknown as { createdAt?: number }).createdAt,
       updatedAt: (page as unknown as { updatedAt?: number }).updatedAt,
-      refs,
     }
   })
 
