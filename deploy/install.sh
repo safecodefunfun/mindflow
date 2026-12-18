@@ -53,8 +53,12 @@ echo "$PAYLOAD" | base64 -d | tar -xzf - -C "$APP_DIR"
 
 # ---------------------------------------------------------------- 访问令牌（幂等）
 TOKEN="${SYNC_TOKEN:-}"
+# 令牌可能在上次写入的主服务文件里，也可能在旧版的 drop-in 里，两处都要找
+if [ -z "$TOKEN" ] && [ -f "/etc/systemd/system/${UNIT}.service" ]; then
+  TOKEN=$(sed -n 's/^Environment=SYNC_TOKEN=//p' "/etc/systemd/system/${UNIT}.service" | head -n 1 | tr -d '"' || true)
+fi
 if [ -z "$TOKEN" ] && [ -f "$DROPIN" ]; then
-  TOKEN=$(sed -n 's/^Environment=SYNC_TOKEN=//p' "$DROPIN" | head -n 1 | tr -d '"'\'' ')
+  TOKEN=$(sed -n 's/^Environment=SYNC_TOKEN=//p' "$DROPIN" | head -n 1 | tr -d '"' || true)
 fi
 if [ -z "$TOKEN" ]; then
   if command -v openssl >/dev/null 2>&1; then
@@ -125,23 +129,30 @@ code_file=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "X-File-Name: prob
 say "自测：/sync-api/meta HTTP ${code_sync} · /file-api/files HTTP ${code_file}"
 
 # ---------------------------------------------------------------- 公网地址
+# 只探测 IPv4：云主机常同时有 IPv6，用户通常用 IPv4 访问，给出 IPv6 反而连不上
 HOST="${PUBLIC_HOST:-}"
 if [ -z "$HOST" ]; then
-  HOST=$(curl -fsS --max-time 4 https://api.ipify.org 2>/dev/null || true)
+  HOST=$(curl -4 -fsS --max-time 4 https://api.ipify.org 2>/dev/null || true)
 fi
 if [ -z "$HOST" ]; then
-  HOST=$(curl -fsS --max-time 4 https://ifconfig.me 2>/dev/null || true)
+  HOST=$(curl -4 -fsS --max-time 4 https://ifconfig.me 2>/dev/null || true)
 fi
 if [ -z "$HOST" ]; then
-  HOST=$(hostname -I 2>/dev/null | awk '{print $1}')
-  say "未能获取公网 IP，暂用内网地址，请手动替换为服务器的公网 IP"
+  HOST=$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9]+\.' | head -n 1)
+  say "未能获取公网 IPv4，暂用内网地址，请用 PUBLIC_HOST=<公网IP> 重新执行"
 fi
 [ -n "$HOST" ] || { say "无法确定服务器地址，请用 PUBLIC_HOST=<公网IP> 重新执行"; exit 1; }
 
+# IPv6 字面量放进 URL 必须加方括号
+case "$HOST" in
+  *:*) HOST_URL="[${HOST}]" ;;
+  *) HOST_URL="$HOST" ;;
+esac
+
 if [ "$PORT" = "80" ]; then
-  BASE="http://${HOST}/sync-api"
+  BASE="http://${HOST_URL}/sync-api"
 else
-  BASE="http://${HOST}:${PORT}/sync-api"
+  BASE="http://${HOST_URL}:${PORT}/sync-api"
 fi
 
 CODE=$(printf '{"u":"%s","t":"%s"}' "$BASE" "$TOKEN" | base64 | tr -d '\n' | tr '+/' '-_' | tr -d '=')
