@@ -66,10 +66,14 @@ adb shell am start -n com.mindflow.app/.MainActivity
 | --- | --- | --- | --- | --- |
 | Compact | < 600dp | 底部导航（Ray / 知识库 / 页面）+ 顶栏抽屉入口 | 单栏，页面列表在 `ModalNavigationDrawer` | `CompactLayout` |
 | Medium | 600–839dp | 左侧 NavigationRail | 页面列表（280dp）+ 内容双栏 | `MediumLayout` |
-| Expanded | 840–1199dp | 左侧 NavigationRail | 列表（296dp）+ 内容 + 块详情/关系栏（288dp） | `ExpandedLayout` |
+| Expanded·双栏 | 840–999dp | 左侧 NavigationRail | 列表（272dp）+ 内容；属性栏默认收起，内容区标题行「属性面板」按钮可展开（展开后 248dp） | `ExpandedLayout` |
+| Expanded·三栏 | 1000–1199dp | 左侧 NavigationRail | 列表（272dp）+ 内容 + 块详情/关系栏（240/288dp） | `ExpandedLayout` |
 | Large | ≥ 1200dp | 展开式 Rail（带文字标签） | 列表（312dp）+ 导图与文档并排 | `LargeLayout` |
 | 折叠屏（竖直铰链） | 任意 | Rail | 列表 / 铰链 / 内容，宽度按铰链位置分配 | `FoldColumnsLayout` |
 | 折叠屏（水平铰链） | 任意 | Rail | 上半内容 + 铰链 + 下半占位 | `FoldRowsLayout` |
+
+> 三栏阈值取 1000dp（而不是 Material 默认的 840dp）：840–999dp 下若强行三栏，内容区只剩 250–390dp，
+> 导图与后续编辑器都会被压得过窄。因此该区间降级为双栏，把属性/关系栏做成可折叠面板；≥1000dp 才固定三栏。
 
 宽度来源：`LocalConfiguration.screenWidthDp`（多窗口下即窗口宽度），断点换算在
 `ui/adaptive/Adaptive.kt` 的 `Breakpoint.of(widthDp)`。折叠信息由
@@ -109,7 +113,10 @@ cd android && ./gradlew :app:assembleDebug
 - `compact_long_press_menu`：长按节点弹出菜单并点击「添加子块」
 - `compact_pinch_zoom`：双指外扩后缩放比例变化，缩放按钮可用
 - `medium_tablet`：800×1280dp，校验 Rail + 双栏
-- `expanded_tablet`：1000×700dp，校验块详情栏
+- `expanded_840_two_panes_inspector_collapsed`：840×900dp，校验双栏且无属性栏
+- `expanded_900_inspector_expand`：900×900dp，校验点击「属性面板」后展开属性栏
+- `expanded_999_two_panes_inspector_collapsed`：999×900dp，校验仍为双栏
+- `expanded_1000_three_panes`：1000×700dp，校验自动三栏且无切换按钮
 - `large_desktop`：1280×860dp，校验导图 + 文档并排
 - `fold_vertical_split`：注入 28dp 铰链，校验左右分栏
 
@@ -124,16 +131,19 @@ cd android && ./gradlew :app:assembleDebug
 | 手机长按菜单 | 411×891dp / xxhdpi | 通过：长按弹出菜单，点击后提示条显示执行结果 | [compact-node-action](screenshots/compact-node-action.png) |
 | 手机双指缩放 | 411×891dp / xxhdpi | 通过：双指外扩后缩放从 58% 变为 220% | [compact-pinched](screenshots/compact-pinched.png) |
 | 平板 Medium | 800×1280dp / xhdpi | 通过：Rail + 列表 + 内容双栏，导图 62% | [medium-tablet](screenshots/medium-tablet.png) |
-| 平板 Expanded | 1000×700dp / xhdpi | 通过：三栏，块详情栏显示属性 / 关系 / 失效引用 | [expanded-tablet](screenshots/expanded-tablet.png) |
+| 平板 840dp | 840×900dp / xhdpi | 通过：双栏，属性栏默认收起，标题行出现「属性面板」按钮 | [expanded-840-collapsed](screenshots/expanded-840-collapsed.png) |
+| 平板 900dp | 900×900dp / xhdpi | 通过：点击「属性面板」展开块详情栏，再次点击可收起 | [expanded-900-inspector-open](screenshots/expanded-900-inspector-open.png) |
+| 平板 999dp | 999×900dp / xhdpi | 通过：仍为双栏，未自动显示三栏 | [expanded-999-collapsed](screenshots/expanded-999-collapsed.png) |
+| 平板 1000dp | 1000×700dp / xhdpi | 通过：自动三栏，无「属性面板」切换按钮 | [expanded-1000-three-panes](screenshots/expanded-1000-three-panes.png) |
 | 大屏 Large | 1280×860dp / xhdpi | 通过：展开式 Rail + 列表 + 导图与文档并排 | [large-desktop](screenshots/large-desktop.png) |
 | 折叠屏分栏 | 900×1000dp / xhdpi，注入 28dp 竖直铰链 | 通过：列表 / 铰链带 / 内容三段式 | [fold-vertical](screenshots/fold-vertical.png) |
 
-构建：`assembleDebug` 通过，APK 约 16.6 MB；单元测试 7/7 通过。
+构建：`assembleDebug` 通过，APK 约 16.6 MB；单元测试 10/10 通过。
 
 ## 6. 已知限制与问题（阶段 0 结论）
 
-1. **840–999dp 三栏偏挤**：列表 272dp + 属性栏 240dp 后，内容区只剩约 390dp（840dp 时约 250dp），导图需要缩到约 50% 才能看全。
-   建议产品/架构确认：这一区间是否改为「列表 + 内容」双栏，把属性栏做成可折叠抽屉；或推迟到 ≥1000dp 再显示三栏。
+1. **已按双栏 + 可折叠属性栏调整**：840–999dp 默认只显示列表 + 内容，属性/关系栏由标题行「属性面板」按钮展开（248dp）。
+   该区间展开属性栏后内容区约 237dp（840dp 时），属于用户主动操作，仍偏窄；若后续接入块编辑器，建议在窄区间用底部抽屉或全屏属性页替代。
 2. **大屏并排双视图**：Large 断点下导图与文档各占一半，导图缩放约 60%，节点正文字号偏小；后续需要「语义缩放」（缩放时隐藏块正文行）。
 3. **折叠屏仅注入验证**：没有真机/模拟器（容器无 `/dev/kvm`），`isSeparating` 与铰链宽度是构造数据；
    水平铰链只做了上下分区的占位提示，下半屏内容策略未定义。

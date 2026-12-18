@@ -35,6 +35,9 @@ class MindFlowState {
     var debugTier by mutableStateOf<String?>(null)
     var newPageSeq by mutableStateOf(0)
 
+    /** 840–999dp 双栏下属性栏的展开状态，默认收起 */
+    var inspectorOpen by mutableStateOf(false)
+
     val pages = mutableStateListOf<Page>().apply { addAll(DemoData.pages) }
 
     val folders: List<PageFolder>

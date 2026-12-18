@@ -119,7 +119,7 @@ fun InspectorPane(
                 .padding(16.dp),
         ) {
             Text("块详情", style = MaterialTheme.typography.titleSmall, color = Ink)
-            Text("当前断点追加的上下文栏", fontSize = 10.sp, color = Ink3, modifier = Modifier.padding(top = 2.dp))
+            Text("属性与关系面板", fontSize = 10.sp, color = Ink3, modifier = Modifier.padding(top = 2.dp))
 
             Surface(
                 color = Surface,

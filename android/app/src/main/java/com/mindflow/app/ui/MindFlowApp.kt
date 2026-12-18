@@ -178,18 +178,34 @@ private fun MediumLayout(state: MindFlowState) {
 @Composable
 private fun ExpandedLayout(state: MindFlowState) {
     val widthDp = rememberWindowWidthDp()
+    // 840–999dp 只显示「列表 + 内容」双栏，属性栏改为可折叠；≥1000dp 才固定三栏
+    val threePanes = widthDp >= 1000
     AdaptiveRow {
         AppRail(section = state.section, onSection = { state.section = it }, expanded = false)
         VerticalDivider(color = Divider)
         PageListPane(state = state, modifier = Modifier.width(272.dp))
         VerticalDivider(color = Divider)
-        SectionBody(state = state, page = state.currentPage, compact = false, modifier = Modifier.weight(1f))
-        if (state.section == NavSection.Pages) {
+        SectionBody(
+            state = state,
+            page = state.currentPage,
+            compact = false,
+            showInspectorToggle = state.section == NavSection.Pages && !threePanes,
+            inspectorOpen = state.inspectorOpen,
+            onToggleInspector = { state.inspectorOpen = !state.inspectorOpen },
+            modifier = Modifier.weight(1f),
+        )
+        if (state.section == NavSection.Pages && (threePanes || state.inspectorOpen)) {
             VerticalDivider(color = Divider)
             InspectorPane(
                 page = state.currentPage,
                 blockId = state.selectedBlockId,
-                modifier = Modifier.width(if (widthDp >= 1040) 288.dp else 240.dp),
+                modifier = Modifier.width(
+                    when {
+                        !threePanes -> 248.dp
+                        widthDp >= 1040 -> 288.dp
+                        else -> 240.dp
+                    },
+                ),
             )
         }
     }
@@ -303,6 +319,9 @@ private fun SectionBody(
     page: Page,
     compact: Boolean,
     splitContent: Boolean = false,
+    showInspectorToggle: Boolean = false,
+    inspectorOpen: Boolean = false,
+    onToggleInspector: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     when (state.section) {
@@ -314,6 +333,9 @@ private fun SectionBody(
             onSelectBlock = { state.selectedBlockId = it },
             compact = compact,
             split = splitContent,
+            showInspectorToggle = showInspectorToggle,
+            inspectorOpen = inspectorOpen,
+            onToggleInspector = onToggleInspector,
             debugTier = state.debugTier,
             onDebugTier = { state.debugTier = it },
             modifier = modifier,

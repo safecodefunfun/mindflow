@@ -34,8 +34,10 @@ import androidx.compose.material.icons.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.FormatStrikethrough
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.filled.ViewSidebar
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.ViewSidebar
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -89,6 +91,9 @@ fun PageContentPane(
     onSelectBlock: (String?) -> Unit,
     compact: Boolean,
     split: Boolean,
+    showInspectorToggle: Boolean = false,
+    inspectorOpen: Boolean = false,
+    onToggleInspector: () -> Unit = {},
     debugTier: String?,
     onDebugTier: (String?) -> Unit,
     modifier: Modifier = Modifier,
@@ -112,6 +117,20 @@ fun PageContentPane(
                 if (split) {
                     Pill(text = "Large 断点 · 导图 + 文档并排", color = AccentDeep, background = AccentSoft)
                     Spacer(Modifier.width(6.dp))
+                }
+                if (showInspectorToggle) {
+                    IconButton(onClick = onToggleInspector, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            imageVector = if (inspectorOpen) {
+                                Icons.Filled.ViewSidebar
+                            } else {
+                                Icons.Outlined.ViewSidebar
+                            },
+                            contentDescription = "属性面板",
+                            tint = if (inspectorOpen) Accent else Ink3,
+                            modifier = Modifier.size(17.dp),
+                        )
+                    }
                 }
                 IconButton(onClick = { debugMenuOpen = true }, modifier = Modifier.size(32.dp)) {
                     Icon(Icons.Outlined.Tune, contentDescription = "布局调试", tint = Ink3, modifier = Modifier.size(17.dp))

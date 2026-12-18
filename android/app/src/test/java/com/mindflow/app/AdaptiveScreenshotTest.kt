@@ -142,12 +142,46 @@ class AdaptiveScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "w840dp-h900dp-xhdpi")
+    fun expanded_840_two_panes_inspector_collapsed() {
+        rule.setContent { MindFlowTheme { MindFlowApp() } }
+        rule.waitForIdle()
+        rule.onNodeWithText("MindFlow 库").assertExists()
+        rule.onNodeWithText("块详情").assertDoesNotExist()
+        rule.onNodeWithContentDescription("属性面板").assertExists()
+        capture("expanded-840-collapsed")
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h900dp-xhdpi")
+    fun expanded_900_inspector_expand() {
+        rule.setContent { MindFlowTheme { MindFlowApp() } }
+        rule.waitForIdle()
+        rule.onNodeWithText("块详情").assertDoesNotExist()
+        rule.onNodeWithContentDescription("属性面板").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("块详情").assertExists()
+        capture("expanded-900-inspector-open")
+    }
+
+    @Test
+    @Config(qualifiers = "w999dp-h900dp-xhdpi")
+    fun expanded_999_two_panes_inspector_collapsed() {
+        rule.setContent { MindFlowTheme { MindFlowApp() } }
+        rule.waitForIdle()
+        rule.onNodeWithText("块详情").assertDoesNotExist()
+        rule.onNodeWithContentDescription("属性面板").assertExists()
+        capture("expanded-999-collapsed")
+    }
+
+    @Test
     @Config(qualifiers = "w1000dp-h700dp-xhdpi")
-    fun expanded_tablet() {
+    fun expanded_1000_three_panes() {
         rule.setContent { MindFlowTheme { MindFlowApp() } }
         rule.waitForIdle()
         rule.onNodeWithText("块详情").assertExists()
-        capture("expanded-tablet")
+        rule.onNodeWithContentDescription("属性面板").assertDoesNotExist()
+        capture("expanded-1000-three-panes")
     }
 
     @Test
