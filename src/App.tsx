@@ -220,6 +220,8 @@ function App() {
   const [kbPickNode, setKbPickNode] = useState<{ docId: string; nodeId: string } | null>(null)
 
   const mainDoc = currentDocOf(lib)
+  const currentVaultName =
+    vaults.vaults.find((vault) => vault.id === vaults.currentId)?.name ?? '我的笔记'
   const splitDoc = splitDocId ? findDoc(lib, splitDocId) ?? null : null
   const doc = activePane === 'split' && splitDoc ? splitDoc : mainDoc
   const activeDocIdRef = useRef(doc.id)
@@ -2246,9 +2248,7 @@ function App() {
       <Ribbon
         section={section}
         sidebarCollapsed={sidebarCollapsed}
-        vaultName={
-          vaults.vaults.find((vault) => vault.id === vaults.currentId)?.name ?? '我的笔记'
-        }
+        vaultName={currentVaultName}
         onSection={pickSection}
         onHelp={() => setHelpOpen(true)}
         onSettings={() => setSettingsPageOpen(true)}
