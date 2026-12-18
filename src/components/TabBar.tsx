@@ -68,7 +68,7 @@ export function TabBar({
           disabled={!canBack}
           onClick={onBack}
         >
-          <ArrowLeftIcon size={14} />
+          <ArrowLeftIcon size={16} />
         </button>
         <button
           type="button"
@@ -77,7 +77,7 @@ export function TabBar({
           disabled={!canForward}
           onClick={onForward}
         >
-          <ArrowRightIcon size={14} />
+          <ArrowRightIcon size={16} />
         </button>
       </div>
 
@@ -99,11 +99,11 @@ export function TabBar({
           >
             <span className="tab-icon" aria-hidden="true">
               {tab.view === 'map' ? (
-                <MindMapIcon size={12} />
+                <MindMapIcon size={15} />
               ) : tab.view === 'kb' ? (
-                <DatabaseIcon size={12} />
+                <DatabaseIcon size={15} />
               ) : (
-                <FilePlusIcon size={12} />
+                <FilePlusIcon size={15} />
               )}
             </span>
             <span className="tab-title">{tab.title || '未命名'}</span>
@@ -116,12 +116,12 @@ export function TabBar({
                 onClose(tab.id)
               }}
             >
-              <CloseIcon size={11} />
+              <CloseIcon size={13} />
             </button>
           </div>
         ))}
         <button type="button" className="tab-new" title="新建文档页面" onClick={onNew}>
-          <PlusIcon size={13} />
+          <PlusIcon size={15} />
         </button>
       </div>
 
@@ -133,7 +133,7 @@ export function TabBar({
           aria-pressed={splitOpen}
           onClick={onToggleSplit}
         >
-          <ColumnsIcon size={14} />
+          <ColumnsIcon size={16} />
         </button>
       ) : null}
     </div>

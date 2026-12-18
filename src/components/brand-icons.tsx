@@ -15,7 +15,8 @@ function base({ size = 16, ...rest }: BrandIconProps) {
     viewBox: '0 0 24 24',
     fill: 'none',
     stroke: 'currentColor',
-    strokeWidth: 1.5,
+    // 小尺寸显示时 1.5 会被缩到 1px 以下，做一点光学补偿；24 以上仍保持品牌 1.5
+    strokeWidth: size <= 22 ? 1.7 : 1.5,
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
     'aria-hidden': true,

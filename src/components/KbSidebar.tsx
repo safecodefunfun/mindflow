@@ -63,7 +63,7 @@ export function KbSidebar({
           aria-label="收起列表栏"
           onClick={onCollapse}
         >
-          <ChevronLeftIcon size={16} />
+          <ChevronLeftIcon size={20} />
         </button>
         <span className="sidebar-title">知识库</span>
         <span className="sidebar-actions">
@@ -74,7 +74,7 @@ export function KbSidebar({
             aria-label="新建知识库"
             onClick={onCreate}
           >
-            <PlusIcon size={16} />
+            <PlusIcon size={20} />
           </button>
         </span>
       </div>
@@ -122,9 +122,9 @@ export function KbSidebar({
                       >
                         <span className="kb-tree-icon">
                           {kb.cover ? (
-                            <KbCover cover={kb.cover} size={22} className="kb-tree-cover" />
+                            <KbCover cover={kb.cover} size={24} className="kb-tree-cover" />
                           ) : (
-                            <DatabaseIcon size={16} />
+                            <DatabaseIcon size={20} />
                           )}
                         </span>
                         <span className="kb-tree-text">
@@ -142,7 +142,7 @@ export function KbSidebar({
                           aria-label="重命名"
                           onClick={() => startRename(kb)}
                         >
-                          <EditIcon size={14} />
+                          <EditIcon size={16} />
                         </button>
                         <button
                           type="button"
@@ -151,7 +151,7 @@ export function KbSidebar({
                           aria-label="删除知识库"
                           onClick={() => onDelete(kb.id)}
                         >
-                          <TrashIcon size={14} />
+                          <TrashIcon size={16} />
                         </button>
                       </span>
                     </>
@@ -162,7 +162,7 @@ export function KbSidebar({
           </ul>
         ) : (
           <div className="kb-side-empty">
-            <DatabaseIcon size={20} />
+            <DatabaseIcon size={24} />
             <p>还没有知识库</p>
             <span>新建后可以导入 PDF、Word、网页或粘贴文本</span>
           </div>

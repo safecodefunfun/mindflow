@@ -69,6 +69,7 @@ import { StatusBar } from './components/StatusBar'
 import { MarkdownReadingView } from './components/MarkdownReadingView'
 import { KnowledgeBaseView } from './components/KnowledgeBaseView'
 import { SettingsModal } from './components/SettingsModal'
+import { SettingsView } from './components/SettingsView'
 import { VaultModal } from './components/VaultModal'
 import { VaultSetup } from './components/VaultSetup'
 import { KbPickerModal } from './components/KbPickerModal'
@@ -214,6 +215,7 @@ function App() {
   const activeKbIdRef = useRef(activeKbId)
   activeKbIdRef.current = activeKbId
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsPageOpen, setSettingsPageOpen] = useState(false)
   const [modelVersion, setModelVersion] = useState(0)
   const [kbPickNode, setKbPickNode] = useState<{ docId: string; nodeId: string } | null>(null)
 
@@ -2127,6 +2129,7 @@ function App() {
 
   /** 左侧栏入口：Ray / 知识库 / 笔记，切换时展开列表栏并收起浮层 */
   const pickSection = (next: RailSection) => {
+    setSettingsPageOpen(false)
     setSidebarCollapsed(false)
     setHelpOpen(false)
     if (next === 'ray') {
@@ -2248,7 +2251,7 @@ function App() {
         }
         onSection={pickSection}
         onHelp={() => setHelpOpen(true)}
-        onSettings={() => setSettingsOpen(true)}
+        onSettings={() => setSettingsPageOpen(true)}
         onLibraryFile={() => setLibraryFileOpen(true)}
         onVaults={() => setVaultOpen(true)}
         onToggleSidebar={() => setSidebarCollapsed((value) => !value)}
@@ -2295,7 +2298,7 @@ function App() {
                 disabled={!canUndo}
                 onClick={undo}
               >
-                <UndoIcon size={16} />
+                <UndoIcon size={18} />
               </button>
               <button
                 type="button"
@@ -2304,16 +2307,16 @@ function App() {
                 disabled={!canRedo}
                 onClick={redo}
               >
-                <RedoIcon size={16} />
+                <RedoIcon size={18} />
               </button>
             </div>
           ) : null}
           <button type="button" className="ghost-btn hide-sm" onClick={createMindmap} title="新建思维导图">
-            <MindMapIcon size={15} />
+            <MindMapIcon size={18} />
             新建导图
           </button>
           <button type="button" className="ghost-btn hide-sm" onClick={() => createMarkdown()} title="新建文档页面">
-            <FilePlusIcon size={15} />
+            <FilePlusIcon size={18} />
             新建文档
           </button>
           {!activeKb && tabs.length > 0 && doc.view === 'document' ? (
@@ -2323,7 +2326,7 @@ function App() {
               title={reading ? '切换到编辑模式' : '切换到阅读模式'}
               onClick={toggleReading}
             >
-              <BookOpenIcon size={15} />
+              <BookOpenIcon size={18} />
               {reading ? '编辑' : '阅读'}
             </button>
           ) : null}
@@ -2374,7 +2377,7 @@ function App() {
               aria-label="展开列表栏"
               onClick={() => setSidebarCollapsed(false)}
             >
-              <ColumnsIcon size={15} />
+              <ColumnsIcon size={18} />
             </button>
           ) : null}
           {section === 'notes' ? (
@@ -2422,7 +2425,7 @@ function App() {
                   <p>新建一个知识库，导入 PDF / Word / Markdown / 网页或粘贴文本，Ray 会带引用回答。</p>
                   <div className="empty-actions">
                     <button type="button" className="primary-btn" onClick={() => setCreateKbOpen(true)}>
-                      <DatabaseIcon size={15} />
+                      <DatabaseIcon size={18} />
                       新建知识库
                     </button>
                   </div>
@@ -2443,15 +2446,15 @@ function App() {
                 <p>从左侧列表选择一个页面，或新建导图页面 / 文档页面 / 知识库开始。</p>
                 <div className="empty-actions">
                   <button type="button" className="primary-btn" onClick={createMindmap}>
-                    <MindMapIcon size={15} />
+                    <MindMapIcon size={18} />
                     新建导图页面
                   </button>
                   <button type="button" className="ghost-btn" onClick={() => createMarkdown()}>
-                    <FilePlusIcon size={15} />
+                    <FilePlusIcon size={18} />
                     新建文档页面
                   </button>
                   <button type="button" className="ghost-btn" onClick={() => setCreateKbOpen(true)}>
-                    <DatabaseIcon size={15} />
+                    <DatabaseIcon size={18} />
                     新建知识库
                   </button>
                 </div>
@@ -2491,7 +2494,7 @@ function App() {
                   <div className="pane-head">
                     <span>{titleOfDoc(splitDoc)}</span>
                     <button type="button" className="pane-close" title="关闭分屏" onClick={toggleSplit}>
-                      <CloseIcon size={12} />
+                      <CloseIcon size={14} />
                     </button>
                   </div>
                   {renderPane(splitDoc)}
@@ -2522,6 +2525,18 @@ function App() {
           ) : null}
         </div>
       </div>
+      {settingsPageOpen ? (
+        <SettingsView
+          onClose={() => setSettingsPageOpen(false)}
+          onOpenModel={() => setSettingsOpen(true)}
+          onOpenSync={() => setSettingsOpen(true)}
+          onOpenHelp={() => setHelpOpen(true)}
+          onToast={showToast}
+          noteMode={noteMode}
+          onNoteModeChange={changeNoteMode}
+          modelVersion={modelVersion}
+        />
+      ) : null}
       </div>
 
       {notePick ? (

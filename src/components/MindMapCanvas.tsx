@@ -444,11 +444,11 @@ export function MindMapCanvas({
           }}
         >
           <button type="button" className="tool-btn" title="添加子节点（Tab）" onClick={() => onAddChild(selectedNode.id)}>
-            <PlusIcon size={13} />
+            <PlusIcon size={16} />
             <span>子节点</span>
           </button>
           <button type="button" className="tool-btn" title="添加同级节点（Enter）" onClick={() => onAddSibling(selectedNode.id)}>
-            <PlusIcon size={13} />
+            <PlusIcon size={16} />
             <span>同级</span>
           </button>
           <button
@@ -457,7 +457,7 @@ export function MindMapCanvas({
             title="把节点及子节点加入知识库"
             onClick={() => onAddToKb(selectedNode.id)}
           >
-            <DatabaseIcon size={15} />
+            <DatabaseIcon size={17} />
           </button>
           <span className="tool-sep" />
           <button
@@ -467,7 +467,7 @@ export function MindMapCanvas({
             disabled={!selectedNode.hasChildren}
             onClick={() => onToggle(selectedNode.id)}
           >
-            {selectedNode.node.collapsed ? <ChevronRightIcon size={15} /> : <ChevronDownIcon size={15} />}
+            {selectedNode.node.collapsed ? <ChevronRightIcon size={17} /> : <ChevronDownIcon size={17} />}
           </button>
           <span className="tool-sep" />
           <button
@@ -477,7 +477,7 @@ export function MindMapCanvas({
             disabled={!selectedNode.parentId}
             onClick={() => onDelete(selectedNode.id)}
           >
-            <TrashIcon size={15} />
+            <TrashIcon size={17} />
           </button>
         </div>
       ) : null}
@@ -488,7 +488,7 @@ export function MindMapCanvas({
 
       <div className="zoom-bar">
         <button type="button" className="zoom-btn" title="缩小" onClick={() => zoomBy(1 / 1.2)}>
-          <MinusIcon size={14} />
+          <MinusIcon size={16} />
         </button>
         <button
           type="button"
@@ -499,11 +499,11 @@ export function MindMapCanvas({
           {Math.round(view.k * 100)}%
         </button>
         <button type="button" className="zoom-btn" title="放大" onClick={() => zoomBy(1.2)}>
-          <PlusIcon size={14} />
+          <PlusIcon size={16} />
         </button>
         <span className="zoom-sep" />
         <button type="button" className="zoom-btn" title="适应画布" onClick={() => fit()}>
-          <FitIcon size={14} />
+          <FitIcon size={16} />
         </button>
       </div>
     </div>

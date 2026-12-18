@@ -176,15 +176,15 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
       <div
         className="modal kb-settings-modal"
         role="dialog"
-        aria-label="设置"
+        aria-label="模型与同步"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="modal-head">
           <div>
             <h2>
-              <SettingsIcon size={16} /> 设置
+              <SettingsIcon size={18} /> 模型与同步
             </h2>
-            <p className="modal-sub">模型连接与服务器同步 · key / 令牌只保存在本机</p>
+            <p className="modal-sub">配置 AI 模型与服务器同步 · key / 令牌只保存在本机</p>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="关闭">
             <CloseIcon size={15} />

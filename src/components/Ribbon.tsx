@@ -113,12 +113,12 @@ export function Ribbon({
         {item(
           'ray',
           'Ray',
-          <img src="/brand/ray/svg/ray-avatar-dark.svg" width={22} height={22} alt="" />,
+          <img src="/brand/ray/svg/ray-avatar-dark.svg" width={24} height={24} alt="" />,
           'Ray · 知识库检索问答',
-          <img src="/brand/ray/svg/ray-avatar.svg" width={22} height={22} alt="" />,
+          <img src="/brand/ray/svg/ray-avatar.svg" width={24} height={24} alt="" />,
         )}
-        {item('kb', '知识库', <KnowledgeBaseIcon size={22} />, '知识库')}
-        {item('notes', '笔记', <NoteIcon size={22} />, '笔记 · 导图页面与文档页面')}
+        {item('kb', '知识库', <KnowledgeBaseIcon size={24} />, '知识库')}
+        {item('notes', '笔记', <NoteIcon size={24} />, '笔记 · 导图页面与文档页面')}
       </div>
 
       <span className="rail-spacer" />
@@ -157,8 +157,8 @@ export function Ribbon({
               库文件导入 / 导出
             </button>
             <button type="button" className="rail-menu-item" role="menuitem" onClick={pick(onSettings)}>
-              <SettingsIcon size={14} />
-              模型设置
+              <SettingsIcon size={16} />
+              设置
             </button>
             <button type="button" className="rail-menu-item" role="menuitem" onClick={pick(onHelp)}>
               <HelpIcon size={14} />

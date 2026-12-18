@@ -42,7 +42,8 @@ function base({ size = 16, ...rest }: IconProps) {
     viewBox: '0 0 24 24',
     fill: 'none',
     stroke: 'currentColor',
-    strokeWidth: 1.5,
+    // 与品牌图标保持一致：小尺寸加一点描边，避免看起来发虚
+    strokeWidth: size <= 22 ? 1.7 : 1.5,
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
     ...rest,
