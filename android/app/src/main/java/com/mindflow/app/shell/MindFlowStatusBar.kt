@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mindflow.designsystem.theme.MindFlowTheme
-import com.mindflow.core.model.PageView
 
 /**
  * 底部状态栏，对齐 PC 端 `.statusbar`：
@@ -25,10 +24,7 @@ import com.mindflow.core.model.PageView
  */
 @Composable
 fun MindFlowStatusBar(
-    view: PageView,
-    words: Int,
-    chars: Int,
-    blocks: Int,
+    leftText: String,
     modifier: Modifier = Modifier,
 ) {
     val colors = MindFlowTheme.colors
@@ -52,7 +48,7 @@ fun MindFlowStatusBar(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                text = if (view == PageView.Document) "$words 词 · $chars 字符" else "$blocks 个块",
+                text = leftText,
                 color = colors.faint,
                 style = MindFlowTheme.typography.micro,
             )

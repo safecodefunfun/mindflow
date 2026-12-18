@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mindflow.app.data.LibraryStore
+import com.mindflow.app.data.TabsStore
 import com.mindflow.core.model.Block
 import com.mindflow.core.model.Folder
 import com.mindflow.core.model.Library
@@ -18,15 +19,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 应用外壳与本地库状态。
+ * 应用外壳、页面组织与本地库状态。
  *
- * 页面、块、文件夹、currentDocId、lastOpenedAt 都存在同一份 [Library] 里，
- * 与 PC 端 `src/types.ts` 的契约一致。所有修改先更新内存状态，再异步落盘；
- * 文本输入使用 250ms 防抖，结构性操作（新建 / 打开 / 关闭 / 切换视图）立即写盘。
+ * 页面、块、文件夹、currentDocId、lastOpenedAt 存在同一份 [Library] 里，
+ * 与 PC 端 `src/types.ts` 的契约一致；打开的标签是会话状态，单独保存在
+ * [TabsStore] 中，对应 PC 的 `mindflow.tabs.v1`，不进入库文件或同步载荷。
  */
 class MindFlowViewModel(application: Application) : AndroidViewModel(application) {
 
     private val store = LibraryStore(application)
+    private val tabsStore = TabsStore(application)
     private var saveJob: Job? = null
 
     var library by mutableStateOf(store.load() ?: Library())
@@ -38,18 +40,28 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
     var settingsOpen by mutableStateOf(false)
         private set
 
+    /** true 时内容列显示页面 / 文件夹列表，false 时显示当前标签页。 */
+    var showLibrary by mutableStateOf(true)
+        private set
+
+    var tabs by mutableStateOf<List<String>>(emptyList())
+        private set
+
     val pages: List<Page> get() = library.docs
     val folders: List<Folder> get() = library.folders
     val openPage: Page? get() = library.docs.firstOrNull { it.id == library.currentDocId }
 
     init {
+        restoreSession()
         // 首次启动创建空库文件；从旧版本读入时也会把归一后的 v4 写回。
         store.save(library)
+        tabsStore.save(tabs)
     }
 
     fun selectDestination(destination: ShellDestination) {
         this.destination = destination
         settingsOpen = false
+        showLibrary = true
     }
 
     fun openSettings() {
@@ -60,10 +72,19 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
         settingsOpen = false
     }
 
-    fun createPage(view: PageView) {
+    /** 从标签页返回列表；不关闭标签。 */
+    fun showLibraryScreen() {
+        showLibrary = true
+        settingsOpen = false
+    }
+
+    fun createPage(view: PageView, folderId: String? = null) {
         val now = System.currentTimeMillis()
         val id = UUID.randomUUID().toString()
         val title = uniqueTitle(if (view == PageView.Map) "未命名导图" else "未命名文档")
+        val parentFolder = folderId?.takeIf { candidate ->
+            library.folders.any { it.id == candidate }
+        }
         val root = Block(
             id = "$id-root",
             text = title,
@@ -74,6 +95,7 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
             title = title,
             view = view,
             root = root,
+            folderId = parentFolder,
             lastOpenedAt = now,
             updatedAt = now,
         )
@@ -82,32 +104,109 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
             currentDocId = id,
             updatedAt = now,
         )
+        updateTabs(tabs + id)
         destination = ShellDestination.Notes
         settingsOpen = false
+        showLibrary = false
+        saveNow()
+    }
+
+    fun createFolder(name: String, parentId: String? = null) {
+        val value = name.trim().take(MAX_FOLDER_NAME_LENGTH)
+        if (value.isEmpty()) return
+        val parent = parentId?.takeIf { candidate ->
+            library.folders.any { it.id == candidate }
+        }
+        val now = System.currentTimeMillis()
+        val uniqueName = uniqueFolderName(value, parent)
+        val folder = Folder(
+            id = UUID.randomUUID().toString(),
+            name = uniqueName,
+            parentId = parent,
+            createdAt = now,
+        )
+        library = library.copy(
+            folders = library.folders + folder,
+            updatedAt = now,
+        )
+        saveNow()
+    }
+
+    fun renameFolder(folderId: String, name: String) {
+        val folder = library.folders.firstOrNull { it.id == folderId } ?: return
+        val value = name.trim().take(MAX_FOLDER_NAME_LENGTH)
+        if (value.isEmpty() || value == folder.name) return
+        val uniqueName = uniqueFolderName(value, folder.parentId, exceptId = folderId)
+        val now = System.currentTimeMillis()
+        library = library.copy(
+            folders = library.folders.map {
+                if (it.id == folderId) it.copy(name = uniqueName) else it
+            },
+            updatedAt = now,
+        )
+        saveNow()
+    }
+
+    fun renamePage(pageId: String, title: String) {
+        val page = library.docs.firstOrNull { it.id == pageId } ?: return
+        val value = title.trim().take(MAX_TITLE_LENGTH)
+        if (value.isEmpty() || value == page.title) return
+        val now = System.currentTimeMillis()
+        library = library.copy(
+            docs = library.docs.map {
+                if (it.id == pageId) {
+                    it.copy(
+                        title = value,
+                        root = it.root.copy(text = value),
+                        updatedAt = now,
+                    )
+                } else {
+                    it
+                }
+            },
+            updatedAt = now,
+        )
         saveNow()
     }
 
     fun selectPage(pageId: String) {
         if (library.docs.none { it.id == pageId }) return
         val now = System.currentTimeMillis()
+        if (pageId !in tabs) {
+            updateTabs(tabs + pageId)
+        }
         library = library.copy(
-            docs = library.docs.map { page ->
-                if (page.id == pageId) page.copy(lastOpenedAt = now) else page
+            docs = library.docs.map { item ->
+                if (item.id == pageId) item.copy(lastOpenedAt = now) else item
             },
             currentDocId = pageId,
             updatedAt = now,
         )
         destination = ShellDestination.Notes
         settingsOpen = false
+        showLibrary = false
         saveNow()
     }
 
-    fun closePage() {
-        if (library.currentDocId.isEmpty()) return
+    /**
+     * 关闭标签。当前标签关闭后激活相邻标签；全部关闭时回到列表，
+     * currentDocId 写为空，与「最近打开」/ 重启恢复保持一致。
+     */
+    fun closeTab(pageId: String) {
+        val index = tabs.indexOf(pageId)
+        if (index < 0) return
+        val remaining = tabs.filterNot { it == pageId }
+        updateTabs(remaining)
+        if (library.currentDocId != pageId) return
+
+        val now = System.currentTimeMillis()
+        val nextId = remaining.getOrNull(index) ?: remaining.lastOrNull()
         library = library.copy(
-            currentDocId = "",
-            updatedAt = System.currentTimeMillis(),
+            currentDocId = nextId.orEmpty(),
+            updatedAt = now,
         )
+        destination = ShellDestination.Notes
+        showLibrary = nextId == null
         saveNow()
     }
 
@@ -179,6 +278,7 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
         saveJob?.cancel()
         saveJob = null
         store.save(library)
+        tabsStore.save(tabs)
     }
 
     override fun onCleared() {
@@ -186,10 +286,41 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
         super.onCleared()
     }
 
+    private fun restoreSession() {
+        val pageIds = library.docs.map { it.id }.toSet()
+        val stored = tabsStore.load()
+        var valid = (stored ?: listOfNotNull(library.currentDocId.takeIf { it in pageIds }))
+            .filter { it in pageIds }
+            .distinct()
+
+        // 与 PC 的 readTabIds 对齐：存过标签但全部失效时，回退到当前文档。
+        if (stored != null && stored.isNotEmpty() && valid.isEmpty()) {
+            valid = listOfNotNull(library.currentDocId.takeIf { it in pageIds })
+        }
+        // 标签写入与库写入是两个存储；标签为空但当前页仍有效时保留当前页，避免竞态丢标签。
+        if (stored != null && stored.isEmpty() && valid.isEmpty()) {
+            valid = listOfNotNull(library.currentDocId.takeIf { it in pageIds })
+        }
+
+        tabs = valid
+        if (valid.isEmpty()) {
+            showLibrary = true
+            if (library.currentDocId.isNotEmpty()) {
+                library = library.copy(currentDocId = "")
+            }
+        } else {
+            showLibrary = false
+            if (library.currentDocId !in valid) {
+                library = library.copy(currentDocId = valid.first())
+            }
+        }
+    }
+
     private fun updateOpenPage(
         immediate: Boolean = false,
         transform: (Page) -> Page,
-    ) {        val id = library.currentDocId
+    ) {
+        val id = library.currentDocId
         if (id.isEmpty()) return
         var changed = false
         val docs = library.docs.map { page ->
@@ -206,6 +337,11 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
             updatedAt = System.currentTimeMillis(),
         )
         if (immediate) saveNow() else scheduleSave()
+    }
+
+    private fun updateTabs(next: List<String>) {
+        tabs = next
+        tabsStore.save(next)
     }
 
     private fun scheduleSave() {
@@ -230,6 +366,21 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
         return "$base $index"
     }
 
+    private fun uniqueFolderName(
+        base: String,
+        parentId: String?,
+        exceptId: String? = null,
+    ): String {
+        val used = library.folders
+            .filter { it.parentId == parentId && it.id != exceptId }
+            .map { it.name }
+            .toSet()
+        if (base !in used) return base
+        var index = 2
+        while ("$base $index" in used) index += 1
+        return "$base $index"
+    }
+
     private fun Block.updateBlock(id: String, transform: (Block) -> Block): Block {
         if (this.id == id) return transform(this)
         val updatedChildren = children.map { it.updateBlock(id, transform) }
@@ -240,5 +391,6 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
         const val SAVE_DEBOUNCE_MS = 250L
         const val MAX_TITLE_LENGTH = 200
         const val MAX_BLOCK_TEXT_LENGTH = 500
+        const val MAX_FOLDER_NAME_LENGTH = 80
     }
 }

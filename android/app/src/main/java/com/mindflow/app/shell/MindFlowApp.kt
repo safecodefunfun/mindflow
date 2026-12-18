@@ -13,24 +13,29 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.mindflow.app.content.stats
-import com.mindflow.app.pages.EmptyPagesScreen
+import com.mindflow.app.pages.LibraryDialog
+import com.mindflow.app.pages.LibraryNameDialog
+import com.mindflow.app.pages.LibraryScreen
 import com.mindflow.app.pages.PageWorkspace
-import com.mindflow.app.screens.KnowledgeBaseEmptyScreen
 import com.mindflow.app.screens.RayEmptyScreen
 import com.mindflow.app.settings.SettingsScreen
 import com.mindflow.app.settings.UserSettings
-import com.mindflow.designsystem.theme.MindFlowTheme
+import com.mindflow.core.model.Page
 import com.mindflow.core.model.PageView
+import com.mindflow.designsystem.theme.MindFlowTheme
 
 /**
  * 应用外壳：深色图标栏 + 内容列。
  *
  * 与 PC 端 `App.tsx` 的结构对应：
  * Ribbon -> 图标栏；topbar / tabbar / statusbar 在内容列内；
- * 笔记（notes）是唯一带顶栏与状态栏的一级入口，
- * Ray 与知识库各自是独立内容页。
+ * 笔记与知识库共用页面 / 文件夹导航，Ray 保持独立入口。
  */
 @Composable
 fun MindFlowApp(
@@ -43,12 +48,12 @@ fun MindFlowApp(
 
     BackHandler(
         enabled = viewModel.settingsOpen ||
-            viewModel.openPage != null ||
+            !viewModel.showLibrary ||
             viewModel.destination != ShellDestination.Notes,
     ) {
         when {
             viewModel.settingsOpen -> viewModel.closeSettings()
-            viewModel.openPage != null -> viewModel.closePage()
+            !viewModel.showLibrary -> viewModel.showLibraryScreen()
             else -> viewModel.selectDestination(ShellDestination.Notes)
         }
     }
@@ -81,8 +86,8 @@ fun MindFlowApp(
                 } else {
                     when (viewModel.destination) {
                         ShellDestination.Ray -> RayEmptyScreen()
-                        ShellDestination.KnowledgeBase -> KnowledgeBaseEmptyScreen()
-                        ShellDestination.Notes -> NotesShell(viewModel)
+                        ShellDestination.KnowledgeBase,
+                        ShellDestination.Notes -> LibraryShell(viewModel, viewModel.destination)
                     }
                 }
             }
@@ -91,48 +96,121 @@ fun MindFlowApp(
 }
 
 @Composable
-private fun NotesShell(viewModel: MindFlowViewModel) {
+private fun LibraryShell(
+    viewModel: MindFlowViewModel,
+    destination: ShellDestination,
+) {
     val page = viewModel.openPage
-    val stats = page?.stats()
+    val showList = viewModel.showLibrary || page == null
+    val tabs = remember(viewModel.tabs, viewModel.pages) {
+        viewModel.tabs.mapNotNull { id -> viewModel.pages.firstOrNull { it.id == id } }
+    }
+    var dialog by remember { mutableStateOf<LibraryDialog?>(null) }
+    var collapsedFolders by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val listPageCount = viewModel.pages.size
+
     Column(Modifier.fillMaxSize()) {
         MindFlowTopBar(
-            page = page,
+            page = if (showList) null else page,
+            listTitle = destination.label,
             onSwitchView = viewModel::switchPageView,
-            onCreatePage = viewModel::createPage,
+            onCreatePage = { view -> viewModel.createPage(view) },
+            onCreateFolder = { dialog = LibraryDialog.NewFolder(null) },
             onSettings = viewModel::openSettings,
         )
-        if (page != null) {
-            MindFlowTabBar(page = page, onClose = viewModel::closePage)
+        if (tabs.isNotEmpty()) {
+            MindFlowTabBar(
+                tabs = tabs,
+                activeId = viewModel.library.currentDocId.takeIf { it.isNotEmpty() },
+                onActivate = viewModel::selectPage,
+                onClose = viewModel::closeTab,
+            )
         }
         Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
         ) {
-            if (page == null) {
-                EmptyPagesScreen(
+            if (showList) {
+                LibraryScreen(
+                    destination = destination,
                     pages = viewModel.pages,
-                    onCreatePage = viewModel::createPage,
+                    folders = viewModel.folders,
+                    activePageId = page?.id,
+                    collapsedFolders = collapsedFolders,
+                    onToggleFolder = { folderId ->
+                        collapsedFolders = if (folderId in collapsedFolders) {
+                            collapsedFolders - folderId
+                        } else {
+                            collapsedFolders + folderId
+                        }
+                    },
                     onOpenPage = viewModel::selectPage,
+                    onCreatePage = { view, folderId ->
+                        viewModel.createPage(view, folderId)
+                        if (folderId != null) {
+                            collapsedFolders = collapsedFolders - folderId
+                        }
+                    },
+                    onRequestNewFolder = { parentId ->
+                        dialog = LibraryDialog.NewFolder(parentId)
+                    },
+                    onRequestRenameFolder = { folder ->
+                        dialog = LibraryDialog.RenameFolder(folder)
+                    },
+                    onRequestRenamePage = { target ->
+                        dialog = LibraryDialog.RenamePage(target)
+                    },
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                PageWorkspace(
-                    page = page,
-                    onTitleChange = viewModel::updateTitle,
-                    onRootBodyChange = viewModel::updateRootBody,
-                    onBlockTextChange = viewModel::updateBlockText,
-                    onBlockBodyChange = viewModel::updateBlockBody,
-                    onAddBlock = viewModel::addBlock,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                page?.let { open ->
+                    PageWorkspace(
+                        page = open,
+                        onTitleChange = viewModel::updateTitle,
+                        onRootBodyChange = viewModel::updateRootBody,
+                        onBlockTextChange = viewModel::updateBlockText,
+                        onBlockBodyChange = viewModel::updateBlockBody,
+                        onAddBlock = viewModel::addBlock,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
         MindFlowStatusBar(
-            view = page?.view ?: PageView.Map,
-            words = stats?.words ?: 0,
-            chars = stats?.chars ?: 0,
-            blocks = stats?.blocks ?: 0,
+            leftText = statusText(
+                showList = showList,
+                page = page,
+                listPageCount = listPageCount,
+            ),
         )
+    }
+
+    LibraryNameDialog(
+        dialog = dialog,
+        onDismiss = { dialog = null },
+        onCreateFolder = { name, parentId ->
+            viewModel.createFolder(name, parentId)
+            if (parentId != null) {
+                collapsedFolders = collapsedFolders - parentId
+            }
+            viewModel.showLibraryScreen()
+        },
+        onRenameFolder = viewModel::renameFolder,
+        onRenamePage = viewModel::renamePage,
+    )
+}
+
+private fun statusText(
+    showList: Boolean,
+    page: Page?,
+    listPageCount: Int,
+): String {
+    if (showList || page == null) return "$listPageCount 个页面"
+    val stats = page.stats()
+    return if (page.view == PageView.Document) {
+        "${stats.words} 词 · ${stats.chars} 字符"
+    } else {
+        "${stats.blocks} 个块"
     }
 }

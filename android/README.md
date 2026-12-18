@@ -1,8 +1,8 @@
-# MindFlow for Android · 阶段二
+# MindFlow for Android · 阶段三
 
-Kotlin + Jetpack Compose 的 Android 客户端。当前阶段交付**最小可用闭环**：新建页面、标题 / 文本块编辑、导图 / 文档双视图共享同一份数据、本地持久化与重启恢复；外壳、绿色令牌与品牌资源沿用上一阶段。
+Kotlin + Jetpack Compose 的 Android 客户端。当前阶段在「能编辑一页」的基础上补齐**页面组织与文档渲染**：页面 / 文件夹导航、多标签、Markdown 阅读模式；绿色令牌、品牌资源与外壳结构保持不变。
 
-> 状态说明：页面、块、文件夹与「最近打开」已落盘；导图 / 文档是可编辑的文本视图，画布拖拽 / 缩放、Markdown 渲染、BM25 检索、Ray 问答与 `/sync-api` 同步尚未接入。未做的部分在文中逐项标注。
+> 状态说明：页面 / 文件夹可新建、重命名、按层级打开，多标签与当前页会恢复，文档视图可渲染 Markdown；删除、移动、检索、Ray 问答与 `/sync-api` 同步仍未接入。未做的部分在文中逐项标注。
 
 ---
 
@@ -15,7 +15,7 @@ Kotlin + Jetpack Compose 的 Android 客户端。当前阶段交付**最小可�
 | SDK | minSdk 26 / compileSdk 35 / targetSdk 35 | Android 8.0 起可用自适应图标；API 26+ 覆盖足够广，避免为旧系统维护两套主题与图标。 |
 | JDK | 17 | AGP 8.x 要求；`core:model` 也固定 JVM 17，便于后续抽成 KMP 共享模块。 |
 | 依赖 | 仅 Compose / Material3 / Lifecycle / Activity | 不引入第三方图库或 UI 库，延续 PC 端「自研布局 + 设计令牌」的路线；品牌图标全部来自仓库内品牌物料。 |
-| 存储 / 网络 | 本地 JSON + SharedPreferences | 库体量在 KB 级且按整份读写，直接复用 PC 的 `mindflow-library` v4 JSON 契约；主题与字号用 SharedPreferences。`/sync-api` 仍为预留。 |
+| 存储 / 网络 | 本地 JSON + SharedPreferences | 库体量在 KB 级且按整份读写，直接复用 PC 的 `mindflow-library` v4 JSON 契约；标签与外观用 SharedPreferences。`/sync-api` 仍为预留。 |
 
 ### 为什么不是 WebView / React Native / KMP UI
 
@@ -44,12 +44,12 @@ android/
 ├── app/                             # 应用外壳、页面与本地库（com.mindflow.app）
 │   └── src/main/java/com/mindflow/app/
 │       ├── MainActivity.kt          # 入口、主题状态、系统栏明暗、onStop flush
-│       ├── data/                    # LibraryCodec / LibraryStore（JSON + 备份）
+│       ├── data/                    # LibraryCodec / LibraryStore / TabsStore
 │       ├── shell/                   # 外壳：Rail / TopBar / TabBar / StatusBar / ViewModel
-│       ├── pages/                   # 双视图：MapPreview / DocumentPreview / 空状态
+│       ├── pages/                   # 导航列表、双视图、Markdown 渲染、命名弹窗
 │       ├── settings/                # 全页设置、主题与字号持久化
-│       ├── screens/                 # Ray / 知识库的空状态
-│       └── content/                 # 页面统计（字数 / 块数）
+│       ├── screens/                 # Ray 空状态
+│       └── content/                 # 页面统计
 ├── core/model/                      # 纯 Kotlin JVM（com.mindflow.core.model）
 │   └── Page.kt                      # Block / Page / Folder / Library / PageView / SyncContract
 └── core/designsystem/               # Android Library（com.mindflow.designsystem）
@@ -63,7 +63,7 @@ android/
 
 - **`:core:model`**：数据契约，不依赖 Android。字段与 PC 端 `src/types.ts` 对齐，导入 / 导出、同步合并、单元测试都可以直接复用。
 - **`:core:designsystem`**：设计令牌、主题、品牌资源、跨页面基础组件。视觉工程师只需要改这一层，页面不硬编码颜色与字号。
-- **`:app`**：应用外壳、编辑状态与本地持久化。`MindFlowViewModel` 持有唯一的 `Library` 快照；页面层只发送编辑事件，不各自维护副本。
+- **`:app`**：应用外壳、页面组织、多标签、Markdown 渲染与本地持久化。`MindFlowViewModel` 持有唯一的 `Library` 快照和标签会话；页面层只发送编辑事件，不各自维护副本。
 
 ---
 
@@ -76,11 +76,12 @@ android/
 | 左侧深色 `Ribbon`（Ray / 知识库 / 笔记） | `MindFlowRail` | 同样的三个一级入口；选中态用双色 active 矢量 + 容器底片（浅色 `mf_accent_soft` / 深色 `railInk`），未选中图标保持中性。 |
 | 底部更多菜单里的「设置」 | 图标栏底部「设置」 | Android 少一次点击；设置页仍是全页层级。 |
 | 顶栏「导图 / 文档」分段切换 | `MindFlowTopBar` 内的 `MindFlowSegmentedControl` | 中性容器 + `mf_accent_soft` 选中底片 + `mf_accent_deep` 文字；切换只改 `Page.view`。 |
-| 顶栏新建导图 / 新建文档 | `+` 菜单 | 窄屏收纳，功能与入口语义不变；创建后立即进入页面。 |
-| 标签栏 | `MindFlowTabBar` | 当前单标签；多标签 / 分屏未实现。 |
-| 空状态（Ray 插画 + 创建入口） | `EmptyPagesScreen` | 两个创建入口可用；最近打开按 `lastOpenedAt` 排序，数据来自本地库。 |
-| 底部状态栏（节点数 / 词数 / 字符数） | `MindFlowStatusBar` | 沿用 PC 的展示口径；词数为近似统计（CJK 单字 + 拉丁串），右侧显示「已自动保存到本机」。 |
-| 文档视图窄列 + 大标题 + 页面结构 | `DocumentPreview` | 标题、根块正文、块标题 / 块正文均可编辑；当前是纯文本，不渲染 Markdown。 |
+| 顶栏新建导图 / 新建文档 | `+` 菜单 | 窄屏收纳为「新建导图页面 / 新建文档页面 / 新建文件夹」；创建后立即进入页面。 |
+| 标签栏 | `MindFlowTabBar` | 支持多标签切换、关闭；标签顺序、当前页与关闭后的相邻激活与 PC 一致，分屏未实现。 |
+| 页面 / 文件夹侧栏 | `LibraryScreen` | 同一父级下文件夹在前、页面在后，均按中文标题排序；支持展开 / 收起、新建子文件夹、新建页面与重命名。「知识库」与「笔记」共用页面库（尚无独立 KB 资料模型），入口差异只在标题文案。 |
+| 空状态（Ray 插画 + 创建入口） | `LibraryEmptyState` | 保留品牌插画与创建入口；最近打开按 `lastOpenedAt` 排序，数据来自本地库。 |
+| 底部状态栏（节点数 / 词数 / 字符数） | `MindFlowStatusBar` | 沿用 PC 的展示口径；列表页显示页面数，右侧显示「已自动保存到本机」。 |
+| 文档视图窄列 + 大标题 + 页面结构 | `DocumentPreview` | 默认 Markdown 阅读模式，顶部「阅读 / 编辑」可切回标题、正文、块标题 / 块正文编辑。 |
 | 导图纯白画布 + 根节点 + 子节点 | `MapPreview` | 根节点与子节点标题可编辑，可追加文本块；拖拽、缩放、框选未实现。 |
 | 页面标题跟随根节点 | 导图根节点 / 文档大标题 | 两处都写回 `Page.title` 与 `root.text`，顶栏与标签栏只读展示。 |
 
@@ -97,7 +98,7 @@ android/
 
 JSON 编解码在 `app/data/LibraryCodec.kt`，使用 Android 内置 `org.json`，不修改 `core:model`，也不引入 Android 专属字段。
 
-### 3.4 本地持久化与迁移
+### 3.3 本地持久化与迁移
 
 | PC 端 | Android 端 | 语义 |
 | --- | --- | --- |
@@ -107,6 +108,7 @@ JSON 编解码在 `app/data/LibraryCodec.kt`，使用 Android 内置 `org.json`�
 | 浏览器 `localStorage` 配额 | 应用私有存储 | 不受 5MB 配额限制；当前库为 KB 级。 |
 | IndexedDB（`kb-store` / `kb-files` 等） | 尚未实现 | 知识库正文、附件、二进制后续按需放 `filesDir` 或 Room；当前 MVP 不包含知识库。 |
 | `localStorage['mindflow.ui.v1']`（`fontScale`） | SharedPreferences `mindflow.android.ui.v1` | `0.9 / 1 / 1.1 / 1.2` 档位与默认值一致；Android 额外保存 `themeMode`。 |
+| `localStorage['mindflow.tabs.v1']` | SharedPreferences `mindflow.android.tabs.v1` | 只保存打开的页面 ID 顺序；当前页仍由 `Library.currentDocId` 决定，标签不进入库文件或同步载荷。 |
 
 **版本迁移**（`LibraryCodec.decode`）：
 
@@ -116,11 +118,11 @@ JSON 编解码在 `app/data/LibraryCodec.kt`，使用 Android 内置 `org.json`�
 - v1：单文档 `root` 包装成一个页面；
 - 写入始终使用 v4 与 `parseLibraryFile` 兼容的字段，PC 可直接把 `library.json` 当作无信封的 `.mindflow.json` 读取。
 
-**最近打开与当前页**：`Page.lastOpenedAt` 在新建 / 打开时更新，「最近打开」按它倒序取前 8 个；`Library.currentDocId` 决定重启后恢复哪一页。用户主动关闭页面时写入空字符串，重启后保持空状态，不自动打开第一个页面。
+**最近打开、当前页与标签**：`Page.lastOpenedAt` 在新建 / 打开 / 切换标签时更新，「最近打开」按它倒序取前 6 个；`Library.currentDocId` 决定当前标签页，`MindFlowTabBar` 的顺序保存在 `mindflow.android.tabs.v1`。关闭当前标签后激活相邻标签，全部关闭时 `currentDocId` 写为空并回到列表；重启时先校验标签 ID，再恢复当前页与标签顺序，不自动打开库里的第一页。
 
 **同步兼容性**：`library.json` 的 `docs / folders / currentDocId / updatedAt` 与 PC 导出结构一致；后续 `/sync-api` 可以直接把这份快照作为本地版本，配合 `X-Sync-Token` 做三方合并。同步队列、冲突提示与 outbox 尚未实现；块级合并粒度以服务端与同步工程师确认的契约为准。
 
-### 3.5 编辑语义
+### 3.4 编辑语义
 
 | 操作 | 数据变化 | 视图影响 |
 | --- | --- | --- |
@@ -133,7 +135,50 @@ JSON 编解码在 `app/data/LibraryCodec.kt`，使用 Android 内置 `org.json`�
 
 文本输入按 250ms 防抖落盘；新建、打开、关闭、切换视图立即落盘；`MainActivity.onStop()` 与 `ViewModel.onCleared()` 会 flush 最后一笔编辑。
 
-### 3.3 设计令牌
+### 3.5 页面 / 文件夹导航
+
+| 行为 | Android 实现 | 与 PC 对齐 |
+| --- | --- | --- |
+| 列表入口 | 图标栏「笔记」与「知识库」都进入同一份页面 / 文件夹库，标题文案不同 | PC 的知识库是独立资料来源；Android 暂无 KB 数据模型，本阶段先让两个入口都能导航页面，不把页面藏起来，独立资料 / 检索留给后续阶段 |
+| 层级 | `Folder.parentId` 递归展开，文件夹可建子文件夹 | 与 `DocSidebar` 的文件夹树一致 |
+| 排序 | 同一父级下文件夹在前、页面在后，均按 `Collator(Locale.CHINA)` 标题排序 | 对齐 PC 的 `localeCompare('zh')` |
+| 新建 | 顶栏 `+` 新建导图 / 文档 / 根文件夹；文件夹菜单可建子文件夹与页面 | 保留 PC 的新建入口语义 |
+| 重命名 | 页面 / 文件夹的 `more` 菜单打开命名弹窗；页面重命名同步 `root.text` | PC 的重命名行为 |
+| 打开 | 点击页面加入标签并进入页面；文件夹只展开 / 收起 | 对齐 PC 的文档树打开逻辑 |
+| 不做 | 删除、移动、拖拽排序、多选 | 本阶段明确不提供破坏性操作 |
+
+**当前页高亮**：列表中以 `currentDocId` 高亮当前标签页；关闭当前标签后，标签栏和列表状态同步更新。
+
+### 3.6 多标签
+
+- 标签顺序即打开顺序；点击标签切换页面，关闭标签后激活相邻标签（优先右侧，没有则左侧）。
+- 关闭最后一个标签时 `currentDocId` 置空、回到列表，页面本身仍保留在库中。
+- 标签列表写入 `mindflow.android.tabs.v1`；`currentDocId` 随 Library 落盘。启动时：
+  1. 过滤掉不存在的页面 ID；
+  2. 标签有效但当前页不在标签中时，激活第一个标签；
+  3. 标签为空时回到列表，不自动打开库里的第一页。
+- 与「最近打开」一致：切换标签会更新 `lastOpenedAt`，列表的最近打开顺序随之变化。
+- 未实现分屏、标签拖拽排序、前进 / 后退。
+
+### 3.7 文档 Markdown 渲染
+
+文档视图默认进入阅读模式，顶部「阅读 / 编辑」切换。阅读只读取 `Page.root.body`，编辑仍写回同一个字段，因此切换不会改内容。
+
+| Markdown | 渲染 |
+| --- | --- |
+| `#` – `######` | 六级标题，字号 / 行高按层级递减 |
+| `-` / `*` / `+` 列表 | 圆点列表；连续行合并为一组 |
+| `1.` / `1)` 列表 | 有序列表，按组内序号渲染 |
+| `>` 引用 | 左侧 2dp 竖线 + 弱化斜体 |
+| 以 \`\`\` 开头的围栏代码块 | 等宽字体、`surface2` 底、可横向滚动 |
+| `---` 分隔线 | 1dp 分隔线 |
+| `**粗体**` / `*斜体*` / `~~删除~~` / `` `行内代码` `` | 对应 `SpanStyle` |
+| `[文本](https://…)` | `LinkAnnotation.Url`，绿色下划线，点击交给系统浏览器 / 邮件 |
+| 段落 | 连续行以空格合并，空行分段 |
+
+**边界**：图片、表格、HTML、嵌套列表、任务列表按普通段落或文本处理，不做不安全 HTML 注入；相对链接只做样式、不注册点击。链接点击依赖 Compose `Text` 的 `LinkAnnotation`，需在真机上确认系统浏览器跳转。
+
+### 3.8 设计令牌
 
 中性色逐项取自 PC 端 `src/index.css` 文件末尾的「设计系统收敛层」；强调色按 Android 设计令牌 1.1.0 改为品牌绿。深色档的中性色按同一层级推导，绿色按深底规则提亮。
 
@@ -260,20 +305,26 @@ node android/scripts/sync-brand-assets.mjs
 - 设计令牌已切到 Android 1.1.0：`mf_accent` / `mf_accent_deep` / `mf_accent_soft` / `mf_on_accent` / `mf_focus_ring` 在浅色 / 深色都有对应值，旧 `brandGreen*` 与中性 accent 引用已清除；
 - 28 个双色 active 图标已生成，脚本验证底片 `#E6F2E9` 未出现在生成物中；选中态使用无 tint 的 active 矢量，底片由容器绘制；
 - 新建页面、标题 / 正文 / 块编辑、追加文本块、双视图切换的数据路径已通过编译；
+- 页面 / 文件夹导航、新建子文件夹、页面与文件夹重命名、多标签切换 / 关闭的数据路径已通过编译；
+- 标签顺序写入 `mindflow.android.tabs.v1`，当前页与「最近打开」继续由 `currentDocId / lastOpenedAt` 驱动；
+- 文档 Markdown 阅读模式已接入标题、段落、列表、引用、代码块、分隔线与内联粗体 / 斜体 / 删除线 / 行内代码 / 安全链接；编辑模式仍使用原字段；
 - `LibraryCodec` 覆盖 v1 / v2 / v3 / v4 读取并统一写 v4；6 个 JVM 单元测试通过（v4 round-trip、v3 / v2 / v1 迁移、PC 导出信封、非法 JSON）；
 - `LibraryStore` 使用 `AtomicFile` + 上一版备份 + 单线程串行写入；
-- `Page.view`、主题、字号与 `currentDocId` 均写入持久层，启动时由 ViewModel 恢复；
+- `Page.view`、标签、主题、字号与 `currentDocId` 均写入持久层，启动时由 ViewModel 恢复；
 - 所有生成资源均为合法 XML，`aapt2` 资源链接通过；
 - 品牌脚本可重复执行，生成 73 个资源文件与 lockfile（含 28 个 line、28 个 active 与启动图标 / 插画 / 色值）；
 - `:app:lintDebug` 0 error；保留 1 条 `ObsoleteSdkInt` 警告：自适应图标必须显式放在 `mipmap-anydpi-v26` 才会被 AAPT2 打包，不能合并到无版本限定的 `mipmap-anydpi`；
-- Kotlin 源码通过编译（Compose 编译器、资源引用、R 类均正常）。
+- Kotlin 源码通过编译（Compose 编译器、资源引用、R 类均正常）；Markdown 内联 / 块级正则已在 JVM 侧单独校验。
 
 **未验证 / 未实现**：
 
-- 未在真机或模拟器上启动过：沙箱没有可用的 Android Emulator / KVM；新建 / 编辑 / 重启恢复、JSON 落盘与备份回退、输入法、旋转与进程回收均未做运行验证；
-- 导图没有拖拽、缩放、框选、节点拖动；文档不渲染 Markdown，也没有格式工具条；
-- 文件夹目前只参与持久化，没有文件夹 UI / 新建 / 移动；多标签、分屏、知识库导入未实现；
+- 未在真机或模拟器上启动过：沙箱没有可用的 Android Emulator / KVM；列表导航、文件夹展开、命名弹窗、多标签切换 / 关闭 / 重启恢复、Markdown 链接跳转、输入法、旋转与进程回收均未做运行验证；
+- 知识库入口当前复用页面库，没有独立的 KB 资料来源、导入与索引；两个入口都会展示全部页面；
+- 导图没有拖拽、缩放、框选、节点拖动；
+- 删除、移动、拖拽排序、多选均未实现；本阶段没有破坏性操作；
+- 没有分屏、标签拖拽排序、前进 / 后退；
 - 没有 BM25 检索、模型调用与 `/sync-api` 同步；
+- Markdown 不渲染图片、表格、HTML、嵌套列表与任务列表；相对链接只做样式，不注册点击；
 - 深色档已按令牌 1.1.0 取值（`#4CBA7F` / `#4CBA7F` / `#1E2A23` / `#101312`），但仍需视觉工程师在真机上校准对比度。
 
 ---
@@ -284,15 +335,15 @@ node android/scripts/sync-brand-assets.mjs
 - 根 `.gitignore` 只增加 Android 构建产物与 `local.properties` 忽略项。
 - 品牌脚本**只读** `assets/ray-brand-kit`，不会修改 `public/brand` 或设计物料；PC 的 `npm run brand:icons` 保持不变。
 - 数据契约与设计令牌以 PC 端为准；Android 侧只做映射，不反向修改 PC 端 token。
-- Android 的 `library.json` 可作为 PC `.mindflow.json` 的无信封 v4 库读取；两端共享字段，不新增 Android 专属字段。
+- Android 的 `library.json` 可作为 PC `.mindflow.json` 的无信封 v4 库读取；两端共享字段，不新增 Android 专属字段。标签只是本地会话，PC 的标签状态不会被 Android 改写。
 
 ---
 
 ## 8. 后续阶段建议
 
-1. 在真机 / 模拟器补运行验证：新建、编辑、杀进程、重启恢复、备份回退，并补 codec 的 JVM 单元测试。
+1. 在真机 / 模拟器补运行验证：列表 / 文件夹 / 标签 / Markdown 链接、杀进程、重启恢复、备份回退；补导航与标签状态测试。
 2. 把 `MapPreview` 扩展到可拖拽 / 缩放画布：布局算法从 `src/lib/layout.ts` 移植，补长按菜单与节点拖动。
-3. 文件夹 UI、多标签与文档 Markdown 渲染，复用 PC 的块菜单语义。
+3. 补删除 / 移动 / 拖拽排序时，先与 PC 端的确认与撤销语义对齐；本阶段刻意不做。
 4. 接入 `/sync-api`：SYNC_TOKEN 鉴权、三方合并、冲突提示；与服务端同步工程师确认请求 / 响应字段后再写 DTO。
 5. 模型设置与 Ray 问答：流式输出、引用定位、知识库检索；API key 只存本机。
 6. 视觉校准：在真机上核对深色档、触控热区、字号缩放与横屏布局。

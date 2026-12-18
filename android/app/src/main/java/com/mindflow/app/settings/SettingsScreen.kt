@@ -137,18 +137,20 @@ fun SettingsScreen(
 
                     SettingsCard(
                         title = "存储与同步",
-                        description = "页面、块与最近打开保存在应用私有目录；主题与字号保存在 SharedPreferences。",
+                        description = "页面、块、文件夹与标签保存在本机；主题与字号保存在 SharedPreferences。",
                     ) {
-                        SettingsValueRow(label = "本地存储", value = "library.json")
+                        SettingsValueRow(label = "本地库", value = "library.json")
                         SettingsDivider()
                         SettingsValueRow(label = "上一版备份", value = "library.backup.json")
+                        SettingsDivider()
+                        SettingsValueRow(label = "标签会话", value = "mindflow.android.tabs.v1")
                         SettingsDivider()
                         SettingsValueRow(label = "库格式", value = "mindflow-library v4")
                         SettingsDivider()
                         SettingsValueRow(label = "同步接口", value = "/sync-api（预留）")
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "JSON 字段与 PC 端导出格式一致；同步将沿用 SYNC_TOKEN 鉴权与三方合并契约，具体字段以服务端与同步工程师确认的版本为准。",
+                            text = "库 JSON 字段与 PC 导出格式一致；标签只属于会话，不进入库或同步载荷。同步将沿用 SYNC_TOKEN 鉴权与三方合并契约，具体字段以服务端与同步工程师确认的版本为准。",
                             color = colors.faint,
                             style = MindFlowTheme.typography.caption,
                         )
@@ -174,7 +176,7 @@ fun SettingsScreen(
                                     style = MindFlowTheme.typography.brand,
                                 )
                                 Text(
-                                    text = "Android 0.1.0 · 阶段二 · 本地编辑",
+                                    text = "Android 0.1.0 · 阶段三 · 页面组织与 Markdown",
                                     color = colors.faint,
                                     style = MindFlowTheme.typography.caption,
                                 )
@@ -190,7 +192,7 @@ fun SettingsScreen(
                     }
 
                     Text(
-                        text = "构建版本 0.1.0 (1) · Kotlin + Jetpack Compose · 本地 JSON 存储",
+                        text = "构建版本 0.1.0 (1) · Kotlin + Jetpack Compose · 本地 JSON + 多标签",
                         color = colors.faint,
                         style = MindFlowTheme.typography.micro,
                         modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 16.dp),

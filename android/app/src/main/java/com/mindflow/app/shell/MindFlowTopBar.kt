@@ -48,8 +48,10 @@ import com.mindflow.core.model.PageView
 @Composable
 fun MindFlowTopBar(
     page: Page?,
+    listTitle: String,
     onSwitchView: (PageView) -> Unit,
     onCreatePage: (PageView) -> Unit,
+    onCreateFolder: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -73,7 +75,7 @@ fun MindFlowTopBar(
                 size = 16.dp,
             )
             Text(
-                text = page?.title?.ifBlank { "未命名页面" } ?: "笔记",
+                text = page?.title?.ifBlank { "未命名页面" } ?: listTitle,
                 color = colors.ink,
                 style = MindFlowTheme.typography.label,
                 maxLines = 1,
@@ -92,7 +94,7 @@ fun MindFlowTopBar(
                 )
             }
 
-            NewPageMenu(onCreatePage = onCreatePage)
+            NewPageMenu(onCreatePage = onCreatePage, onCreateFolder = onCreateFolder)
             IconTap(onClick = onSettings, description = "设置") {
                 BrandIcon(
                     resId = BrandIcons.Settings,
@@ -112,7 +114,10 @@ fun MindFlowTopBar(
 }
 
 @Composable
-private fun NewPageMenu(onCreatePage: (PageView) -> Unit) {
+private fun NewPageMenu(
+    onCreatePage: (PageView) -> Unit,
+    onCreateFolder: () -> Unit,
+) {
     val colors = MindFlowTheme.colors
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -149,6 +154,16 @@ private fun NewPageMenu(onCreatePage: (PageView) -> Unit) {
                 onClick = {
                     expanded = false
                     onCreatePage(PageView.Document)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text("新建文件夹", color = colors.ink, style = MindFlowTheme.typography.control) },
+                leadingIcon = {
+                    BrandIcon(BrandIcons.Folder, null, tint = colors.ink2, size = 18.dp)
+                },
+                onClick = {
+                    expanded = false
+                    onCreateFolder()
                 },
             )
         }
