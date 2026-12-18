@@ -36,14 +36,13 @@ data class MindFlowRadii(
 
 /**
  * 尺寸 token。
- * 数值优先取自 PC 端既有结构：bottombar 60 / topbar 60 / tabbar 集成在
+ * 数值优先取自 PC 端既有结构：bottombar 56 / topbar 60 / tabbar 集成在
  * 34 的标签行 / statusbar 26 / 图标 24（设计基准）。
  * 触控项在 Android 上通过点击热区扩展到 48dp，视觉尺寸保持 PC 比例。
  */
 @Immutable
 data class MindFlowSizes(
-    val bottomBarHeight: Dp = 60.dp,
-    val bottomBarIconBox: Dp = 32.dp,
+    val bottomBarHeight: Dp = 56.dp,
     val topBarHeight: Dp = 60.dp,
     val tabBarHeight: Dp = 34.dp,
     val statusBarHeight: Dp = 26.dp,

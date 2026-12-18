@@ -1,8 +1,8 @@
-# MindFlow for Android · 阶段七
+# MindFlow for Android · 阶段七（0.2.0）
 
-Kotlin + Jetpack Compose 的 Android 客户端。本阶段调整导航布局：把左侧深色图标栏改为**底部导航**（Ray / 知识库 / 笔记），设置入口移到顶栏齿轮，并补齐手势导航 inset 与内容留白。绿色令牌、品牌资源与 PC / Electron / server 代码保持不变。
+Kotlin + Jetpack Compose 的 Android 客户端。本阶段调整导航布局：把左侧深色图标栏改为**浅色底部导航**（Ray / 知识库 / 笔记），设置入口移到顶栏齿轮，并补齐手势导航 inset 与内容留白。绿色令牌、品牌资源与 PC / Electron / server 代码保持不变。
 
-> 状态说明：底栏固定深色，选中态用双色 active 图标 + 浅色底片，未选中用 line 图标；进入设置页时底栏隐藏，返回后回到进入前的页面。知识库（PDF / Word / 网页导入）与 `/sync-api` 同步仍未接入。布局细节与与 PC 的差异见 3.1.1。
+> 状态说明：底栏使用 `surface` 浅色底（深色主题为深色 surface）+ 顶部 1dp 分隔线，三项「图标在上、文字在下」；选中项图标与标签用 `accentDeep`，未选中用 `muted`。版本号升到 **0.2.0（versionCode 2）**，设置页「品牌与关于」显示应用版本。知识库（PDF / Word / 网页导入）与 `/sync-api` 同步仍未接入。
 
 ---
 
@@ -77,7 +77,7 @@ android/
 
 | PC 端 | Android 端 | 说明 |
 | --- | --- | --- |
-| 左侧深色 `Ribbon`（Ray / 知识库 / 笔记） | `MindFlowBottomBar` | 改为底部横排三个入口（Ray / 知识库 / 笔记）；深色面板在浅色 / 深色主题下都保持 `rail` 深色，选中态用双色 active 矢量 + `railInk` 底片，未选中用 line 图标 + `railInk` tint。 |
+| 左侧深色 `Ribbon`（Ray / 知识库 / 笔记） | `MindFlowBottomBar` | 改为底部横排三个入口（Ray / 知识库 / 笔记）；浅色 `surface` 底 + 顶部 1dp 分隔线，每项图标在上、文字在下；选中项图标与标签用品牌绿 `accentDeep`，未选中用 `muted`。 |
 | 底部更多菜单里的「设置」 | 顶栏齿轮 | 设置从顶栏进入（笔记 / 知识库 / Ray 顶栏都有齿轮），底栏不再放设置；进入全页设置时隐藏底栏，返回后回到进入前的页面。 |
 | 顶栏「导图 / 文档」分段切换 | `MindFlowTopBar` 内的 `MindFlowSegmentedControl` | 中性容器 + `mf_accent_soft` 选中底片 + `mf_accent_deep` 文字；切换只改 `Page.view`。 |
 | 顶栏新建导图 / 新建文档 | `+` 菜单 | 窄屏收纳为「新建导图页面 / 新建文档页面 / 新建文件夹」；创建后立即进入页面。 |
@@ -93,10 +93,11 @@ android/
 
 ### 3.1.1 底部导航与系统 inset
 
-- **结构**：`MindFlowApp` 改为「内容区 + 底部导航」的纵向布局；内容区 `weight(1f)`，底栏占 `bottomBarHeight = 60dp`（不含手势导航 inset），因此列表、导图、文档、Ray、搜索页都只使用剩余高度，不会被底栏盖住。
-- **主题**：底栏固定使用 `rail` 深色令牌（浅色 `#171A18` / 深色 `#0E100F`），与界面主题无关；选中底片固定用 `railInk` 浅色，保证写死双色的 active 图标始终可读。
-- **选中态**：图标盒 32dp、圆角 `radii.lg`，图标 24dp，文字 `navLabel`（9.5sp）；未选中图标用 `railInk` tint，选中态 active 矢量不做 tint。三项等宽 `weight(1f)`，单项高度 60dp，满足 48dp 触控目标。Ray 没有线性双色资源，沿用 `RayAvatar` / `RayAvatarDark` 两版头像，底片规则相同。
-- **inset**：状态栏由内容区 `WindowInsets.statusBars` 让位；导航条 inset 由底栏自身的 `navigationBarsPadding()` 吸收，深色背景会铺到系统手势条后面。设置页隐藏底栏时由内容区补 `navigationBars` 留白。
+- **结构**：`MindFlowApp` 改为「内容区 + 底部导航」的纵向布局；内容区 `weight(1f)`，底栏内容高 `bottomBarHeight = 56dp`（不含手势导航 inset），因此列表、导图、文档、Ray、搜索页都只使用剩余高度，不会被底栏盖住。
+- **主题**：底栏用 `surface` 底并加顶部 1dp `divider`；浅色主题为白色底，深色主题自动切换到深色 surface，不再是固定深色面板。
+- **排布**：三项等宽 `weight(1f)`，每项「图标 24dp 在上、标签 `navLabel`（10.5sp）在下」，图标与文字间距 2dp；单项高度 56dp，实际点击区域覆盖整项，满足触控目标。
+- **选中态**：选中项图标与标签统一用 `accentDeep`，未选中用 `muted`；不再绘制 active 底片，也不再使用双色 active 矢量。Ray 采用品牌线性图标 `ai-chat`，与其余两项一致可 tint。
+- **inset**：状态栏由内容区 `WindowInsets.statusBars` 让位；导航条 inset 由底栏自身的 `navigationBarsPadding()` 吸收，`surface` 背景会铺到系统手势条后面。设置页隐藏底栏时由内容区补 `navigationBars` 留白。
 - **层级**：弹窗仍用 Compose `Dialog` 浮在底栏之上；编辑态的焦点与输入法行为未改动。
 
 ### 3.2 数据契约
@@ -231,7 +232,7 @@ JSON 编解码在 `app/data/LibraryCodec.kt`，使用 Android 内置 `org.json`�
 | `accentSoft`（`mf_accent_soft`） | `#E6F2E9` | `#1E2A23` | 选中态底片，由容器绘制 |
 | `onAccent`（`mf_on_accent`） | `#FFFFFF` | `#101312` | 主按钮文字 / 图标 |
 | `focusRing`（`mf_focus_ring`） | `#1E7A46` | `#4CBA7F` | 焦点环，直接取 accent_deep |
-| `rail` / `railInk` | `#171A18` / `#F4F6F2` | `#0E100F` / `#F4F6F2` | 深色底部导航 |
+| `rail` / `railInk` | `#171A18` / `#F4F6F2` | `#0E100F` / `#F4F6F2` | 品牌深色底与反白文字（当前底栏改用 `surface`，令牌保留） |
 | `spacing` | `2 / 4 / 6 / 8 / 12 / 16 / 22dp` | 同左 | 对应 `--sp-*` |
 | `radii` | `4 / 6 / 8 / 10 / 12 / 16 / 999dp` | 同左 | 对应 `--r-*` |
 | `typography` | `9.5 / 10 / 11 / 12 / 12.5 / 13 / 15 / 26sp` | 同左 | 对应 `--fs-*` 与文档大标题 |
@@ -349,7 +350,7 @@ JSON 编解码在 `app/data/LibraryCodec.kt`，使用 Android 内置 `org.json`�
 
 **源文件选择**：`public/brand` 是 PC / Electron 运行期镜像（保持 `/brand/...` 绝对路径），`assets/ray-brand-kit` 是设计交付源。已核对两者的 `icons/svg/line`、`icons/svg/active`、`logo/svg`、`ray/svg` 内容一致（`assets` 额外包含 `inverse` 目录）。脚本以 `assets/ray-brand-kit` 为唯一输入，避免双源漂移；`public/brand` 不参与 Android 构建。
 
-**图标状态**：`line/` 用于未选中态，运行时用 `railInk` / `ink2` tint；`active/` 用于选中态，双色值写死在 vector 中，不做 tint，容器绘制底片（底部导航固定深色，选中底片统一用 `railInk` 浅色，保证固定双色 active 的对比度）。`inverse/` 不单独导入，用 tint 即可。这样 28 个图标各有一套单色与一套双色源，不会把底片烘焙进图标。
+**图标状态**：`line/` 当前用于底部导航，运行时按选中 / 未选中 tint `accentDeep` / `muted`；`active/` 双色值写死在 vector 中，作为品牌包保留资源，本阶段底栏不再绘制底片、也不使用 active 矢量。`inverse/` 不单独导入，用 tint 即可。这样 28 个图标各有一套单色与一套双色源，不会把底片烘焙进图标。
 
 **为什么没有多密度位图**：本阶段用到的 56 个图标状态、logo、Ray 与空状态插画都是形状简单的 SVG，全部派生为 vector drawable；`minSdk 26` 对 vector 支持完整，不需要 mdpi～xxxhdpi 的 PNG。后续若加入复杂插画（渐变、纹理、大量路径），再按密度导出位图，并在 lockfile 中登记。
 
@@ -398,7 +399,14 @@ cd android
 ./gradlew :app:lintDebug
 ```
 
-产物：`android/app/build/outputs/apk/debug/app-debug.apk`。
+产物：`android/app/build/outputs/apk/debug/app-debug.apk`；交付时另存为带版本号的 `app-debug-0.2.0.apk`（同一份构建）。
+
+### 版本核对
+
+- 应用内：设置 →「品牌与关于」→「应用版本」显示 `0.2.0（versionCode 2）`，页脚也显示相同版本。
+- 命令行：`adb shell dumpsys package com.mindflow.app | grep -E "versionName|versionCode"`，应看到 `versionName=0.2.0` 与 `versionCode=2`。
+- APK 元数据：`android/app/build/outputs/apk/debug/output-metadata.json` 中 `versionName` 为 `0.2.0`、`versionCode` 为 `2`。
+- 若设备仍显示 `0.1.0`，说明装的是旧包：卸载旧包后重新安装 `app-debug-0.2.0.apk`，或使用 `adb install -r` 覆盖安装。
 
 ### Android Studio
 
@@ -422,10 +430,11 @@ node android/scripts/sync-brand-assets.mjs
 - Gradle 配置、版本目录、三个模块的依赖关系可由 Gradle 解析；
 - `:app:assembleDebug` 编译通过并产出 debug APK（详见本任务交付说明）；
 - 设计令牌已切到 Android 1.1.0：`mf_accent` / `mf_accent_deep` / `mf_accent_soft` / `mf_on_accent` / `mf_focus_ring` 在浅色 / 深色都有对应值，旧 `brandGreen*` 与中性 accent 引用已清除；
-- 28 个双色 active 图标已生成，脚本验证底片 `#E6F2E9` 未出现在生成物中；选中态使用无 tint 的 active 矢量，底片由容器绘制；
+- 28 个双色 active 图标已生成，脚本验证底片 `#E6F2E9` 未出现在生成物中；当前底栏改用 line 图标 + `accentDeep` / `muted` tint，active 资源保留在品牌包；
 - 新建页面、标题 / 正文 / 块编辑、追加文本块、双视图切换的数据路径已通过编译；
 - 页面 / 文件夹导航、新建子文件夹、页面与文件夹重命名、多标签切换 / 关闭的数据路径已通过编译；
-- 导航布局改为底部导航：`MindFlowBottomBar` 横排 Ray / 知识库 / 笔记，深色 `rail` 面板在浅色 / 深色主题下都保持深色；选中态使用 active 矢量 + `railInk` 底片，未选中使用 line 图标 + `railInk` tint；设置入口统一放在笔记 / 知识库 / Ray 顶栏的齿轮，打开设置时底栏隐藏，关闭后回到进入前的 destination 与页面；
+- 导航布局改为浅色底部导航：`MindFlowBottomBar` 使用 `surface` 底 + 顶部 1dp 分隔线，横排 Ray / 知识库 / 笔记，图标 24dp 在上、标签 10.5sp 在下；选中项图标与标签用 `accentDeep`，未选中用 `muted`；设置入口统一放在笔记 / 知识库 / Ray 顶栏的齿轮，打开设置时底栏隐藏，关闭后回到进入前的 destination 与页面；
+- 版本号升到 `0.2.0`（versionCode 2），设置页「品牌与关于」与页脚显示 `BuildConfig.VERSION_NAME / VERSION_CODE`；构建产物另存为 `app-debug-0.2.0.apk`；
 - 内容区按 `statusBars` 留白，底栏自身吸收 `navigationBars` inset，列表、导图、文档、Ray、搜索页均只占底栏以上的高度；原 `MindFlowRail.kt` 与 `railWidth / railIconBox / railLabel` 令牌已删除；
 - 页面 / 文件夹整理已接入：`more` 菜单的删除（二次确认 + 影响数量）、「移动到…」文件夹选择弹窗、列表头部的名称 / 最近打开排序切换；删除当前页后标签与 `currentDocId` 同步清理，移动只改 `folderId` / `parentId`；
 - 标签顺序写入 `mindflow.android.tabs.v1`，当前页与「最近打开」继续由 `currentDocId / lastOpenedAt` 驱动；
@@ -444,7 +453,7 @@ node android/scripts/sync-brand-assets.mjs
 
 **未验证 / 未实现**：
 
-- 未在真机或模拟器上启动过：沙箱没有可用的 Android Emulator / KVM；**底部导航的选中底片 / 触控热区、手势导航 inset 与横竖屏留白、设置页的进入 / 返回、删除 / 移动弹窗的确认与 Toast、列表排序切换、平移 / 双指缩放 / 双击的手感与事件冲突、表单焦点与输入法、检索跳转后的居中与高亮、Ray 的行内引用点击与流式滚动、Markdown 链接跳转、旋转与进程回收均未做运行验证**；
+- 未在真机或模拟器上启动过：沙箱没有可用的 Android Emulator / KVM；**底部导航的浅色底 / 分隔线 / 图标与文字间距 / 触控热区、手势导航 inset 与横竖屏留白、设置页的进入 / 返回与版本号展示、删除 / 移动弹窗的确认与 Toast、列表排序切换、平移 / 双指缩放 / 双击的手感与事件冲突、表单焦点与输入法、检索跳转后的居中与高亮、Ray 的行内引用点击与流式滚动、Markdown 链接跳转、旋转与进程回收均未做运行验证**；
 - **未做真实模型调用**：沙箱没有 API Key，也没有对服务商发起网络请求；流式 SSE 解析、停止时 `disconnect()` 是否立刻打断读取、超时分支都只在代码层面实现，需要填入真实 key 后在设备上联调；
 - 模型设置里的「测试连接」同样未实测；
 - 检索摘要与命中片段只做文本窗口，不做 PDF / 图片区域定位；文档命中后不会自动滚动到段落位置，只在顶部显示命中片段；

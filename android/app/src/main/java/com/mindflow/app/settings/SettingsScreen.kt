@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mindflow.app.BuildConfig
 import com.mindflow.app.ray.ModelClient
 import com.mindflow.app.ray.ModelError
 import com.mindflow.app.ray.ModelProvider
@@ -214,12 +215,18 @@ fun SettingsScreen(
                                     style = MindFlowTheme.typography.brand,
                                 )
                                 Text(
-                                    text = "Android 0.1.0 · 阶段五 · Ray 问答与检索",
+                                    text = "Android ${BuildConfig.VERSION_NAME} · 本地编辑",
                                     color = colors.faint,
                                     style = MindFlowTheme.typography.caption,
                                 )
                             }
                         }
+                        Spacer(Modifier.height(12.dp))
+                        SettingsValueRow(
+                            label = "应用版本",
+                            value = "${BuildConfig.VERSION_NAME}（versionCode ${BuildConfig.VERSION_CODE}）",
+                        )
+                        SettingsDivider()
                         Spacer(Modifier.height(12.dp))
                         Text(
                             text = "品牌源：public/brand（运行期 /brand 绝对路径）与 assets/ray-brand-kit（设计交付物料）。" +
@@ -230,7 +237,7 @@ fun SettingsScreen(
                     }
 
                     Text(
-                        text = "构建版本 0.1.0 (1) · Kotlin + Jetpack Compose · 本地 JSON + 多标签",
+                        text = "构建版本 ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · Kotlin + Jetpack Compose · 本地 JSON + 多标签",
                         color = colors.faint,
                         style = MindFlowTheme.typography.micro,
                         modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 16.dp),

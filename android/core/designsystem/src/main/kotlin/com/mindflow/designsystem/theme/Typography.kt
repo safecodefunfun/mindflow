@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
  * | body         | 13px      | 正文（PC body 基准）          |
  * | brand        | 15px      | 品牌名 / 空状态标题           |
  * | docTitle     | 26px      | 文档视图大标题                |
- * | navLabel     | 9.5px     | 底部导航文字（PC 图标栏固定值）|
+ * | navLabel     | 10.5px    | 底部导航文字                  |
  *
  * 字体使用系统默认无衬线，与 PC 端 `-apple-system / Segoe UI / PingFang SC`
  * 一样走平台字体栈，不额外打包字体文件。
@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.sp
 @Immutable
 data class MindFlowTypography(
     val navLabel: TextStyle = TextStyle(
-        fontSize = 9.5.sp,
-        lineHeight = 11.sp,
+        fontSize = 10.5.sp,
+        lineHeight = 13.sp,
         letterSpacing = 0.2.sp,
         fontWeight = FontWeight.Normal,
     ),
