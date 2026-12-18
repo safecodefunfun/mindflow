@@ -66,9 +66,9 @@ android/
 
 | PC 端 | Android 端 | 说明 |
 | --- | --- | --- |
-| 左侧深色 `Ribbon`（Ray / 知识库 / 笔记） | `MindFlowRail` | 同样的三个一级入口；选中态为浅色底片 + 墨色图标，不用绿色块。 |
+| 左侧深色 `Ribbon`（Ray / 知识库 / 笔记） | `MindFlowRail` | 同样的三个一级入口；选中态用双色 active 矢量 + 容器底片（浅色 `mf_accent_soft` / 深色 `railInk`），未选中图标保持中性。 |
 | 底部更多菜单里的「设置」 | 图标栏底部「设置」 | Android 少一次点击；设置页仍是全页层级。 |
-| 顶栏「导图 / 文档」分段切换 | `MindFlowTopBar` 内的 `MindFlowSegmentedControl` | 中性底 + 选中项白色浮起，不改成绿色。 |
+| 顶栏「导图 / 文档」分段切换 | `MindFlowTopBar` 内的 `MindFlowSegmentedControl` | 中性容器 + `mf_accent_soft` 选中底片 + `mf_accent_deep` 文字。 |
 | 顶栏新建导图 / 新建文档 | `+` 菜单 | 窄屏收纳，功能与入口语义不变。 |
 | 标签栏 | `MindFlowTabBar` | 阶段一单标签；多标签 / 分屏在阶段二。 |
 | 空状态（Ray 插画 + 三个创建入口） | `EmptyPagesScreen` | 改用竖排两个按钮，适配手机宽度。 |
@@ -91,28 +91,31 @@ android/
 
 ### 3.3 设计令牌
 
-浅色档逐项取自 PC 端 `src/index.css` 文件末尾的「设计系统收敛层」（该层覆盖此前所有历史主题）。深色档是 Android 新增，按同一套中性色阶推导。
+中性色逐项取自 PC 端 `src/index.css` 文件末尾的「设计系统收敛层」；强调色按 Android 设计令牌 1.1.0 改为品牌绿。深色档的中性色按同一层级推导，绿色按深底规则提亮。
 
-| Kotlin token | 值 / 对应 CSS | 用途 |
-| --- | --- | --- |
-| `background` | `--bg` `#F7F7F8` | 应用底色 |
-| `surface` | `--surface` `#FFFFFF` | 顶栏、标签栏、状态栏、内容区 |
-| `surface2` | `--surface-2` `#F7F7F8` | 分段控件底、次级按钮 |
-| `surface3` | `--surface-3` `#F1F1F2` | 选中标签、选中行 |
-| `surfaceHover` | `--surface-hover` `#EFEFF0` | 按压 / 悬停 |
-| `raised` | 浅色 `#FFFFFF` / 深色 `#2A2E2B` | 分段控件选中项、节点卡片 |
-| `ink` / `ink2` / `ink3` | `#18181B` / `#3F3F46` / `#52525B` | 标题 / 次级文字 / 正文 |
-| `muted` / `faint` | `#71717A` / `#A1A1AA` | 说明文字 / 极弱信息 |
-| `border` / `borderStrong` / `divider` | `#ECECEE` / `#DEDEE1` / `#F1F1F2` | 描边与分隔线 |
-| `accent` / `accentSoft` | `#3F3F46` / `#F4F4F5` | PC 当前的中性强调色 |
-| `rail` / `railInk` / `railInkActive` | `#171A18` / `#F4F6F2` / `#1A1D1B` | 深色图标栏 |
-| `brandGreen` / `brandGreenDeep` / `brandGreenLight` / `brandGreenTint` | `#2E9E60` / `#1E7A46` / `#4CBA7F` / `#E6F2E9` | 品牌标记、Ray、状态点缀（深色用提亮绿 `#4CBA7F` / `#35A46C`） |
-| `spacing` | `2 / 4 / 6 / 8 / 12 / 16 / 22dp` | 对应 `--sp-*` |
-| `radii` | `4 / 6 / 8 / 10 / 12 / 16 / 999dp` | 对应 `--r-*` |
-| `typography` | `9.5 / 10 / 11 / 12 / 12.5 / 13 / 15 / 26sp` | 对应 `--fs-*` 与文档大标题 |
-| `strokes` | `1dp` 描边 / 图标 1.5 / 焦点环 3dp | 对应 1px 边框与品牌描边规范 |
+| Kotlin token | 浅色 | 深色 | 用途 |
+| --- | --- | --- | --- |
+| `background` | `#F7F7F8` | `#121413` | 应用底色 |
+| `surface` | `#FFFFFF` | `#191C1A` | 顶栏、标签栏、状态栏、内容区 |
+| `surface2` | `#F7F7F8` | `#1E211F` | 分段控件底、次级按钮 |
+| `surface3` | `#F1F1F2` | `#242825` | 标签选中、禁用底 |
+| `surfaceHover` | `#EFEFF0` | `#2A2E2B` | 按压 / 悬停 |
+| `raised` | `#FFFFFF` | `#2A2E2B` | 节点卡片等浮起表面 |
+| `ink` / `ink2` / `ink3` | `#18181B` / `#3F3F46` / `#52525B` | `#F4F6F2` / `#C9CEC8` / `#A8AFA8` | 标题 / 次级文字 / 正文 |
+| `muted` / `faint` | `#71717A` / `#A1A1AA` | `#8F978F` / `#6F776F` | 说明文字 / 极弱信息 |
+| `border` / `borderStrong` / `divider` | `#ECECEE` / `#DEDEE1` / `#F1F1F2` | `#2B302C` / `#3A403B` / `#232724` | 描边与分隔线 |
+| `accent`（`mf_accent`） | `#2E9E60` | `#4CBA7F` | 选中态、品牌细节 |
+| `accentDeep`（`mf_accent_deep`） | `#1E7A46` | `#35A46C` | 主按钮、焦点环、选中态文字 |
+| `accentSoft`（`mf_accent_soft`） | `#E6F2E9` | `#1D2A22` | 选中态底片，由容器绘制 |
+| `onAccent`（`mf_on_accent`） | `#FFFFFF` | `#0F1512` | 主按钮文字 / 图标 |
+| `focusRing`（`mf_focus_ring`） | `#1E7A46` | `#35A46C` | 焦点环，直接取 accent_deep |
+| `rail` / `railInk` | `#171A18` / `#F4F6F2` | `#0E100F` / `#F4F6F2` | 深色图标栏 |
+| `spacing` | `2 / 4 / 6 / 8 / 12 / 16 / 22dp` | 同左 | 对应 `--sp-*` |
+| `radii` | `4 / 6 / 8 / 10 / 12 / 16 / 999dp` | 同左 | 对应 `--r-*` |
+| `typography` | `9.5 / 10 / 11 / 12 / 12.5 / 13 / 15 / 26sp` | 同左 | 对应 `--fs-*` 与文档大标题 |
+| `strokes` | `1dp` 描边 / 图标 1.5 / 焦点环 3dp | 同左 | 对应 1px 边框与品牌描边规范 |
 
-深色档为新增：`#121413` 底、`#191C1A` 表面、`#F4F6F2` 主文字、`#4CBA7F` 品牌绿。视觉工程师校准颜色只需改 `core/designsystem/.../theme/Colors.kt`。
+**绿色使用规则**：只用于选中态、主按钮（每屏最多一个）、焦点环和品牌细节；正文、边框、未选中图标继续用中性色；不使用亮绿做正文或大面积背景。主按钮与焦点环取 `accentDeep`，不取 `accent`。
 
 **已知偏差**：PC 端控件高度多为 22–28px，Android 为了触控把主要按钮提高到 34–36dp、顶栏图标按钮热区 40dp；标签关闭与「最近打开」chip 仍接近 PC 尺寸（24–32dp），阶段二统一提升到 48dp。视觉比例保持，数值不等同。
 
@@ -124,7 +127,8 @@ android/
 
 | 生成资源 | 源文件 | 说明 |
 | --- | --- | --- |
-| `brand_ic_<name>.xml`（28 个） | `assets/ray-brand-kit/icons/svg/line/*.svg` | 24 网格线性图标，描边 1.5，写为墨色，运行期 tint。 |
+| `brand_ic_<name>.xml`（28 个） | `assets/ray-brand-kit/icons/svg/line/*.svg` | 24 网格线性图标，描边 1.5，写为墨色，运行期 tint，用于未选中态。 |
+| `brand_ic_<name>_active.xml`（28 个） | `assets/ray-brand-kit/icons/svg/active/*.svg` | 双色 active：`#1E7A46` 描边 + `#2E9E60` 点缀；生成时剥离 `#E6F2E9` 底片，运行期不加 tint，底片由容器绘制。 |
 | `brand_logo_mark.xml` | `logo/svg/mark.svg` | 墨底板 + 白字形 + 绿右半。 |
 | `brand_logo_mark_inverse.xml` | `logo/svg/mark-inverse.svg` | 深色图标栏顶部。 |
 | `brand_logo_mark_glyph.xml` | `logo/svg/mark-glyph.svg` | 顶栏 16dp 字形。 |
@@ -135,11 +139,11 @@ android/
 
 命名规则与设计物料一致：小写连字符的图标名 + 状态目录；Android 资源把连字符换成下划线，并加 `brand_` 前缀，避免与系统或其他库冲突。
 
-**源文件选择**：`public/brand` 是 PC / Electron 运行期镜像（保持 `/brand/...` 绝对路径），`assets/ray-brand-kit` 是设计交付源。已核对两者的 `icons/svg/line`、`logo/svg`、`ray/svg` 内容一致（`assets` 额外包含 `inverse` 目录）。脚本以 `assets/ray-brand-kit` 为唯一输入，避免双源漂移；`public/brand` 不参与 Android 构建。
+**源文件选择**：`public/brand` 是 PC / Electron 运行期镜像（保持 `/brand/...` 绝对路径），`assets/ray-brand-kit` 是设计交付源。已核对两者的 `icons/svg/line`、`icons/svg/active`、`logo/svg`、`ray/svg` 内容一致（`assets` 额外包含 `inverse` 目录）。脚本以 `assets/ray-brand-kit` 为唯一输入，避免双源漂移；`public/brand` 不参与 Android 构建。
 
-**为什么只导入 `line/`**：`active/` 是「绿色底片 + 深绿描边」的双色位图，Android 用 Compose tint + 选中底片实现同样效果；`inverse/` 用 `railInk` tint 即可。这样只有一套单色源，减少重复资源和不同步风险。
+**图标状态**：`line/` 用于未选中态，运行时用 `railInk` / `ink2` tint；`active/` 用于选中态，双色值写死在 vector 中，不做 tint，容器绘制底片（浅色界面 `mf_accent_soft`，深色图标栏用 `railInk` 浅底，保证固定双色 active 的对比度）。`inverse/` 不单独导入，用 tint 即可。这样 28 个图标各有一套单色与一套双色源，不会把底片烘焙进图标。
 
-**为什么没有多密度位图**：本阶段用到的 28 个图标、logo、Ray 与空状态插画都是形状简单的 SVG，全部派生为 vector drawable；`minSdk 26` 对 vector 支持完整，不需要 mdpi～xxxhdpi 的 PNG。后续若加入复杂插画（渐变、纹理、大量路径），再按密度导出位图，并在 lockfile 中登记。
+**为什么没有多密度位图**：本阶段用到的 56 个图标状态、logo、Ray 与空状态插画都是形状简单的 SVG，全部派生为 vector drawable；`minSdk 26` 对 vector 支持完整，不需要 mdpi～xxxhdpi 的 PNG。后续若加入复杂插画（渐变、纹理、大量路径），再按密度导出位图，并在 lockfile 中登记。
 
 ### 4.2 更新流程
 
@@ -153,7 +157,7 @@ android/
 3. 检查生成文件头部的来源注释、`android/brand-assets.lock.json` 与 `git diff`。
 4. 构建验证：`cd android && ./gradlew :app:assembleDebug`。
 
-脚本会校验：线性图标必须是 28 个、必须是 24 网格、遇到 `transform` 会直接报错（避免静默生成错误资源）。**不要手改 `core/designsystem/src/main/res/drawable/brand_*` 与 `app/src/main/res/drawable/ic_launcher_*`**，下次同步会覆盖。
+脚本会校验：line / active 图标各必须是 28 个、必须是 24 网格、遇到 `transform` 会直接报错（避免静默生成错误资源）。**不要手改 `core/designsystem/src/main/res/drawable/brand_*` 与 `app/src/main/res/drawable/ic_launcher_*`**，下次同步会覆盖。
 
 ### 4.3 已知差异
 
@@ -205,9 +209,11 @@ node android/scripts/sync-brand-assets.mjs
 
 - Gradle 配置、版本目录、三个模块的依赖关系可由 Gradle 解析；
 - `:app:assembleDebug` 编译通过并产出 debug APK（详见本任务交付说明）；
+- 设计令牌已切到 Android 1.1.0：`mf_accent` / `mf_accent_deep` / `mf_accent_soft` / `mf_on_accent` / `mf_focus_ring` 在浅色 / 深色都有对应值，旧 `brandGreen*` 与中性 accent 引用已清除；
+- 28 个双色 active 图标已生成，脚本验证底片 `#E6F2E9` 未出现在生成物中；选中态使用无 tint 的 active 矢量，底片由容器绘制；
 - 所有生成资源均为合法 XML，`aapt2` 资源链接通过；
-- 品牌脚本可重复执行，生成 45 个资源文件与 lockfile；
-- `:app:lintDebug` 0 error；保留 1 条 `ObsoleteSdkInt` 警告：自适应图标必须显式放在 `mipmap-anydpi-v26` 才会被 AAPT2 打包，不能合并到无版本限定的 `mipmap-anydpi`。
+- 品牌脚本可重复执行，生成 73 个资源文件与 lockfile（含 28 个 line、28 个 active 与启动图标 / 插画 / 色值）；
+- `:app:lintDebug` 0 error；保留 1 条 `ObsoleteSdkInt` 警告：自适应图标必须显式放在 `mipmap-anydpi-v26` 才会被 AAPT2 打包，不能合并到无版本限定的 `mipmap-anydpi`；
 - Kotlin 源码通过编译（Compose 编译器、资源引用、R 类均正常）。
 
 **未验证 / 未实现**：
@@ -217,7 +223,7 @@ node android/scripts/sync-brand-assets.mjs
 - 导图与文档都是只读预览，没有编辑、拖拽、缩放、框选；
 - 没有 BM25 检索、模型调用与 `/sync-api` 同步；
 - 多标签、分屏、文件夹、知识库导入均未实现；
-- 深色主题为新增推导，需视觉工程师在真机上校准对比度与品牌绿。
+- 深色档已按令牌 1.1.0 取值（`#4CBA7F` / `#35A46C` / `#1D2A22` / `#0F1512`），但仍需视觉工程师在真机上校准对比度；
 
 ---
 

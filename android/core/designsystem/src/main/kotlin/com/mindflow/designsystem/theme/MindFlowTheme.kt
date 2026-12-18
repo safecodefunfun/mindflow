@@ -103,10 +103,12 @@ object MindFlowTheme {
 private fun MindFlowColors.toMaterialColorScheme(dark: Boolean) =
     if (dark) {
         darkColorScheme(
-            primary = ink,
-            onPrimary = background,
-            secondary = ink2,
-            onSecondary = background,
+            primary = accentDeep,
+            onPrimary = onAccent,
+            primaryContainer = accentSoft,
+            onPrimaryContainer = accentDeep,
+            secondary = accent,
+            onSecondary = onAccent,
             background = background,
             onBackground = ink,
             surface = surface,
@@ -120,10 +122,12 @@ private fun MindFlowColors.toMaterialColorScheme(dark: Boolean) =
         )
     } else {
         lightColorScheme(
-            primary = ink,
-            onPrimary = surface,
-            secondary = ink2,
-            onSecondary = surface,
+            primary = accentDeep,
+            onPrimary = onAccent,
+            primaryContainer = accentSoft,
+            onPrimaryContainer = accentDeep,
+            secondary = accent,
+            onSecondary = onAccent,
             background = background,
             onBackground = ink,
             surface = surface,

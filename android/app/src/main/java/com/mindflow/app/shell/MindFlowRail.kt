@@ -18,7 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import com.mindflow.designsystem.brand.BrandActiveIcons
 import com.mindflow.designsystem.brand.BrandAssets
 import com.mindflow.designsystem.brand.BrandIcon
 import com.mindflow.designsystem.brand.BrandImage
@@ -64,7 +66,7 @@ fun MindFlowRail(
             selected = selected == ShellDestination.Ray,
             onClick = { onSelect(ShellDestination.Ray) },
         ) {
-            // PC：未选中用深色背景版头像，选中后用浅色底片 + 常规头像。
+            // Ray 不是线性图标，选中时仍用常规头像；底片由 RailItem 容器绘制。
             BrandImage(
                 resId = if (selected == ShellDestination.Ray) BrandAssets.RayAvatar else BrandAssets.RayAvatarDark,
                 contentDescription = null,
@@ -77,12 +79,21 @@ fun MindFlowRail(
             selected = selected == ShellDestination.KnowledgeBase,
             onClick = { onSelect(ShellDestination.KnowledgeBase) },
         ) {
-            BrandIcon(
-                resId = BrandIcons.KnowledgeBase,
-                contentDescription = null,
-                tint = if (selected == ShellDestination.KnowledgeBase) colors.railInkActive else colors.railInk,
-                size = 24.dp,
-            )
+            if (selected == ShellDestination.KnowledgeBase) {
+                // 双色 active 矢量：不加 tint，底片由容器绘制。
+                BrandImage(
+                    resId = BrandActiveIcons.KnowledgeBase,
+                    contentDescription = null,
+                    size = 24.dp,
+                )
+            } else {
+                BrandIcon(
+                    resId = BrandIcons.KnowledgeBase,
+                    contentDescription = null,
+                    tint = colors.railInk,
+                    size = 24.dp,
+                )
+            }
         }
 
         RailItem(
@@ -90,12 +101,20 @@ fun MindFlowRail(
             selected = selected == ShellDestination.Notes,
             onClick = { onSelect(ShellDestination.Notes) },
         ) {
-            BrandIcon(
-                resId = BrandIcons.Note,
-                contentDescription = null,
-                tint = if (selected == ShellDestination.Notes) colors.railInkActive else colors.railInk,
-                size = 24.dp,
-            )
+            if (selected == ShellDestination.Notes) {
+                BrandImage(
+                    resId = BrandActiveIcons.Note,
+                    contentDescription = null,
+                    size = 24.dp,
+                )
+            } else {
+                BrandIcon(
+                    resId = BrandIcons.Note,
+                    contentDescription = null,
+                    tint = colors.railInk,
+                    size = 24.dp,
+                )
+            }
         }
 
         Spacer(Modifier.weight(1f))
@@ -105,12 +124,20 @@ fun MindFlowRail(
             selected = settingsOpen,
             onClick = onSettings,
         ) {
-            BrandIcon(
-                resId = BrandIcons.Settings,
-                contentDescription = null,
-                tint = if (settingsOpen) colors.railInkActive else colors.railInk,
-                size = 20.dp,
-            )
+            if (settingsOpen) {
+                BrandImage(
+                    resId = BrandActiveIcons.Settings,
+                    contentDescription = null,
+                    size = 20.dp,
+                )
+            } else {
+                BrandIcon(
+                    resId = BrandIcons.Settings,
+                    contentDescription = null,
+                    tint = colors.railInk,
+                    size = 20.dp,
+                )
+            }
         }
     }
 }
@@ -124,6 +151,9 @@ private fun RailItem(
 ) {
     val colors = MindFlowTheme.colors
     val radii = MindFlowTheme.radii
+    // active 矢量固定为浅底配色（#1E7A46 / #2E9E60）。
+    // 浅色界面用 accentSoft 底片；深色图标栏改用 railInk 浅底，避免深绿压在深绿上。
+    val selectedPlate = if (colors.background.luminance() < 0.5f) colors.railInk else colors.accentSoft
     Column(
         modifier = Modifier
             .width(48.dp)
@@ -136,7 +166,7 @@ private fun RailItem(
             modifier = Modifier
                 .size(MindFlowTheme.sizes.railIconBox)
                 .clip(RoundedCornerShape(9.dp))
-                .background(if (selected) colors.railInk else Color.Transparent),
+                .background(if (selected) selectedPlate else Color.Transparent),
             contentAlignment = Alignment.Center,
         ) {
             icon()
@@ -144,7 +174,7 @@ private fun RailItem(
         Spacer(Modifier.height(3.dp))
         Text(
             text = label,
-            color = if (selected) colors.railInkActive else colors.railInk,
+            color = if (selected) colors.accent else colors.railInk,
             style = MindFlowTheme.typography.railLabel,
             maxLines = 1,
         )

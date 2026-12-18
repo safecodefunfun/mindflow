@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -25,12 +24,11 @@ import com.mindflow.designsystem.theme.MindFlowTheme
 data class SegmentOption<T>(val value: T, val label: String)
 
 /**
- * 分段切换。对应 PC 端 `.view-switch`：
- * 中性底 + 1px 描边 + 选中项白色浮起；不把选中项做成品牌绿，
- * 绿色只留给品牌标记与 Ray。
+ * 分段切换。容器保持中性底 + 1px 描边，选中项用 `mf_accent_soft` 底片 +
+ * `mf_accent_deep` 文字：绿色只出现在选中态，不铺满整条控件。
  *
  * 与 PC 的差异：PC 高度 22–28px，Android 触控目标提高，
- * 默认 32dp 高，可通过 [height] / [contentPadding] 调整。
+ * 默认 32dp 高，可通过 [height] 调整。
  */
 @Composable
 fun <T> MindFlowSegmentedControl(
@@ -71,9 +69,7 @@ fun <T> MindFlowSegmentedControl(
                     .clip(RoundedCornerShape(radii.sm))
                     .then(
                         if (active) {
-                            Modifier
-                                .shadow(1.dp, RoundedCornerShape(radii.sm))
-                                .background(colors.raised)
+                            Modifier.background(colors.accentSoft)
                         } else {
                             Modifier
                         },
@@ -83,7 +79,7 @@ fun <T> MindFlowSegmentedControl(
             ) {
                 Text(
                     text = option.label,
-                    color = if (active) colors.ink else colors.muted,
+                    color = if (active) colors.accentDeep else colors.muted,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,

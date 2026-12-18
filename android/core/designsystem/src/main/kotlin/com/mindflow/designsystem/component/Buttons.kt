@@ -17,7 +17,8 @@ import androidx.compose.ui.unit.sp
 import com.mindflow.designsystem.theme.MindFlowTheme
 
 /**
- * 主按钮。视觉对齐 PC 端 `.primary-btn`：墨色胶囊、白字、无阴影。
+ * 主按钮（每屏最多一个）。按 Android 令牌 1.1.0 使用 `mf_accent_deep`
+ * 作为容器色、`mf_on_accent` 作为文字色，不使用亮绿做大面积背景。
  * PC 高度 28px，Android 提高触控高度到 36dp。
  */
 @Composable
@@ -35,8 +36,8 @@ fun MindFlowPrimaryButton(
         enabled = enabled,
         shape = RoundedCornerShape(MindFlowTheme.radii.pill),
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.ink,
-            contentColor = colors.surface,
+            containerColor = colors.accentDeep,
+            contentColor = colors.onAccent,
             disabledContainerColor = colors.surface3,
             disabledContentColor = colors.faint,
         ),

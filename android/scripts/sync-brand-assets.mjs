@@ -129,8 +129,11 @@ function merged(stack) {
 /**
  * 解析一个 SVG，返回 <path> 元素字符串数组（不含 vector 外壳）。
  * 支持 rect / circle / path / g，足够覆盖品牌物料；含 transform 的文件不在这里处理。
+ *
+ * [stripPlate] 用于 active 图标：源文件带一块 #E6F2E9 底片，
+ * 按规格底片不烘焙进图标，改由 Compose 容器绘制，因此这里直接跳过。
  */
-function svgToPaths(svg, colorMap = {}, warnings = []) {
+function svgToPaths(svg, colorMap = {}, warnings = [], { stripPlate = false } = {}) {
   const rootMatch = svg.match(/<svg\b([^>]*)>/)
   if (!rootMatch) throw new Error('SVG 缺少 <svg> 根节点')
   const rootAttrs = parseAttrs(rootMatch[1])
@@ -161,6 +164,13 @@ function svgToPaths(svg, colorMap = {}, warnings = []) {
     }
 
     const mergedAttrs = { ...merged(stack), ...attrs }
+    if (
+      stripPlate &&
+      tag === 'rect' &&
+      (mergedAttrs.fill ?? '').trim().toLowerCase() === '#e6f2e9'
+    ) {
+      continue
+    }
     let pathData
     if (tag === 'rect') pathData = rectPath(mergedAttrs)
     else if (tag === 'circle') pathData = circlePath(mergedAttrs)
@@ -252,6 +262,39 @@ async function syncIcons() {
       comment: warnings.length ? warnings.join('；') : '',
     })
     await writeResource(DRAWABLE_DIR, resourceName, content)
+  }
+}
+
+/**
+ * 双色 active 图标：保留 #1E7A46 描边与 #2E9E60 点缀，剥离 #E6F2E9 底片。
+ * 生成物不做 tint，选中态底片由 Compose 容器用 mf_accent_soft 绘制。
+ */
+async function syncActiveIcons() {
+  const sourceDir = path.join(BRAND_ROOT, 'icons', 'svg', 'active')
+  const names = (await fs.readdir(sourceDir)).filter((name) => name.endsWith('.svg')).sort()
+  if (names.length !== ICON_NAMES.length) {
+    throw new Error(`active 图标应为 ${ICON_NAMES.length} 个，实际 ${names.length} 个`)
+  }
+  for (const name of names) {
+    const id = name.replace(/\.svg$/, '')
+    if (!ICON_NAMES.includes(id)) throw new Error(`未登记的品牌图标：${id}`)
+    const source = path.join('assets', 'ray-brand-kit', 'icons', 'svg', 'active', name)
+    const svg = await fs.readFile(path.join(sourceDir, name), 'utf8')
+    const { width, height } = readViewBox(svg)
+    if (width !== 24 || height !== 24) throw new Error(`${name} 不是 24 网格`)
+    const paths = svgToPaths(svg, {}, [], { stripPlate: true })
+    const resourceName = `brand_ic_${id.replaceAll('-', '_')}_active.xml`
+    await writeResource(
+      DRAWABLE_DIR,
+      resourceName,
+      vectorXml({
+        width,
+        height,
+        paths,
+        source: source.replaceAll(path.sep, '/'),
+        comment: '双色 active，底片已剥离，由容器绘制 mf_accent_soft',
+      }),
+    )
   }
 }
 
@@ -429,6 +472,7 @@ async function syncLockfile() {
 }
 
 await syncIcons()
+await syncActiveIcons()
 await syncMulticolor()
 await syncLauncherIcon()
 await syncLockfile()

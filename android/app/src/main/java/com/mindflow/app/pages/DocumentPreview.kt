@@ -59,7 +59,7 @@ fun DocumentPreview(page: Page, modifier: Modifier = Modifier) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Box(Modifier.size(5.dp).background(colors.brandGreen, CircleShape))
+                    Box(Modifier.size(5.dp).background(colors.faint, CircleShape))
                     Text(
                         text = "文档视图 · 只读预览",
                         color = colors.muted,

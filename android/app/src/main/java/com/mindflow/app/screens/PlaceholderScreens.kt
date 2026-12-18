@@ -70,13 +70,13 @@ fun KnowledgeBaseEmptyScreen(modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .size(52.dp)
-                .background(colors.brandGreenTint, RoundedCornerShape(14.dp)),
+                .background(colors.accentSoft, RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center,
         ) {
             BrandIcon(
                 resId = BrandIcons.KnowledgeBase,
                 contentDescription = null,
-                tint = colors.brandGreenDeep,
+                tint = colors.accentDeep,
                 size = 26.dp,
             )
         }

@@ -6,19 +6,17 @@ import androidx.compose.ui.graphics.Color
 /**
  * MindFlow 语义颜色。
  *
- * 来源：PC 端 `src/index.css` 文件末尾「设计系统收敛层」的 `:root` token
- * （该层覆盖此前所有历史主题）。Android 端不直接复用 CSS 变量，
- * 而是把同名 token 映射成 Kotlin 语义色，便于 Compose 读取与视觉工程师校准。
+ * 来源：
+ * - 中性色（正文、边框、表面、未选中图标）继续对齐 PC 端 `src/index.css`
+ *   的最终收敛层；
+ * - 强调色按 Android 设计令牌 1.1.0：`mf_accent` / `mf_accent_deep` /
+ *   `mf_accent_soft` / `mf_on_accent` / `mf_focus_ring`。Android 端以品牌绿
+ *   作为唯一强调色，不再沿用 PC 当前的中性 accent。
  *
- * 命名约定：
- * - `background` / `surface*` 对应 CSS `--bg` / `--surface*`
- * - `ink` / `ink2` / `ink3` / `muted` / `faint` 对应 `--ink*` / `--muted` / `--faint`
- * - `border` / `borderStrong` / `divider` 对应同名 CSS token
- * - `accent*` 对应 PC 端当前的中性强调色（#3F3F46），不是品牌绿
- * - `brandGreen*` 来自 `assets/ray-brand-kit/USAGE.md`，只用于品牌标记、Ray 与状态点缀
- *
- * 深色档位在 PC 端尚无对应实现，按同一套中性色阶推导；
- * 视觉校准以「浅色档完全对齐 PC、深色档保持同层级对比」为原则。
+ * 使用边界：
+ * - 绿色只用于选中态、主按钮（每屏最多一个）、焦点环和品牌细节；
+ * - 正文、边框、未选中图标继续使用 `ink*` / `border*` / `muted` 等中性色；
+ * - 不使用亮绿做正文，也不做大面积绿色背景。
  */
 @Immutable
 data class MindFlowColors(
@@ -27,7 +25,7 @@ data class MindFlowColors(
     val surface2: Color,
     val surface3: Color,
     val surfaceHover: Color,
-    /** 浮起表面：浅色为纯白，深色比 surface 亮一档，用于分段控件选中项与节点卡片。 */
+    /** 浮起表面：浅色为纯白，深色比 surface 亮一档，用于节点卡片等。 */
     val raised: Color,
     val ink: Color,
     val ink2: Color,
@@ -37,22 +35,25 @@ data class MindFlowColors(
     val border: Color,
     val borderStrong: Color,
     val divider: Color,
+    /** `mf_accent`：品牌绿，选中态与品牌细节。 */
     val accent: Color,
+    /** `mf_accent_deep`：主按钮、焦点环、选中态文字。 */
+    val accentDeep: Color,
+    /** `mf_accent_soft`：选中态底片，由容器绘制。 */
     val accentSoft: Color,
+    /** `mf_on_accent`：主按钮上的文字 / 图标颜色。 */
+    val onAccent: Color,
+    /** `mf_focus_ring`：焦点环颜色，直接取 accent_deep。 */
+    val focusRing: Color,
     val rail: Color,
     val railInk: Color,
-    val railInkActive: Color,
-    val brandGreen: Color,
-    val brandGreenDeep: Color,
-    val brandGreenLight: Color,
-    val brandGreenTint: Color,
     val danger: Color,
     val success: Color,
     val warn: Color,
     val scrim: Color,
 )
 
-/** 浅色：逐项对应 PC 端 index.css 设计系统收敛层。 */
+/** 浅色：中性色对齐 PC，强调色按 Android 令牌 1.1.0。 */
 val MindFlowLightColors = MindFlowColors(
     background = Color(0xFFF7F7F8),
     surface = Color(0xFFFFFFFF),
@@ -68,15 +69,13 @@ val MindFlowLightColors = MindFlowColors(
     border = Color(0xFFECECEE),
     borderStrong = Color(0xFFDEDEE1),
     divider = Color(0xFFF1F1F2),
-    accent = Color(0xFF3F3F46),
-    accentSoft = Color(0xFFF4F4F5),
+    accent = Color(0xFF2E9E60),
+    accentDeep = Color(0xFF1E7A46),
+    accentSoft = Color(0xFFE6F2E9),
+    onAccent = Color(0xFFFFFFFF),
+    focusRing = Color(0xFF1E7A46),
     rail = Color(0xFF171A18),
     railInk = Color(0xFFF4F6F2),
-    railInkActive = Color(0xFF1A1D1B),
-    brandGreen = Color(0xFF2E9E60),
-    brandGreenDeep = Color(0xFF1E7A46),
-    brandGreenLight = Color(0xFF4CBA7F),
-    brandGreenTint = Color(0xFFE6F2E9),
     danger = Color(0xFFD92D20),
     success = Color(0xFF15803D),
     warn = Color(0xFFB45309),
@@ -84,9 +83,8 @@ val MindFlowLightColors = MindFlowColors(
 )
 
 /**
- * 深色：PC 端暂无深色主题，此档为 Android 新增。
- * 保持与浅色档相同的层级：背景 < 表面 < 浮起表面，描边只比表面亮一档；
- * 品牌绿按 USAGE.md 的深底规则提亮（#4CBA7F / #35A46C）。
+ * 深色：中性色按同一层级推导；品牌绿按深底规则提亮为
+ * `#4CBA7F` / `#35A46C`，底片用 `#1D2A22`，主按钮文字用深色。
  */
 val MindFlowDarkColors = MindFlowColors(
     background = Color(0xFF121413),
@@ -103,15 +101,13 @@ val MindFlowDarkColors = MindFlowColors(
     border = Color(0xFF2B302C),
     borderStrong = Color(0xFF3A403B),
     divider = Color(0xFF232724),
-    accent = Color(0xFFE7EAE5),
-    accentSoft = Color(0xFF222623),
+    accent = Color(0xFF4CBA7F),
+    accentDeep = Color(0xFF35A46C),
+    accentSoft = Color(0xFF1D2A22),
+    onAccent = Color(0xFF0F1512),
+    focusRing = Color(0xFF35A46C),
     rail = Color(0xFF0E100F),
     railInk = Color(0xFFF4F6F2),
-    railInkActive = Color(0xFF1A1D1B),
-    brandGreen = Color(0xFF4CBA7F),
-    brandGreenDeep = Color(0xFF35A46C),
-    brandGreenLight = Color(0xFF4CBA7F),
-    brandGreenTint = Color(0xFF1D2A22),
     danger = Color(0xFFF97066),
     success = Color(0xFF6BCB8B),
     warn = Color(0xFFF0B429),

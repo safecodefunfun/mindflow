@@ -93,7 +93,7 @@ fun EmptyPagesScreen(
                         BrandIcon(
                             resId = BrandIcons.Mindmap,
                             contentDescription = null,
-                            tint = colors.surface,
+                            tint = colors.onAccent,
                             size = 18.dp,
                         )
                     },
