@@ -2,6 +2,8 @@ package com.mindflow.app.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,22 +15,42 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mindflow.app.ray.ModelClient
+import com.mindflow.app.ray.ModelError
+import com.mindflow.app.ray.ModelProvider
+import com.mindflow.app.ray.ModelProviders
+import com.mindflow.app.ray.ModelSettings
 import com.mindflow.app.shell.IconTap
 import com.mindflow.designsystem.brand.BrandAssets
 import com.mindflow.designsystem.brand.BrandIcon
 import com.mindflow.designsystem.brand.BrandImage
 import com.mindflow.designsystem.brand.BrandIcons
+import com.mindflow.designsystem.component.MindFlowGhostButton
 import com.mindflow.designsystem.component.MindFlowSegmentedControl
 import com.mindflow.designsystem.component.SegmentOption
 import com.mindflow.designsystem.theme.MindFlowTheme
+import kotlinx.coroutines.launch
 
 /**
  * 全页设置。PC 端设置页从图标栏右侧铺满，Android 沿用同一层级：
@@ -41,6 +63,9 @@ import com.mindflow.designsystem.theme.MindFlowTheme
 fun SettingsScreen(
     settings: UserSettings,
     onSettingsChange: (UserSettings) -> Unit,
+    modelSettings: ModelSettings,
+    onModelSettingsChange: (ModelSettings) -> Unit,
+    onSelectModelProvider: (ModelProvider) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -135,6 +160,12 @@ fun SettingsScreen(
                         )
                     }
 
+                    ModelSettingsCard(
+                        modelSettings = modelSettings,
+                        onModelSettingsChange = onModelSettingsChange,
+                        onSelectModelProvider = onSelectModelProvider,
+                    )
+
                     SettingsCard(
                         title = "存储与同步",
                         description = "页面、块、文件夹与标签保存在本机；主题与字号保存在 SharedPreferences。",
@@ -145,12 +176,19 @@ fun SettingsScreen(
                         SettingsDivider()
                         SettingsValueRow(label = "标签会话", value = "mindflow.android.tabs.v1")
                         SettingsDivider()
+                        SettingsValueRow(label = "模型配置", value = "mindflow.android.model.v1")
+                        SettingsDivider()
+                        SettingsValueRow(label = "API Key", value = "noBackupFilesDir")
+                        SettingsDivider()
+                        SettingsValueRow(label = "Ray 会话", value = "ray/thread.json")
+                        SettingsDivider()
                         SettingsValueRow(label = "库格式", value = "mindflow-library v4")
                         SettingsDivider()
                         SettingsValueRow(label = "同步接口", value = "/sync-api（预留）")
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "库 JSON 字段与 PC 导出格式一致；标签只属于会话，不进入库或同步载荷。同步将沿用 SYNC_TOKEN 鉴权与三方合并契约，具体字段以服务端与同步工程师确认的版本为准。",
+                            text = "库 JSON 字段与 PC 导出格式一致；标签只属于会话，不进入库或同步载荷。" +
+                                "API Key 存在应用私有目录且不参与系统备份，不写日志、不进库文件与同步请求体。",
                             color = colors.faint,
                             style = MindFlowTheme.typography.caption,
                         )
@@ -176,7 +214,7 @@ fun SettingsScreen(
                                     style = MindFlowTheme.typography.brand,
                                 )
                                 Text(
-                                    text = "Android 0.1.0 · 阶段三 · 页面组织与 Markdown",
+                                    text = "Android 0.1.0 · 阶段五 · Ray 问答与检索",
                                     color = colors.faint,
                                     style = MindFlowTheme.typography.caption,
                                 )
@@ -201,6 +239,209 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun ModelSettingsCard(
+    modelSettings: ModelSettings,
+    onModelSettingsChange: (ModelSettings) -> Unit,
+    onSelectModelProvider: (ModelProvider) -> Unit,
+) {
+    val colors = MindFlowTheme.colors
+    val scope = rememberCoroutineScope()
+    val provider = modelSettings.provider
+    var keyVisible by remember { mutableStateOf(false) }
+    var testing by remember { mutableStateOf(false) }
+    var testResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+
+    SettingsCard(
+        title = "模型",
+        description = "对应 PC「模型设置」：服务商、接口地址、模型名与 API Key。Ray 问答使用这里的配置，" +
+            "地址取服务商官方 OpenAI 兼容地址（Android 没有 PC 的同源代理）。",
+    ) {
+        SettingsLabel("服务商")
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            ModelProviders.all.forEach { item ->
+                val active = item.id == provider.id
+                Text(
+                    text = item.label,
+                    color = if (active) colors.accentDeep else colors.muted,
+                    style = MindFlowTheme.typography.micro,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (active) colors.accentSoft else colors.surface2)
+                        .border(
+                            1.dp,
+                            if (active) colors.accentDeep else colors.border,
+                            RoundedCornerShape(999.dp),
+                        )
+                        .clickable { onSelectModelProvider(item) }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+        }
+        provider.tip?.let { tip ->
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = tip,
+                color = colors.faint,
+                style = MindFlowTheme.typography.caption.copy(lineHeight = 17.sp),
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+        SettingsLabel("接口地址")
+        SettingsTextField(
+            value = modelSettings.baseUrl,
+            placeholder = "https://…/v1",
+            onValueChange = { onModelSettingsChange(modelSettings.copy(baseUrl = it)) },
+        )
+
+        Spacer(Modifier.height(10.dp))
+        SettingsLabel("模型名")
+        SettingsTextField(
+            value = modelSettings.model,
+            placeholder = provider.defaultModel.ifBlank { "模型名" },
+            onValueChange = { onModelSettingsChange(modelSettings.copy(model = it)) },
+        )
+        if (provider.models.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                provider.models.forEach { name ->
+                    val active = name == modelSettings.model
+                    Text(
+                        text = name,
+                        color = if (active) colors.accentDeep else colors.muted,
+                        style = MindFlowTheme.typography.micro,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(colors.surface2)
+                            .border(
+                                1.dp,
+                                if (active) colors.accentDeep else colors.border,
+                                RoundedCornerShape(999.dp),
+                            )
+                            .clickable { onModelSettingsChange(modelSettings.copy(model = name)) }
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SettingsLabel("API Key")
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = if (keyVisible) "隐藏" else "显示",
+                color = colors.muted,
+                style = MindFlowTheme.typography.micro,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(5.dp))
+                    .clickable { keyVisible = !keyVisible }
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+            )
+        }
+        SettingsTextField(
+            value = modelSettings.apiKey,
+            placeholder = provider.keyHint,
+            masked = !keyVisible,
+            onValueChange = { onModelSettingsChange(modelSettings.copy(apiKey = it)) },
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "密钥只保存在本机应用私有目录（noBackupFilesDir/model-keys.json），不参与系统备份，" +
+                "不写日志，不进库文件与同步请求体。PC 对应 localStorage 的 mindflow.model.keys.v1。",
+            color = colors.faint,
+            style = MindFlowTheme.typography.caption.copy(lineHeight = 17.sp),
+        )
+
+        Spacer(Modifier.height(12.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            MindFlowGhostButton(
+                text = if (testing) "测试中…" else "测试连接",
+                enabled = !testing,
+                onClick = {
+                    testing = true
+                    testResult = null
+                    scope.launch {
+                        testResult = try {
+                            val text = ModelClient.testConnection(modelSettings)
+                            true to text
+                        } catch (error: ModelError) {
+                            false to (error.message ?: "测试失败")
+                        } catch (error: Exception) {
+                            false to "测试失败：${error.message ?: error::class.simpleName ?: "未知错误"}"
+                        }
+                        testing = false
+                    }
+                },
+            )
+            testResult?.let { (ok, text) ->
+                Text(
+                    text = text,
+                    color = if (ok) colors.success else colors.danger,
+                    style = MindFlowTheme.typography.caption.copy(lineHeight = 17.sp),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsTextField(
+    value: String,
+    placeholder: String,
+    onValueChange: (String) -> Unit,
+    masked: Boolean = false,
+) {
+    val colors = MindFlowTheme.colors
+    val shape = RoundedCornerShape(MindFlowTheme.radii.md)
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = MindFlowTheme.typography.control.copy(color = colors.ink),
+        cursorBrush = SolidColor(colors.accentDeep),
+        visualTransformation = if (masked) {
+            PasswordVisualTransformation()
+        } else {
+            VisualTransformation.None
+        },
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (masked) KeyboardType.Password else KeyboardType.Text,
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.surface2)
+            .border(1.dp, colors.border, shape)
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        decorationBox = { innerTextField ->
+            Box {
+                if (value.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        color = colors.faint,
+                        style = MindFlowTheme.typography.control,
+                    )
+                }
+                innerTextField()
+            }
+        },
+    )
 }
 
 @Composable

@@ -1,8 +1,8 @@
-# MindFlow for Android · 阶段四
+# MindFlow for Android · 阶段五
 
-Kotlin + Jetpack Compose 的 Android 客户端。本阶段在「页面组织 + 文档渲染」之上补齐**导图交互与检索**：画布平移 / 缩放 / 双击复位、节点选中与折叠、与 PC `src/lib` 同一套 BM25 检索、命中跳转与高亮。绿色令牌、品牌资源与外壳结构保持不变。
+Kotlin + Jetpack Compose 的 Android 客户端。本阶段接通 **Ray 问答**：模型配置、流式回答、停止 / 重试、引用跳转，以及「无密钥 / 无网络 / 请求失败 / 模型报错」的明确状态。绿色令牌、品牌资源与外壳结构保持不变。
 
-> 状态说明：导图可平移、双指缩放、双击复位，节点可选中 / 编辑 / 新增子节点 / 展开收起；顶栏搜索使用与 PC 相同的分词与打分，结果可跳转并高亮。删除、移动、Ray 问答与 `/sync-api` 同步仍未接入。未做的部分在文中逐项标注。
+> 状态说明：Ray 可基于笔记 BM25 检索结果提问，流式展示回答，可停止与重试；回答里的 `[n]` 与底部引用条可跳回页面 / 节点并高亮。知识库（PDF / Word / 网页导入）与 `/sync-api` 同步仍未接入。未做的部分在文中逐项标注。
 
 ---
 
@@ -48,6 +48,8 @@ android/
 │       ├── shell/                   # 外壳：Rail / TopBar / TabBar / StatusBar / ViewModel
 │       ├── pages/                   # 导航列表、导图布局与画布、文档渲染、检索页、命名弹窗
 │       ├── search/                  # NoteSearch（BM25）、高亮工具
+│       ├── ray/                     # 模型预设与配置存储、OpenAI 兼容流式客户端、提示词与引用
+│       ├── screens/                 # Ray 问答页
 │       ├── settings/                # 全页设置、主题与字号持久化
 │       ├── screens/                 # Ray 空状态
 │       └── content/                 # 页面统计
@@ -85,6 +87,7 @@ android/
 | 文档视图窄列 + 大标题 + 页面结构 | `DocumentPreview` | 默认 Markdown 阅读模式，顶部「阅读 / 编辑」可切回标题、正文、块标题 / 块正文编辑。 |
 | 导图纯白画布 + 根节点 + 子节点 | `MapPreview` | 手势层统一处理平移 / 缩放 / 双击复位，节点卡片不消费手势；布局由 `computeMapLayout` 从 `src/lib/layout.ts` 的定位规则移植。 |
 | 顶栏 / 图标栏「搜索」 | `MindFlowTopBar` 搜索按钮 → `SearchScreen` | 打开全页检索，查询即时出结果；点击结果回到页面并高亮命中。 |
+| 图标栏「Ray」与 Ray 页 | `MindFlowRail` → `RayScreen` | 与 PC `RayView` 同一套交互：输入卡、模型 chip、引用 chip、停止 / 重新生成；检索范围固定为「笔记」。 |
 | 页面标题跟随根节点 | 导图根节点 / 文档大标题 | 两处都写回 `Page.title` 与 `root.text`，顶栏与标签栏只读展示。 |
 
 ### 3.2 数据契约
@@ -255,6 +258,48 @@ JSON 编解码在 `app/data/LibraryCodec.kt`，使用 Android 内置 `org.json`�
 
 **打分一致性校验**：`NoteSearchTest` 使用与 PC 相同的一批样例（导图 3 层 + 文档 4 段），期望分数由 PC 端 TypeScript 实际运行得到，Kotlin 侧按 `1e-9` 容差逐条比对；覆盖「检索」「Android」「BM25 检索」「高亮」与无命中查询，并校验分词序列与摘要窗口。
 
+### 3.11 Ray 问答
+
+实现位于 `ray/`，逐项对齐 PC `src/lib/model-providers.ts`、`src/lib/model-client.ts` 与 `src/components/RayView.tsx` 的笔记分支。
+
+| 环节 | PC | Android | 说明 |
+| --- | --- | --- | --- |
+| 服务商预设 | `PROVIDER_PRESETS`，内置走 Vite 同源代理 | `ModelProviders`，取预设里的 `directBaseUrl` | Android 没有开发代理，直接连官方 OpenAI 兼容地址；自定义服务商同样支持 Base URL 或完整地址 |
+| 配置存储 | `mindflow.model.v1` + `mindflow.model.keys.v1`（均 localStorage） | SharedPreferences `mindflow.android.model.v1` + `noBackupFilesDir/model-keys.json` | 地址 / 模型名 / 服务商进 SharedPreferences；**API Key 单独存应用私有且不参与系统备份的目录**，不写日志、不进库文件与同步载荷 |
+| 请求 | `fetch` + SSE | `HttpURLConnection` + 逐行 SSE 解析 | 规则一致：只认 `data:` 行、忽略注释 / 心跳、`[DONE]` 结束、200 流里的 `error` 也按失败处理 |
+| 超时 | 90s 空闲计时器 | `readTimeout = 90s` + `connectTimeout = 15s` | socket 读超时等价于「多久没有新数据就判超时」 |
+| 错误分类 | `ModelError.kind` | `ModelErrorKind` | 鉴权 401/403、额度 402、限流 429、模型不存在 404/400、地址 404、5xx、超时、网络、空内容、停止；文案与 PC 一致 |
+| 停止 | `AbortController` | `StreamHandle.abort()` + 协程取消 | 先 `disconnect()` 打断阻塞读取，再取消协程；已生成的部分保留、不挂引用 |
+| 重试 | 删除该回答后用原问题重问 | `retryRay(messageId)` | 失败的回答显示错误原因 + 「重试」；正常回答显示「重新生成」 |
+| 会话存储 | IndexedDB `messages`（`kbId = "ray"`） | `filesDir/ray/thread.json` | 原子写入、最多 200 条；失败 / 停止的消息也保留，便于重试 |
+
+**上下文与引用规则**（与 PC 完全一致，`RayPrompt`）：
+
+- 检索：`NoteSearch.search(pages, question, 6)`，即最多 **6 条** BM25 命中；
+- 去重：查询词在分词阶段 `distinct()`；引用编号按 `n = index + 1` 生成；回答解析出的编号也用 `Set` 去重；
+- 截断：每条资料正文只取前 **1200 字**（`CONTEXT_CHAR_LIMIT`），资料之间空行分隔；
+- 标题：导图节点是 `页面标题 · 节点名`，文档段落只有页面标题；
+- 无命中时上下文为「（没有检索到相关资料）」，system 提示词会要求模型说明缺少什么；
+- system 提示词、`来源：笔记 / 页面 / 节点` 格式、`[n]` 正则（1–2 位）、历史 `slice(-6)` 都照抄 PC；`[100]` 这类三位编号不会被当作引用；
+- 回答完成后只保留真正被引用到的 citation chips，行内 `[n]` 可点击。
+
+**引用跳转**：点击行内 `[n]` 或底部 citation chip，会把引用还原成一条检索命中并复用 `openSearchHit`：节点引用切到导图、展开祖先链、居中选中并高亮；文档段落引用切到阅读模式并置顶显示命中片段。当前问题词作为高亮词，与搜索跳转是同一套 `SearchJump`。
+
+**状态与失败**：
+
+| 场景 | 表现 |
+| --- | --- |
+| 未配置模型 / 未填 key | 顶部横幅说明缺什么 + 「去设置」；输入仍可编辑，但发送会先给出该提示，不发请求 |
+| 无网络 / DNS 失败 | 回答正文显示「网络错误：…」，横幅同步显示，可「重试」 |
+| 鉴权失败 / 限流 / 模型不存在 / 5xx | 按状态码给出具体中文原因（含当前服务商与模型名），可「重试」 |
+| 请求超时 | 「请求超时：模型接口在 90 秒内没有响应」 |
+| 停止生成 | 保留已生成片段、提示「已停止生成」，不标失败 |
+| 空内容 / 内容过滤 | 按 `finish_reason` 给出说明（长度截断 / 内容过滤 / 空内容） |
+
+**模型设置**：设置页「模型」卡片提供服务商切换、接口地址、模型名（含常用模型快选）、API Key（默认掩码，可显示）、「测试连接」与错误结果；说明文案会指出与 PC 配置项的对应关系与本地存储位置。
+
+**网络与安全**：`AndroidManifest` 只新增 `INTERNET` 权限；未开启明文流量，自定义地址必须是 HTTPS。仓库与构建产物中不含任何 key，设置页默认掩码显示，代码里没有打印 key 的日志。
+
 
 ---
 
@@ -357,8 +402,9 @@ node android/scripts/sync-brand-assets.mjs
 - 标签顺序写入 `mindflow.android.tabs.v1`，当前页与「最近打开」继续由 `currentDocId / lastOpenedAt` 驱动；
 - 文档 Markdown 阅读模式已接入标题、段落、列表、引用、代码块、分隔线与内联粗体 / 斜体 / 删除线 / 行内代码 / 安全链接；编辑模式仍使用原字段；检索命中时正文内联高亮，页面结构递归展示嵌套块；
 - `LibraryCodec` 覆盖 v1 / v2 / v3 / v4 读取并统一写 v4；
-- `:app:testDebugUnitTest` 13 个 JVM 单元测试全部通过：`LibraryCodecTest` 6 个（v4 round-trip、v3 / v2 / v1 迁移、PC 导出信封、非法 JSON），`MapLayoutTest` 4 个（全树展开、折叠隐藏子孙、父节点在子树内居中、折叠后世界尺寸收缩），`NoteSearchTest` 3 个（分词与 PC 一致、同一批样例分数在 1e-9 内一致、摘要窗口一致）；
-- 导图缩放范围取 PC 的 0.25–2.0，按钮因子 1.2，百分比重置 100%，双击空白复位；缩放 / 平移只存在内存，`remember(page.id)` 保证切页复位；
+- `:app:testDebugUnitTest` 26 个 JVM 单元测试全部通过：`LibraryCodecTest` 6（v4 round-trip、v3 / v2 / v1 迁移、PC 导出信封、非法 JSON），`MapLayoutTest` 4（全树展开、折叠隐藏子孙、父节点在子树内居中、折叠后世界尺寸收缩），`NoteSearchTest` 3（分词、同一批样例分数在 1e-9 内一致、摘要窗口），`RayPromptTest` 7（引用编号与标题、上下文格式与 1200 字截断、system 提示词逐字对齐、最近 6 条历史、引用编号解析、配置判定），`ModelClientLogicTest` 6（地址归一、错误体提取、状态码分类、模型问题识别、空内容说明、预设地址）；
+- Ray 页面接入图标栏：提问、流式展示、停止、重试 / 重新生成、引用 chip 跳转，复用 `SearchJump` 的跳转与高亮；
+- 模型配置写入设置页，API Key 存 `noBackupFilesDir`，不写日志、不进库文件；`AndroidManifest` 只新增 `INTERNET` 权限；
 - 检索入口在顶栏，`SearchScreen` 即时检索并展示页面 / 节点 / 摘要，点击结果切到对应视图、展开祖先并高亮命中；`SearchJump` 不落盘；
 - `LibraryStore` 使用 `AtomicFile` + 上一版备份 + 单线程串行写入；
 - `Page.view`、标签、主题、字号与 `currentDocId` 均写入持久层，启动时由 ViewModel 恢复；
@@ -369,9 +415,13 @@ node android/scripts/sync-brand-assets.mjs
 
 **未验证 / 未实现**：
 
-- 未在真机或模拟器上启动过：沙箱没有可用的 Android Emulator / KVM；**平移 / 双指缩放 / 双击的手感与事件冲突、表单焦点与输入法、检索跳转后的居中与高亮、Markdown 链接跳转、旋转与进程回收均未做运行验证**；
+- 未在真机或模拟器上启动过：沙箱没有可用的 Android Emulator / KVM；**平移 / 双指缩放 / 双击的手感与事件冲突、表单焦点与输入法、检索跳转后的居中与高亮、Ray 的行内引用点击与流式滚动、Markdown 链接跳转、旋转与进程回收均未做运行验证**；
+- **未做真实模型调用**：沙箱没有 API Key，也没有对服务商发起网络请求；流式 SSE 解析、停止时 `disconnect()` 是否立刻打断读取、超时分支都只在代码层面实现，需要填入真实 key 后在设备上联调；
+- 模型设置里的「测试连接」同样未实测；
 - 检索摘要与命中片段只做文本窗口，不做 PDF / 图片区域定位；文档命中后不会自动滚动到段落位置，只在顶部显示命中片段；
-- 知识库入口当前复用页面库，没有独立的 KB 资料来源、导入与索引；两个入口都会展示全部页面；
+- 知识库入口当前复用页面库，没有独立的 KB 资料来源、导入与索引；Ray 的检索范围固定为「笔记」，没有 PC 的多知识库 / 范围选择器；
+- Ray 未做 PC 的「保存为笔记」按钮（本阶段未要求），也没有语音输入、重新编辑提问等扩展入口；
+- Ray 回答只渲染标题、列表、段落与行内引用，不渲染表格 / 代码块 / 图片；
 - 导图仍不支持节点拖动排序、框选、多选与拖拽新增父子关系；
 - 删除、移动、拖拽排序、多选均未实现；本阶段没有破坏性操作；
 - 没有分屏、标签拖拽排序、前进 / 后退；
@@ -397,5 +447,5 @@ node android/scripts/sync-brand-assets.mjs
 2. 导图补齐节点拖动排序、框选与长按菜单；检索补「命中位置滚动定位」与结果分页（当前取前 20 条）。
 3. 补删除 / 移动 / 拖拽排序时，先与 PC 端的确认与撤销语义对齐；本阶段刻意不做。
 4. 接入 `/sync-api`：SYNC_TOKEN 鉴权、三方合并、冲突提示；与服务端同步工程师确认请求 / 响应字段后再写 DTO。
-5. 模型设置与 Ray 问答：流式输出、引用定位、知识库检索；API key 只存本机。
+5. 知识库资料来源与导入（PDF / Word / 网页 / 粘贴文本）：ShellDestination.KnowledgeBase 的独立模型、索引与 Ray 检索范围选择器。
 6. 视觉校准：在真机上核对深色档、触控热区、字号缩放与横屏布局。

@@ -210,7 +210,8 @@ private fun MarkdownList(items: List<String>, ordered: Boolean) {
     }
 }
 
-private fun inlineMarkdown(
+/** 行内 Markdown（粗体 / 斜体 / 删除线 / 行内代码 / 链接）；Ray 回答复用同一套解析。 */
+internal fun inlineMarkdown(
     text: String,
     colors: MindFlowColors,
     terms: List<String>,

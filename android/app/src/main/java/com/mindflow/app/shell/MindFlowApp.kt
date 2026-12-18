@@ -25,7 +25,7 @@ import com.mindflow.app.pages.LibraryNameDialog
 import com.mindflow.app.pages.LibraryScreen
 import com.mindflow.app.pages.PageWorkspace
 import com.mindflow.app.pages.SearchScreen
-import com.mindflow.app.screens.RayEmptyScreen
+import com.mindflow.app.screens.RayScreen
 import com.mindflow.app.settings.SettingsScreen
 import com.mindflow.app.settings.UserSettings
 import com.mindflow.core.model.Folder
@@ -84,11 +84,29 @@ fun MindFlowApp(
                     SettingsScreen(
                         settings = settings,
                         onSettingsChange = onSettingsChange,
+                        modelSettings = viewModel.modelSettings,
+                        onModelSettingsChange = viewModel::updateModelSettings,
+                        onSelectModelProvider = viewModel::selectModelProvider,
                         onBack = viewModel::closeSettings,
                     )
                 } else {
                     when (viewModel.destination) {
-                        ShellDestination.Ray -> RayEmptyScreen()
+                        ShellDestination.Ray -> RayScreen(
+                            messages = viewModel.rayMessages,
+                            streaming = viewModel.rayStreaming,
+                            error = viewModel.rayError,
+                            notice = viewModel.rayNotice,
+                            modelSettings = viewModel.modelSettings,
+                            pageCount = viewModel.pages.size,
+                            onAsk = viewModel::askRay,
+                            onStop = viewModel::stopRay,
+                            onRetry = viewModel::retryRay,
+                            onOpenCitation = viewModel::openRayCitation,
+                            onOpenSettings = viewModel::openSettings,
+                            onDismissError = viewModel::dismissRayError,
+                            onNoticeShown = viewModel::clearRayNotice,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                         ShellDestination.KnowledgeBase,
                         ShellDestination.Notes -> LibraryShell(viewModel, viewModel.destination)
                     }

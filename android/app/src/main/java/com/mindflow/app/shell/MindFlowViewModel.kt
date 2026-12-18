@@ -8,6 +8,18 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mindflow.app.data.LibraryStore
 import com.mindflow.app.data.TabsStore
+import com.mindflow.app.ray.ModelClient
+import com.mindflow.app.ray.ModelError
+import com.mindflow.app.ray.ModelErrorKind
+import com.mindflow.app.ray.ModelProvider
+import com.mindflow.app.ray.ModelSettings
+import com.mindflow.app.ray.ModelSettingsStore
+import com.mindflow.app.ray.RayCitation
+import com.mindflow.app.ray.RayMessage
+import com.mindflow.app.ray.RayPrompt
+import com.mindflow.app.ray.RayStore
+import com.mindflow.app.ray.StreamHandle
+import com.mindflow.app.search.NoteSearch
 import com.mindflow.app.search.SearchHit
 import com.mindflow.app.search.SearchJump
 import com.mindflow.core.model.Block
@@ -16,6 +28,7 @@ import com.mindflow.core.model.Library
 import com.mindflow.core.model.Page
 import com.mindflow.core.model.PageView
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -31,7 +44,11 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
 
     private val store = LibraryStore(application)
     private val tabsStore = TabsStore(application)
+    private val modelStore = ModelSettingsStore(application)
+    private val rayStore = RayStore(application)
     private var saveJob: Job? = null
+    private var rayJob: Job? = null
+    private var rayHandle: StreamHandle? = null
 
     var library by mutableStateOf(store.load() ?: Library())
         private set
@@ -54,6 +71,25 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
      * 不写进库文件，也不进入 `/sync-api` 载荷。
      */
     var searchJump by mutableStateOf<SearchJump?>(null)
+        private set
+
+    /** 模型配置（地址 / 模型名 / apiKey）。密钥来自应用私有目录，不写日志、不进库。 */
+    var modelSettings by mutableStateOf(modelStore.load())
+        private set
+
+    /** Ray 会话：跨进程保留，最多 200 条。 */
+    var rayMessages by mutableStateOf(rayStore.load())
+        private set
+
+    var rayStreaming by mutableStateOf(false)
+        private set
+
+    /** 最近一次失败原因（也用于「未配置模型」提示），界面顶部横幅显示。 */
+    var rayError by mutableStateOf<String?>(null)
+        private set
+
+    /** 一次性提示，例如「已停止生成」。 */
+    var rayNotice by mutableStateOf<String?>(null)
         private set
 
     private var searchNonce = 0
@@ -343,12 +379,170 @@ class MindFlowViewModel(application: Application) : AndroidViewModel(application
         )
     }
 
+    // ---------- Ray 问答 ----------
+
+    fun updateModelSettings(next: ModelSettings) {
+        modelSettings = next
+        modelStore.save(next)
+    }
+
+    /** 切换服务商：地址与模型取预设草稿，key 回填该服务商已保存的值。 */
+    fun selectModelProvider(provider: ModelProvider) {
+        updateModelSettings(modelStore.draftFor(provider, modelSettings))
+    }
+
+    fun clearRayNotice() {
+        rayNotice = null
+    }
+
+    fun dismissRayError() {
+        rayError = null
+    }
+
+    /**
+     * 提问：先用 [NoteSearch] 取最多 6 条笔记命中拼上下文，再流式请求模型。
+     * 失败 / 停止 / 未配置都会落到明确的界面状态，不静默丢弃。
+     */
+    fun askRay(question: String) {
+        val trimmed = question.trim()
+        if (trimmed.isEmpty() || rayStreaming) return
+        val settings = modelSettings
+        if (!settings.isConfigured()) {
+            rayError = "还没有配置模型。请在「设置 → 模型」里选择服务商、填写模型名与 API Key。"
+            return
+        }
+        rayError = null
+        rayNotice = null
+
+        val history = rayMessages
+        val now = System.currentTimeMillis()
+        val userMessage = RayMessage(
+            id = "ray-${UUID.randomUUID()}-u",
+            role = "user",
+            content = trimmed,
+            createdAt = now,
+        )
+        val assistantId = "ray-${UUID.randomUUID()}-a"
+        val placeholder = RayMessage(
+            id = assistantId,
+            role = "assistant",
+            content = "",
+            createdAt = now,
+            question = trimmed,
+        )
+        rayMessages = history + userMessage + placeholder
+        rayStreaming = true
+
+        val hits = NoteSearch.search(pages, trimmed, RayPrompt.MAX_HITS)
+        val citations = RayPrompt.citations(hits)
+        val requestMessages = RayPrompt.messages(trimmed, hits, history)
+
+        rayJob = viewModelScope.launch {
+            val handle = StreamHandle()
+            rayHandle = handle
+            try {
+                val answer = ModelClient.streamChat(settings, requestMessages, handle) { full ->
+                    updateRayMessage(assistantId) { it.copy(content = full) }
+                }
+                val used = RayPrompt.citedNumbers(answer)
+                val finalMessage = placeholder.copy(
+                    content = answer,
+                    citations = citations.filter { it.n in used },
+                )
+                updateRayMessage(assistantId) { finalMessage }
+                persistRay()
+            } catch (cancelled: CancellationException) {
+                finishStopped(assistantId)
+                throw cancelled
+            } catch (error: ModelError) {
+                if (error.kind == ModelErrorKind.Abort) {
+                    finishStopped(assistantId)
+                } else {
+                    val message = error.message ?: "调用模型失败"
+                    updateRayMessage(assistantId) { it.copy(content = message, failed = true) }
+                    rayError = message
+                    persistRay()
+                }
+            } catch (error: Exception) {
+                val message = "调用模型失败：${error.message ?: error::class.simpleName ?: "未知错误"}"
+                updateRayMessage(assistantId) { it.copy(content = message, failed = true) }
+                rayError = message
+                persistRay()
+            } finally {
+                rayHandle = null
+                rayJob = null
+                rayStreaming = false
+            }
+        }
+    }
+
+    /** 停止生成：先断开连接再取消协程，保证阻塞读取立刻结束。 */
+    fun stopRay() {
+        rayHandle?.abort()
+        rayJob?.cancel()
+    }
+
+    /** 重试：删掉失败的那条回答，用原问题重新提问（与 PC「重新生成」一致）。 */
+    fun retryRay(messageId: String) {
+        if (rayStreaming) return
+        val message = rayMessages.firstOrNull { it.id == messageId } ?: return
+        val question = message.question?.takeIf { it.isNotBlank() } ?: return
+        rayMessages = rayMessages.filterNot { it.id == messageId }
+        rayError = null
+        askRay(question)
+    }
+
+    /**
+     * 点击引用：把引用还原成一条检索命中，复用 [openSearchHit] 的
+     * 「切视图 / 展开祖先 / 居中 / 高亮」逻辑，不另写一套跳转。
+     */
+    fun openRayCitation(citation: RayCitation, question: String) {
+        if (citation.docId.isBlank()) {
+            rayNotice = "这条引用没有可跳转的页面"
+            return
+        }
+        openSearchHit(
+            hit = SearchHit(
+                docId = citation.docId,
+                docTitle = citation.title,
+                nodeId = citation.nodeId,
+                nodeLabel = null,
+                text = citation.snippet,
+                snippet = citation.snippet,
+                score = 0.0,
+            ),
+            query = question,
+        )
+    }
+
+    private fun finishStopped(assistantId: String) {
+        val partial = rayMessages.firstOrNull { it.id == assistantId }?.content.orEmpty()
+        if (partial.isBlank()) {
+            rayMessages = rayMessages.filterNot { it.id == assistantId }
+        } else {
+            updateRayMessage(assistantId) {
+                it.copy(content = partial, citations = emptyList(), failed = false)
+            }
+        }
+        rayNotice = "已停止生成"
+        persistRay()
+    }
+
+    private fun updateRayMessage(id: String, transform: (RayMessage) -> RayMessage) {
+        rayMessages = rayMessages.map { if (it.id == id) transform(it) else it }
+    }
+
+    private fun persistRay() {
+        rayStore.save(rayMessages)
+    }
+
     /** Activity onStop / onCleared 时兜底，避免防抖窗口内的最后一笔输入丢失。 */
     fun flush() {
         saveJob?.cancel()
         saveJob = null
         store.save(library)
         tabsStore.save(tabs)
+        rayStore.save(rayMessages)
     }
 
     override fun onCleared() {
