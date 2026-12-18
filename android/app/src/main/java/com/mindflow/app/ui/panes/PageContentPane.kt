@@ -193,7 +193,7 @@ fun PageContentPane(
                 Spacer(Modifier.weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Pill("↩ ${page.inboundLinks} 入链", Ink2, Surface3)
-                    if (!compact) Pill("${page.blocks.size} 块", Ink2, Surface3)
+                    Pill("${page.blocks.size} 块", Ink2, Surface3)
                 }
             }
         }
@@ -230,7 +230,10 @@ fun PageContentPane(
             }
         }
 
-        StatusBar(page = page, compact = compact)
+        // 手机端不绘制应用状态栏，只保留系统状态栏；平板/大屏保留底部信息条
+        if (!compact) {
+            StatusBar(page = page)
+        }
     }
 }
 

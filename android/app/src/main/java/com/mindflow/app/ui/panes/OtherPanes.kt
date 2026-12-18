@@ -72,21 +72,21 @@ import com.mindflow.app.ui.theme.Surface3
 import com.mindflow.app.ui.theme.Warn
 import com.mindflow.app.ui.theme.WarnSoft
 
-/** 底部状态栏：入链、块数、字数、保存状态（与 Web 端一致） */
+/** 底部状态栏（平板 / 大屏）：入链、块数、字数、保存状态，与 Web 端一致 */
 @Composable
-fun StatusBar(page: Page, compact: Boolean) {
+fun StatusBar(page: Page) {
     Column(Modifier.fillMaxWidth().background(Surface)) {
         HorizontalDivider(color = Divider)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = if (compact) 14.dp else 20.dp, vertical = 5.dp),
+                .padding(horizontal = 20.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             StatusItem("↩ ${page.inboundLinks} 入链")
             StatusItem("${page.blocks.size} 块")
-            if (!compact) StatusItem("${page.wordCount} 字")
+            StatusItem("${page.wordCount} 字")
             Spacer(Modifier.weight(1f))
             Box(
                 Modifier
