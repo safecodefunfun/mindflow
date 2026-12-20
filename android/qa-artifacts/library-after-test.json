@@ -1,0 +1,30 @@
+{
+  "format": "mindflow-library",
+  "version": 4,
+  "docs": [
+    {
+      "id": "fd2150e7-d9e9-4c56-b506-438f52f8f18b",
+      "title": "未命名导图",
+      "view": "document",
+      "root": {
+        "id": "fd2150e7-d9e9-4c56-b506-438f52f8f18b-root",
+        "text": "未命名导图",
+        "collapsed": false,
+        "children": [
+          {
+            "id": "1f5d305d-3303-40c5-afea-32e44c3f81f5",
+            "text": "新文本块QA-block",
+            "collapsed": false,
+            "children": []
+          }
+        ],
+        "body": "QA-body"
+      },
+      "lastOpenedAt": 1797774010890,
+      "updatedAt": 1797774390707
+    }
+  ],
+  "folders": [],
+  "currentDocId": "fd2150e7-d9e9-4c56-b506-438f52f8f18b",
+  "updatedAt": 1797774390707
+}
