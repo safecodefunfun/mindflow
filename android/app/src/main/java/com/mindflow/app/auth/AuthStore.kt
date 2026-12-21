@@ -106,6 +106,11 @@ class AuthStore(context: Context) {
         clearSession()
     }
 
+    /** 直接写入用户列表（用于修改密码等场景） */
+    fun saveUsersDirect(users: List<User>) {
+        saveUsers(users)
+    }
+
     // ---------- 密码工具 ----------
 
     private fun generateSalt(): String {

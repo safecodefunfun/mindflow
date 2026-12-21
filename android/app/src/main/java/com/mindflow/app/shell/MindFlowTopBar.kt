@@ -53,6 +53,7 @@ fun MindFlowTopBar(
     onCreatePage: (PageView) -> Unit,
     onCreateFolder: () -> Unit,
     onSearch: () -> Unit,
+    onProfile: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -102,6 +103,13 @@ fun MindFlowTopBar(
                     contentDescription = null,
                     tint = colors.ink2,
                     size = 18.dp,
+                )
+            }
+            IconTap(onClick = onProfile, description = "我的") {
+                Text(
+                    text = "👤",
+                    color = colors.ink2,
+                    style = MindFlowTheme.typography.control,
                 )
             }
             IconTap(onClick = onSettings, description = "设置") {

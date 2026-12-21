@@ -75,6 +75,7 @@ import { VaultSetup } from './components/VaultSetup'
 import { KbPickerModal } from './components/KbPickerModal'
 import { RAY_NOTES_SCOPE, RayView } from './components/RayView'
 import { AuthPage } from './components/AuthPage'
+import { ProfileModal } from './components/ProfileModal'
 import { useAuth } from './lib/auth-context'
 import type { KbMeta } from './lib/kb-types'
 import {
@@ -236,6 +237,7 @@ function AppShell({ user }: { user: { userId: string; username: string } }) {
   activeKbIdRef.current = activeKbId
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsPageOpen, setSettingsPageOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
   const [modelVersion, setModelVersion] = useState(0)
   const [kbPickNode, setKbPickNode] = useState<{ docId: string; nodeId: string } | null>(null)
 
@@ -2270,6 +2272,7 @@ function AppShell({ user }: { user: { userId: string; username: string } }) {
         sidebarCollapsed={sidebarCollapsed}
         vaultName={currentVaultName}
         onSection={pickSection}
+        onProfile={() => setProfileOpen(true)}
         onHelp={() => setHelpOpen(true)}
         onSettings={() => setSettingsPageOpen(true)}
         onLibraryFile={() => setLibraryFileOpen(true)}
@@ -2547,6 +2550,10 @@ function AppShell({ user }: { user: { userId: string; username: string } }) {
           ) : null}
         </div>
       </div>
+      {profileOpen ? (
+        <ProfileModal onClose={() => setProfileOpen(false)} />
+      ) : null}
+
       {settingsPageOpen ? (
         <SettingsView
           onClose={() => setSettingsPageOpen(false)}

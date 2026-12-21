@@ -11,6 +11,7 @@ interface RibbonProps {
   /** 当前仓库名，显示在菜单里 */
   vaultName: string
   onSection: (section: RailSection) => void
+  onProfile: () => void
   onSettings: () => void
   onLibraryFile: () => void
   onHelp: () => void
@@ -59,6 +60,7 @@ export function Ribbon({
   sidebarCollapsed,
   vaultName,
   onSection,
+  onProfile,
   onSettings,
   onLibraryFile,
   onHelp,
@@ -155,6 +157,13 @@ export function Ribbon({
             <button type="button" className="rail-menu-item" role="menuitem" onClick={pick(onLibraryFile)}>
               <DatabaseIcon size={14} />
               库文件导入 / 导出
+            </button>
+            <button type="button" className="rail-menu-item" role="menuitem" onClick={pick(onProfile)}>
+              <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+                <circle cx={12} cy={8} r={4} />
+                <path d="M4 21v-1a8 8 0 0 1 16 0v1" />
+              </svg>
+              我的
             </button>
             <button type="button" className="rail-menu-item" role="menuitem" onClick={pick(onSettings)}>
               <SettingsIcon size={16} />

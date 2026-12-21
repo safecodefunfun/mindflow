@@ -314,6 +314,68 @@ export async function authServiceHandler(
       return
     }
 
+    // 修改密码
+    if (req.method === 'POST' && rest === 'password') {
+      const auth = headerText(req.headers.authorization).trim()
+      const token = /^Bearer\s+/i.test(auth) ? auth.replace(/^Bearer\s+/i, '').trim() : auth
+      if (!token) {
+        sendJson(res, 401, { error: '未提供认证令牌' })
+        return
+      }
+
+      const sessions = await loadSessions()
+      const session = sessions.find((s) => s.token === token)
+      if (!session) {
+        sendJson(res, 401, { error: '认证令牌无效或已过期' })
+        return
+      }
+
+      const raw = await readBody(req)
+      let body: { oldPassword?: unknown; newPassword?: unknown }
+      try {
+        body = JSON.parse(raw) as { oldPassword?: unknown; newPassword?: unknown }
+      } catch {
+        sendJson(res, 400, { error: '请求体不是合法的 JSON' })
+        return
+      }
+
+      const oldPassword = typeof body.oldPassword === 'string' ? body.oldPassword : ''
+      const newPassword = typeof body.newPassword === 'string' ? body.newPassword : ''
+
+      if (!oldPassword || !newPassword) {
+        sendJson(res, 400, { error: '请填写旧密码和新密码' })
+        return
+      }
+
+      const passwordError = validatePassword(newPassword)
+      if (passwordError) {
+        sendJson(res, 400, { error: passwordError })
+        return
+      }
+
+      const users = await loadUsers()
+      const user = users.find((u) => u.id === session.userId)
+      if (!user) {
+        sendJson(res, 404, { error: '用户不存在' })
+        return
+      }
+
+      const oldHash = hashPassword(oldPassword, user.salt)
+      if (oldHash !== user.passwordHash) {
+        sendJson(res, 401, { error: '旧密码不正确' })
+        return
+      }
+
+      const newSalt = generateSalt()
+      const newHash = hashPassword(newPassword, newSalt)
+      user.salt = newSalt
+      user.passwordHash = newHash
+      await saveUsers(users)
+
+      sendJson(res, 200, { ok: true })
+      return
+    }
+
     sendJson(res, 404, { error: '接口不存在' })
   } catch (error) {
     console.error('认证服务异常', error)

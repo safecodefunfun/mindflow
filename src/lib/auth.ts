@@ -110,3 +110,16 @@ export async function logout(): Promise<void> {
   }
   clearToken()
 }
+
+/** 修改密码 */
+export async function changePassword(oldPassword: string, newPassword: string): Promise<void> {
+  const token = getToken()
+  if (!token) throw new Error('未登录')
+  const res = await fetch('/auth-api/password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ oldPassword, newPassword }),
+  })
+  const data = await res.json() as { error?: string }
+  if (!res.ok) throw new Error(data.error ?? '修改密码失败')
+}

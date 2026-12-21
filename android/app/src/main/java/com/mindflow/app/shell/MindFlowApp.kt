@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.mindflow.app.auth.AuthScreen
 import com.mindflow.app.auth.AuthStore
+import com.mindflow.app.auth.ProfileScreen
 import com.mindflow.app.content.stats
 import com.mindflow.app.pages.LibraryDeleteDialog
 import com.mindflow.app.pages.LibraryDialog
@@ -58,6 +59,7 @@ fun MindFlowApp(
 
     // 认证门：未登录显示登录/注册页
     var isLoggedIn by rememberSaveable { mutableStateOf(authStore.loadSession() != null) }
+    var profileOpen by rememberSaveable { mutableStateOf(false) }
 
     if (!isLoggedIn) {
         AuthScreen(
@@ -98,7 +100,17 @@ fun MindFlowApp(
                         },
                     ),
             ) {
-                if (viewModel.settingsOpen) {
+                if (profileOpen) {
+                    ProfileScreen(
+                        authStore = authStore,
+                        onLogout = {
+                            authStore.logout()
+                            isLoggedIn = false
+                        },
+                        onBack = { profileOpen = false },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else if (viewModel.settingsOpen) {
                     SettingsScreen(
                         settings = settings,
                         onSettingsChange = onSettingsChange,
@@ -131,7 +143,7 @@ fun MindFlowApp(
                             modifier = Modifier.fillMaxSize(),
                         )
                         ShellDestination.KnowledgeBase,
-                        ShellDestination.Notes -> LibraryShell(viewModel, viewModel.destination)
+                        ShellDestination.Notes -> LibraryShell(viewModel, viewModel.destination, onProfileClick = { profileOpen = true })
                     }
                 }
             }
@@ -150,6 +162,7 @@ fun MindFlowApp(
 private fun LibraryShell(
     viewModel: MindFlowViewModel,
     destination: ShellDestination,
+    onProfileClick: () -> Unit,
 ) {
     val page = viewModel.openPage
     val showList = viewModel.showLibrary || page == null
@@ -199,6 +212,7 @@ private fun LibraryShell(
                 }
             },
             onSearch = { searchOpen = true },
+            onProfileClick = onProfileClick,
             onExpandFolder = { folderId -> collapsedFolders = collapsedFolders - folderId },
             onNewFolder = { parentId -> dialog = LibraryDialog.NewFolder(parentId) },
             onRenameFolder = { folder -> dialog = LibraryDialog.RenameFolder(folder) },
@@ -272,6 +286,7 @@ private fun LibraryContent(
     onToggleFolder: (String) -> Unit,
     onExpandFolder: (String) -> Unit,
     onSearch: () -> Unit,
+    onProfileClick: () -> Unit,
     onNewFolder: (String?) -> Unit,
     onRenameFolder: (Folder) -> Unit,
     onRenamePage: (Page) -> Unit,
@@ -290,6 +305,7 @@ private fun LibraryContent(
             onCreatePage = { view -> viewModel.createPage(view) },
             onCreateFolder = { onNewFolder(null) },
             onSearch = onSearch,
+            onProfile = onProfileClick,
             onSettings = viewModel::openSettings,
         )
         if (tabs.isNotEmpty()) {
