@@ -7,6 +7,7 @@ import { upstreamAgentFor } from './server/upstream-proxy.ts'
 import { fileServiceHandler } from './server/file-service.ts'
 import { mcpSnapshotHandler } from './server/mcp-snapshot.ts'
 import { syncServiceHandler } from './server/sync-service.ts'
+import { authServiceHandler } from './server/auth-service.ts'
 
 /**
  * 开发环境的同源模型代理：
@@ -140,6 +141,21 @@ const syncServicePlugin = (): Plugin => ({
   },
 })
 
+/** 用户认证：注册 / 登录 / 验证 / 注销 */
+const authServicePlugin = (): Plugin => ({
+  name: 'mindflow-auth-service',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      void authServiceHandler(req, res, next)
+    })
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use((req, res, next) => {
+      void authServiceHandler(req, res, next)
+    })
+  },
+})
+
 export default defineConfig({
   plugins: [
     react(),
@@ -147,6 +163,7 @@ export default defineConfig({
     fileServicePlugin(),
     mcpSnapshotPlugin(),
     syncServicePlugin(),
+    authServicePlugin(),
   ],
   server: {
     host: '0.0.0.0',

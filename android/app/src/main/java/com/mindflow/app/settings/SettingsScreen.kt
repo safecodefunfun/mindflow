@@ -68,6 +68,8 @@ fun SettingsScreen(
     onModelSettingsChange: (ModelSettings) -> Unit,
     onSelectModelProvider: (ModelProvider) -> Unit,
     onBack: () -> Unit,
+    sessionUser: String? = null,
+    onLogout: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = MindFlowTheme.colors
@@ -130,6 +132,32 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    if (sessionUser != null) {
+                        SettingsCard(
+                            title = "账户",
+                            description = "当前登录用户",
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = sessionUser,
+                                        color = colors.ink,
+                                        style = MindFlowTheme.typography.control,
+                                    )
+                                }
+                                if (onLogout != null) {
+                                    MindFlowGhostButton(
+                                        text = "退出登录",
+                                        onClick = onLogout,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     SettingsCard(
                         title = "外观",
                         description = "颜色、间距、字号来自 PC 端设计令牌；深色档为 Android 新增，待视觉工程师校准。",

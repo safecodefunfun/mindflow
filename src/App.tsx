@@ -74,6 +74,8 @@ import { VaultModal } from './components/VaultModal'
 import { VaultSetup } from './components/VaultSetup'
 import { KbPickerModal } from './components/KbPickerModal'
 import { RAY_NOTES_SCOPE, RayView } from './components/RayView'
+import { AuthPage } from './components/AuthPage'
+import { useAuth } from './lib/auth-context'
 import type { KbMeta } from './lib/kb-types'
 import {
   createKbMeta,
@@ -161,6 +163,24 @@ function nodeToKbText(root: Block): string {
 }
 
 function App() {
+  // 认证门：未登录显示登录/注册页，验证中显示加载态
+  const { user, loading: authLoading } = useAuth()
+  if (authLoading) {
+    return (
+      <div className="auth-loading">
+        <span>正在验证登录状态…</span>
+      </div>
+    )
+  }
+  if (!user) {
+    return <AuthPage />
+  }
+
+  return <AppShell user={user} />
+}
+
+function AppShell({ user }: { user: { userId: string; username: string } }) {
+  const { logout } = useAuth()
   // 仓库索引要先于库内容初始化：每个仓库是一套独立的页面与文件夹
   const [vaults, setVaults] = useState<VaultRegistry>(() => loadVaultRegistry())
   const vaultsRef = useRef(vaults)
@@ -2521,6 +2541,8 @@ function App() {
             chars={tabs.length ? docStats.chars : 0}
             nodes={tabs.length ? docStats.nodes : 0}
             reading={reading}
+            username={user.username}
+            onLogout={() => void logout()}
           />
           ) : null}
         </div>

@@ -76,6 +76,8 @@ async function start() {
   Menu.setApplicationMenu(null)
   // 上传文件放在用户数据目录：卸载 / 升级应用不会丢文件，也不会写安装目录
   process.env.FILE_STORAGE_DIR = path.join(app.getPath('userData'), 'files')
+  // 用户认证数据同样放在用户数据目录
+  process.env.USERS_DIR = path.join(app.getPath('userData'), 'users')
 
   const server = await startLocalServer()
   const address = server.address()
@@ -119,6 +121,11 @@ async function startLocalServer() {
 
     if (url.pathname.startsWith('/file-api')) {
       void bridge.fileServiceHandler(req, res, () => sendJson(res, 404, { error: 'Not Found' }))
+      return
+    }
+
+    if (url.pathname.startsWith('/auth-api')) {
+      void bridge.authServiceHandler(req, res, () => sendJson(res, 404, { error: 'Not Found' }))
       return
     }
 

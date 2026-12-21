@@ -4,5 +4,6 @@
  * 避免在桌面端复制一份服务商白名单或文件服务实现。
  */
 export { fileServiceHandler, FILE_API_PREFIX } from '../server/file-service.ts'
+export { authServiceHandler, AUTH_API_PREFIX } from '../server/auth-service.ts'
 export { PROVIDER_PRESETS } from '../src/lib/model-providers.ts'
 export { proxyFailureBody, upstreamAgentFor } from '../server/upstream-proxy.ts'

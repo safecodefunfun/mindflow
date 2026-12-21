@@ -19,6 +19,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.mindflow.app.auth.AuthScreen
+import com.mindflow.app.auth.AuthStore
 import com.mindflow.app.content.stats
 import com.mindflow.app.pages.LibraryDeleteDialog
 import com.mindflow.app.pages.LibraryDialog
@@ -51,6 +53,21 @@ fun MindFlowApp(
     onSettingsChange: (UserSettings) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val authStore = remember { AuthStore(context) }
+
+    // 认证门：未登录显示登录/注册页
+    var isLoggedIn by rememberSaveable { mutableStateOf(authStore.loadSession() != null) }
+
+    if (!isLoggedIn) {
+        AuthScreen(
+            authStore = authStore,
+            onAuthSuccess = { isLoggedIn = true },
+            modifier = modifier,
+        )
+        return
+    }
+
     val colors = MindFlowTheme.colors
 
     BackHandler(
@@ -89,6 +106,11 @@ fun MindFlowApp(
                         onModelSettingsChange = viewModel::updateModelSettings,
                         onSelectModelProvider = viewModel::selectModelProvider,
                         onBack = viewModel::closeSettings,
+                        sessionUser = authStore.loadSession()?.username,
+                        onLogout = {
+                            authStore.logout()
+                            isLoggedIn = false
+                        },
                     )
                 } else {
                     when (viewModel.destination) {
