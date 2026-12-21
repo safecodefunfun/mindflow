@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 android/scripts/sync-brand-assets.mjs 生成，请勿手改。
+     来源：assets/ray-brand-kit/icons/svg/active/settings.svg · 双色 active，底片已剥离，由容器绘制 mf_accent_soft -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M4 7h16M4 12h16M4 17h16"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF1E7A46"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M13,7A2,2 0 1 0 17,7A2,2 0 1 0 13,7Z"
+        android:fillColor="#FF2E9E60" />
+    <path
+        android:pathData="M7,12A2,2 0 1 0 11,12A2,2 0 1 0 7,12Z"
+        android:fillColor="#FF2E9E60" />
+    <path
+        android:pathData="M11,17A2,2 0 1 0 15,17A2,2 0 1 0 11,17Z"
+        android:fillColor="#FF2E9E60" />
+</vector>

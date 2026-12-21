@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 android/scripts/sync-brand-assets.mjs 生成，请勿手改。 -->
+<resources>
+    <color name="brand_illu_card">#FFFFFFFF</color>
+    <color name="brand_illu_stroke">#FFD9DED8</color>
+    <color name="brand_illu_line">#FFDDE1DA</color>
+    <color name="brand_illu_connector">#FFC8D0C6</color>
+    <color name="brand_illu_ink">#FF1A1D1B</color>
+    <color name="brand_illu_face">#FFF4F6F2</color>
+    <color name="brand_illu_hat_brim">#FF1E7A46</color>
+    <color name="brand_illu_hat">#FF2E9E60</color>
+</resources>

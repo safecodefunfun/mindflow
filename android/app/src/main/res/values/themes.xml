@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 平台主题只负责窗口背景与系统栏透明；界面本身完全由 Compose 绘制。 -->
+    <style name="Theme.MindFlow" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/mindflow_window_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 android/scripts/sync-brand-assets.mjs 生成，请勿手改。
+     来源：assets/ray-brand-kit/icons/svg/line/mindmap.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M6.9 12c3.4 0 3.6-5.2 9.8-5.2M6.9 12c3.4 0 3.6 5.2 9.8 5.2"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M3.1,12A1.9,1.9 0 1 0 6.9,12A1.9,1.9 0 1 0 3.1,12Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M16.7,6.8A1.9,1.9 0 1 0 20.5,6.8A1.9,1.9 0 1 0 16.7,6.8Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M16.7,17.2A1.9,1.9 0 1 0 20.5,17.2A1.9,1.9 0 1 0 16.7,17.2Z"
+        android:fillColor="#FF000000" />
+</vector>

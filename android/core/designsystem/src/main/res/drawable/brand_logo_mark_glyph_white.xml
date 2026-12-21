@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 android/scripts/sync-brand-assets.mjs 生成，请勿手改。
+     来源：assets/ray-brand-kit/logo/svg/mark-glyph-white.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M5.2 16.6 8.6 8.2 12 13.4"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF4F6F2"
+        android:strokeWidth="2.1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M3.5,16.6A1.7,1.7 0 1 0 6.9,16.6A1.7,1.7 0 1 0 3.5,16.6Z"
+        android:fillColor="#FFF4F6F2" />
+    <path
+        android:pathData="M12 13.4 15.4 8.2 18.8 16.6"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF4CBA7F"
+        android:strokeWidth="2.1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M17.1,16.6A1.7,1.7 0 1 0 20.5,16.6A1.7,1.7 0 1 0 17.1,16.6Z"
+        android:fillColor="#FF4CBA7F" />
+</vector>
