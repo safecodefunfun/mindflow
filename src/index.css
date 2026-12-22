@@ -9142,6 +9142,106 @@ kbd {
   font-weight: 650;
 }
 
+/* ---------- 账户：登录 / 注册 ---------- */
+.kb-account {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kb-account-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kb-account-info strong {
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.kb-account-info small {
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.kb-account-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.kb-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.kb-auth-form-inline {
+  padding: 8px 10px;
+  border: 1px dashed var(--border);
+  border-radius: var(--r-md);
+}
+
+.kb-auth-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-1);
+}
+
+.kb-auth-tabs button {
+  flex: 1;
+  padding: 5px 0;
+  border: 0;
+  border-radius: calc(var(--r-md) - 3px);
+  background: transparent;
+  color: var(--faint);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.kb-auth-tabs button.is-active {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.kb-auth-form input {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-1);
+  color: var(--ink);
+  font-size: 12px;
+  outline: none;
+}
+
+.kb-auth-form input:focus {
+  border-color: var(--accent-line);
+}
+
+.kb-auth-row {
+  display: flex;
+  gap: 8px;
+}
+
+.kb-auth-row .primary-btn {
+  flex: 1;
+}
+
+.kb-auth-error {
+  margin: 0;
+  color: var(--danger, #c0392b);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .kb-provider-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -23,6 +23,14 @@ import {
   testSyncConnection,
 } from '../lib/sync'
 import type { SyncSettings, SyncStatus } from '../lib/sync'
+import {
+  changePassword,
+  loadAuth,
+  login,
+  logout,
+  register,
+  type AuthUser,
+} from '../lib/auth'
 import { CheckIcon, CloseIcon, SettingsIcon } from './icons'
 import { ProviderLogo } from './provider-logos'
 
@@ -46,6 +54,17 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
   const [syncCode, setSyncCode] = useState('')
   const [syncTesting, setSyncTesting] = useState(false)
   const [syncTest, setSyncTest] = useState<{ ok: boolean; message: string } | null>(null)
+  const [authUser, setAuthUser] = useState<AuthUser | null>(() => loadAuth())
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
+  const [authUsername, setAuthUsername] = useState('')
+  const [authPassword, setAuthPassword] = useState('')
+  const [authBusy, setAuthBusy] = useState(false)
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [showAuthPwd, setShowAuthPwd] = useState(false)
+  const [pwdBusy, setPwdBusy] = useState(false)
+  const [authOldPassword, setAuthOldPassword] = useState('')
+  const [authNewPassword, setAuthNewPassword] = useState('')
+  const [authShowPwdChange, setAuthShowPwdChange] = useState(false)
 
   useEffect(() => subscribeSyncStatus(() => setSyncStatus(getSyncStatus())), [])
 
@@ -60,6 +79,16 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
     setSyncCode('')
     setSyncTest(null)
     setSyncTesting(false)
+    setAuthUser(loadAuth())
+    setAuthMode('login')
+    setAuthUsername('')
+    setAuthPassword('')
+    setAuthError(null)
+    setShowAuthPwd(false)
+    setPwdBusy(false)
+    setAuthOldPassword('')
+    setAuthNewPassword('')
+    setAuthShowPwdChange(false)
   }, [open])
 
   useEffect(() => {
@@ -89,6 +118,59 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
     setDraft(settingsForProvider(provider))
     setTestResult(null)
     setShowKey(false)
+  }
+
+  const runAuth = async () => {
+    const username = authUsername.trim()
+    if (!username || !authPassword) {
+      setAuthError('请填写用户名和密码')
+      return
+    }
+    setAuthBusy(true)
+    setAuthError(null)
+    const error =
+      authMode === 'login'
+        ? await login(username, authPassword)
+        : await register(username, authPassword)
+    setAuthBusy(false)
+    if (error) {
+      setAuthError(error)
+      return
+    }
+    if (authMode === 'register') {
+      setAuthMode('login')
+      setAuthPassword('')
+      onToast('注册成功，请登录')
+      return
+    }
+    setAuthUser(loadAuth())
+    setAuthPassword('')
+    onToast(`已登录：${loadAuth()?.username ?? ''}`)
+  }
+
+  const runLogout = async () => {
+    await logout()
+    setAuthUser(null)
+    onToast('已退出登录')
+  }
+
+  const runChangePassword = async () => {
+    if (!authOldPassword.trim() || !authNewPassword.trim()) {
+      setAuthError('请填写旧密码和新密码')
+      return
+    }
+    setPwdBusy(true)
+    setAuthError(null)
+    const error = await changePassword(authOldPassword, authNewPassword)
+    setPwdBusy(false)
+    if (error) {
+      setAuthError(error)
+      return
+    }
+    setAuthOldPassword('')
+    setAuthNewPassword('')
+    setShowAuthPwd(false)
+    onToast('密码已修改')
   }
 
   const save = () => {
@@ -213,7 +295,7 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
             <h2>
               <SettingsIcon size={18} /> 模型与同步
             </h2>
-            <p className="modal-sub">配置 AI 模型与服务器同步 · key / 令牌只保存在本机</p>
+            <p className="modal-sub">账户 · AI 模型 · 服务器同步 · key / 令牌只保存在本机</p>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="关闭">
             <CloseIcon size={15} />
@@ -221,6 +303,105 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
         </div>
 
         <div className="kb-settings-body">
+          {/* 账户：登录 / 注册 / 退出 */}
+          <section className="kb-step">
+            <div className="kb-step-head">
+              <span className="kb-step-num">0</span>
+              <div>
+                <strong>账户</strong>
+                <small>登录后同步与文件上传按账户隔离 · 令牌只保存在本机</small>
+              </div>
+            </div>
+            {authUser ? (
+              <div className="kb-account">
+                <div className="kb-account-info">
+                  <strong>{authUser.username}</strong>
+                  <small>已登录 · 同步数据按账户隔离</small>
+                </div>
+                <div className="kb-account-actions">
+                  <button type="button" className="ghost-btn" onClick={() => setAuthShowPwdChange(true)}>
+                    修改密码
+                  </button>
+                  <button type="button" className="ghost-btn" onClick={runLogout}>
+                    退出登录
+                  </button>
+                </div>
+                {authShowPwdChange && (
+                  <div className="kb-auth-form kb-auth-form-inline">
+                    <input
+                      type="password"
+                      value={authOldPassword}
+                      placeholder="旧密码"
+                      onChange={(event) => setAuthOldPassword(event.target.value)}
+                    />
+                    <input
+                      type="password"
+                      value={authNewPassword}
+                      placeholder="新密码（至少 6 位）"
+                      onChange={(event) => setAuthNewPassword(event.target.value)}
+                    />
+                    <button type="button" className="primary-btn" onClick={runChangePassword} disabled={pwdBusy}>
+                      {pwdBusy ? '提交中…' : '确认修改'}
+                    </button>
+                    <button type="button" className="ghost-btn" onClick={() => setAuthShowPwdChange(false)}>
+                      取消
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="kb-auth-form">
+                <div className="kb-auth-tabs" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={authMode === 'login'}
+                    className={authMode === 'login' ? 'is-active' : ''}
+                    onClick={() => setAuthMode('login')}
+                  >
+                    登录
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={authMode === 'register'}
+                    className={authMode === 'register' ? 'is-active' : ''}
+                    onClick={() => setAuthMode('register')}
+                  >
+                    注册
+                  </button>
+                </div>
+                <input
+                  value={authUsername}
+                  placeholder="用户名（字母、数字、下划线或中文，2-32 位）"
+                  onChange={(event) => setAuthUsername(event.target.value)}
+                  autoComplete="username"
+                />
+                <input
+                  type={showAuthPwd ? 'text' : 'password'}
+                  value={authPassword}
+                  placeholder="密码（至少 6 位）"
+                  onChange={(event) => setAuthPassword(event.target.value)}
+                  autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
+                />
+                <div className="kb-auth-row">
+                  <button type="button" className="primary-btn" onClick={runAuth} disabled={authBusy}>
+                    {authBusy ? '请稍候…' : authMode === 'login' ? '登录' : '注册'}
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost-btn"
+                    aria-label={showAuthPwd ? '隐藏密码' : '显示密码'}
+                    onClick={() => setShowAuthPwd((value) => !value)}
+                  >
+                    {showAuthPwd ? '隐藏' : '显示'}
+                  </button>
+                </div>
+                {authError && <p className="kb-auth-error">{authError}</p>}
+              </div>
+            )}
+          </section>
+
           {/* 第一步：服务商 */}
           <section className="kb-step">
             <div className="kb-step-head">

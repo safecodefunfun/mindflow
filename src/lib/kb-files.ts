@@ -4,6 +4,8 @@
  * 开发环境下由 Vite 中间件提供 /file-api（见 vite.config.ts），
  * 线上由 `npm run storage` 提供同一接口，可在部署时用 VITE_FILE_API_BASE 覆盖前缀。
  */
+import { loadAuthToken } from './auth'
+
 const FILE_BASE = import.meta.env.VITE_FILE_API_BASE || '/file-api'
 
 export interface RemoteFile {
@@ -15,8 +17,16 @@ export interface RemoteFile {
   url: string
 }
 
+/** 存进笔记的链接：不含令牌，避免令牌随库文件同步到服务器 */
 export function fileUrlOf(key: string): string {
   return `${FILE_BASE}/files/${encodeURIComponent(key)}`
+}
+
+/** 渲染预览用的链接：已登录时附加会话令牌，服务端据此读取账户目录下的文件 */
+export function filePreviewUrl(key: string): string {
+  const token = loadAuthToken()
+  const base = fileUrlOf(key)
+  return token ? `${base}?token=${encodeURIComponent(token)}` : base
 }
 
 /**
@@ -85,11 +95,13 @@ export async function dropFileBlob(key: string): Promise<void> {
 }
 
 export async function uploadKbFile(file: File): Promise<RemoteFile> {
+  const token = loadAuthToken()
   const response = await fetch(`${FILE_BASE}/files`, {
     method: 'POST',
     headers: {
       'Content-Type': file.type || 'application/octet-stream',
       'X-File-Name': encodeURIComponent(file.name),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: file,
   })
@@ -106,6 +118,10 @@ export async function uploadKbFile(file: File): Promise<RemoteFile> {
 }
 
 export async function deleteKbFile(key: string): Promise<void> {
-  await fetch(fileUrlOf(key), { method: 'DELETE' })
+  const token = loadAuthToken()
+  await fetch(fileUrlOf(key), {
+    method: 'DELETE',
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  })
   await dropFileBlob(key)
 }

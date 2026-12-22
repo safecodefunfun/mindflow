@@ -5,6 +5,7 @@ import type { Plugin } from 'vite'
 import { PROVIDER_PRESETS, proxyTargetOf } from './src/lib/model-providers.ts'
 import { upstreamAgentFor } from './server/upstream-proxy.ts'
 import { fileServiceHandler } from './server/file-service.ts'
+import { authServiceHandler } from './server/auth-service.ts'
 import { mcpSnapshotHandler } from './server/mcp-snapshot.ts'
 import { syncServiceHandler } from './server/sync-service.ts'
 
@@ -125,6 +126,21 @@ const mcpSnapshotPlugin = (): Plugin => ({
   },
 })
 
+/** 账户认证：开发 / 预览环境同源挂载，生产由 `npm run storage` 提供同样接口 */
+const authServicePlugin = (): Plugin => ({
+  name: 'mindflow-auth-service',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      void authServiceHandler(req, res, next)
+    })
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use((req, res, next) => {
+      void authServiceHandler(req, res, next)
+    })
+  },
+})
+
 /** 服务器同步：开发 / 预览环境同源挂载，生产由 `npm run storage` 提供同样接口 */
 const syncServicePlugin = (): Plugin => ({
   name: 'mindflow-sync-service',
@@ -144,6 +160,7 @@ export default defineConfig({
   plugins: [
     react(),
     modelProxyMiddleware(),
+    authServicePlugin(),
     fileServicePlugin(),
     mcpSnapshotPlugin(),
     syncServicePlugin(),

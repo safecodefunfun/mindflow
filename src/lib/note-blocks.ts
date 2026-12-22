@@ -1,3 +1,5 @@
+import { loadAuthToken } from './auth'
+
 /** 笔记颜色：文本色 / 背景色共用同一组色板 */
 export type NoteColorKey =
   | 'gray'
@@ -110,10 +112,18 @@ export function safeUrl(raw: string): string | null {
 }
 
 /** 图片允许 http(s) 与常见位图 data URL（不执行 SVG / HTML） */
+/** 账户文件预览需要令牌；只给同源 /file-api 链接附加，避免令牌流向第三方 */
+function withFileToken(url: string): string {
+  const token = loadAuthToken()
+  if (!token || !/^\/file-api\/files\//.test(url) || url.includes('token=')) return url
+  return `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`
+}
+
 export function safeImageUrl(raw: string): string | null {
   const value = raw.trim()
   if (/^data:image\/(png|jpe?g|gif|webp);base64,/i.test(value)) return value
-  return safeUrl(value)
+  const url = safeUrl(value)
+  return url ? withFileToken(url) : null
 }
 
 export interface VideoSource {
@@ -130,7 +140,7 @@ export function videoSource(raw: string): VideoSource | null {
   if (youtube) return { type: 'iframe', src: `https://www.youtube.com/embed/${youtube[1]}` }
   const vimeo = /vimeo\.com\/(?:video\/)?(\d+)/i.exec(url)
   if (vimeo) return { type: 'iframe', src: `https://player.vimeo.com/video/${vimeo[1]}` }
-  return { type: 'video', src: url }
+  return { type: 'video', src: withFileToken(url) }
 }
 
 export function hostOf(raw: string): string {

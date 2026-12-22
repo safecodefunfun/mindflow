@@ -1,9 +1,10 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { resolveAuth, type AuthIdentity } from './auth-service.ts'
 
 /**
- * 极简同步服务：保存一份最新的 MindFlow 快照（页面 + 知识库）。
+ * 极简同步服务：每个用户保存一份最新的 MindFlow 快照（页面 + 知识库）。
  *
  * - GET  /sync-api/meta   查看是否存在、版本号、更新时间与数量
  * - GET  /sync-api/data   读取快照（客户端拉取 / 合并用）
@@ -12,8 +13,11 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
  * 版本号是单调递增的整数：客户端提交时带上自己看到的 baseRevision，
  * 与服务器当前版本不一致就返回 409，让客户端重新拉取合并，避免覆盖别人的修改。
  *
- * 可选访问令牌：设置环境变量 SYNC_TOKEN 后，请求必须带
- * `Authorization: Bearer <token>` 或 `X-Sync-Token: <token>`。
+ * 鉴权两种方式：
+ * - 账户体系：Authorization: Bearer <session token>，数据按用户隔离在
+ *   SYNC_DIR/users/<userId>/snapshot.json
+ * - 旧版兼容：SYNC_TOKEN 环境变量设置后，带 Bearer 或 X-Sync-Token 的请求
+ *   读写旧路径 SYNC_DIR/snapshot.json（单人共享快照），不设令牌则不鉴权
  *
  * 开发环境由 Vite 中间件挂载；线上随 `npm run storage` 一起提供，
  * 反向代理把 /sync-api 指到本服务即可。
@@ -22,7 +26,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 export const SYNC_API_PREFIX = '/sync-api'
 
 const SYNC_DIR = path.resolve(process.env.SYNC_DIR ?? 'storage/sync')
-const DATA_FILE = path.join(SYNC_DIR, 'snapshot.json')
+const LEGACY_DATA_FILE = path.join(SYNC_DIR, 'snapshot.json')
 const MAX_BODY_BYTES = 100 * 1024 * 1024
 const TOKEN = (process.env.SYNC_TOKEN ?? '').trim()
 
@@ -39,9 +43,14 @@ interface SyncPayloadLike {
 
 type Next = (error?: unknown) => void
 
-let cache: SyncRecord | null = null
-/** 缓存的加载状态：null 表示还没从磁盘读过，undefined 表示读过了但没有文件 */
-let loaded = false
+/** 一条快照记录 + 它落盘的文件路径；账户用户与旧版共享快照分开缓存 */
+interface SyncSlot {
+  file: string
+  record: SyncRecord | null
+  loaded: boolean
+}
+
+const slots = new Map<string, SyncSlot>()
 
 function sendJson(res: ServerResponse, status: number, body: unknown) {
   res.statusCode = status
@@ -54,35 +63,53 @@ function headerText(value: string | string[] | undefined): string {
   return value ?? ''
 }
 
-function authorized(req: IncomingMessage): boolean {
-  if (!TOKEN) return true
+/** 解析请求身份：账户会话优先，其次旧版 SYNC_TOKEN，最后未认证 */
+async function identityOf(req: IncomingMessage): Promise<AuthIdentity | 'legacy' | null> {
+  const session = await resolveAuth(req)
+  if (session) return session
+  if (!TOKEN) return null
   const auth = headerText(req.headers.authorization).trim()
-  if (/^Bearer\s+/i.test(auth)) return auth.replace(/^Bearer\s+/i, '').trim() === TOKEN
-  return headerText(req.headers['x-sync-token']).trim() === TOKEN
+  if (/^Bearer\s+/i.test(auth) && auth.replace(/^Bearer\s+/i, '').trim() === TOKEN) return 'legacy'
+  if (headerText(req.headers['x-sync-token']).trim() === TOKEN) return 'legacy'
+  return null
 }
 
-async function readRecord(): Promise<SyncRecord | null> {
-  if (loaded) return cache
-  loaded = true
+async function readSlot(slot: SyncSlot): Promise<SyncRecord | null> {
+  if (slot.loaded) return slot.record
+  slot.loaded = true
   try {
-    const raw = await fs.readFile(DATA_FILE, 'utf8')
+    const raw = await fs.readFile(slot.file, 'utf8')
     const parsed = JSON.parse(raw) as SyncRecord
     if (parsed && typeof parsed === 'object' && typeof parsed.revision === 'number') {
-      cache = parsed
+      slot.record = parsed
     }
   } catch {
-    cache = null
+    slot.record = null
   }
-  return cache
+  return slot.record
 }
 
-async function writeRecord(record: SyncRecord): Promise<void> {
-  await fs.mkdir(SYNC_DIR, { recursive: true })
-  const temp = `${DATA_FILE}.part`
+async function writeSlot(slot: SyncSlot, record: SyncRecord): Promise<void> {
+  await fs.mkdir(path.dirname(slot.file), { recursive: true })
+  const temp = `${slot.file}.part`
   await fs.writeFile(temp, JSON.stringify(record), 'utf8')
-  await fs.rename(temp, DATA_FILE)
-  cache = record
-  loaded = true
+  await fs.rename(temp, slot.file)
+  slot.record = record
+  slot.loaded = true
+}
+
+function slotFor(identity: AuthIdentity | 'legacy'): SyncSlot {
+  if (identity === 'legacy') return slotForFile(LEGACY_DATA_FILE)
+  return slotForFile(path.join(SYNC_DIR, 'users', identity.userId, 'snapshot.json'))
+}
+
+function slotForFile(file: string): SyncSlot {
+  let slot = slots.get(file)
+  if (!slot) {
+    slot = { file, record: null, loaded: false }
+    slots.set(file, slot)
+  }
+  return slot
 }
 
 function readBody(req: IncomingMessage): Promise<string> {
@@ -143,16 +170,18 @@ export async function syncServiceHandler(
     return
   }
 
-  if (!authorized(req)) {
-    sendJson(res, 401, { error: '访问令牌不正确' })
+  const identity = await identityOf(req)
+  if (!identity) {
+    sendJson(res, 401, { error: '请先登录账户，或携带有效的访问令牌' })
     return
   }
+  const slot = slotFor(identity)
 
   const rest = url.pathname.slice(SYNC_API_PREFIX.length).replace(/^\//, '')
 
   try {
     if (req.method === 'GET' && rest === 'meta') {
-      const record = await readRecord()
+      const record = await readSlot(slot)
       if (!record) {
         sendJson(res, 200, { exists: false, revision: 0, stats: statsOf(null) })
         return
@@ -167,7 +196,7 @@ export async function syncServiceHandler(
     }
 
     if (req.method === 'GET' && rest === 'data') {
-      const record = await readRecord()
+      const record = await readSlot(slot)
       if (!record) {
         sendJson(res, 404, { error: '服务器上还没有同步数据' })
         return
@@ -198,7 +227,7 @@ export async function syncServiceHandler(
         return
       }
 
-      const current = await readRecord()
+      const current = await readSlot(slot)
       const currentRevision = current?.revision ?? 0
       const baseRevision =
         typeof body.baseRevision === 'number' && Number.isFinite(body.baseRevision)
@@ -217,7 +246,7 @@ export async function syncServiceHandler(
         updatedAt: Date.now(),
         payload,
       }
-      await writeRecord(record)
+      await writeSlot(slot, record)
       sendJson(res, 200, {
         ok: true,
         revision: record.revision,

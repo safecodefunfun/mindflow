@@ -5,6 +5,7 @@ import type { KbChunk, KbMessage, KbMeta, KbSource } from './kb-types'
 import { getKbMetas, replaceKbMetas } from './kb-meta'
 import { exportAllKbData, replaceAllKbData } from './kb-store'
 import { markSyncApplied, muteSyncDirty } from './sync-events'
+import { loadAuthToken } from './auth'
 
 /**
  * 服务器同步：页面（多仓库 Markdown 库）+ 知识库（元信息 / 资料 / 片段 / 会话）。
@@ -201,10 +202,10 @@ export async function testSyncConnection(draft: {
   try {
     const response = await fetch(`${base}/meta`, {
       signal: controller.signal,
-      headers: draft.token ? { Authorization: `Bearer ${draft.token}` } : {},
+      headers: { Authorization: `Bearer ${loadAuthToken() || draft.token}` },
     })
     if (response.status === 401 || response.status === 403) {
-      return { ok: false, message: '访问令牌不正确，请确认连接码完整、且没有被重复部署换掉' }
+      return { ok: false, message: '登录已失效或访问令牌不正确，请重新登录或确认连接码' }
     }
     if (!response.ok) {
       return { ok: false, message: `服务器返回 HTTP ${response.status}，请确认地址指向 /sync-api` }
@@ -774,7 +775,7 @@ async function request(path: string, init: RequestInit = {}, timeoutMs = 45000):
       signal: controller.signal,
       headers: {
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(settings.token ? { Authorization: `Bearer ${settings.token}` } : {}),
+        ...(loadAuthToken() ? { Authorization: `Bearer ${loadAuthToken()}` } : settings.token ? { Authorization: `Bearer ${settings.token}` } : {}),
         ...(init.headers ?? {}),
       },
     })

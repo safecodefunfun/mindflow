@@ -9,7 +9,7 @@ import {
   STATUS_LABEL,
 } from './KbBits'
 import { CloseIcon, RefreshIcon, TagIcon, TrashIcon } from './icons'
-import { fileUrlOf } from '../lib/kb-files'
+import { filePreviewUrl } from '../lib/kb-files'
 import { PdfReader } from './PdfReader'
 
 interface SourcePreviewProps {
@@ -182,7 +182,7 @@ export function SourcePreview({
           {pageMode ? (
             source.fileKey ? (
               <PdfReader
-                url={fileUrlOf(source.fileKey)}
+                url={filePreviewUrl(source.fileKey)}
                 sourceId={source.id}
                 title={source.title}
                 fileKey={source.fileKey}
@@ -196,7 +196,7 @@ export function SourcePreview({
           ) : source.kind === 'image' && (source.fileKey || source.imageDataUrl) ? (
             <img
               className="kb-preview-image"
-              src={source.fileKey ? fileUrlOf(source.fileKey) : source.imageDataUrl}
+              src={source.fileKey ? filePreviewUrl(source.fileKey) : source.imageDataUrl}
               alt={source.title}
             />
           ) : source.status === 'queued' || source.status === 'parsing' ? (

@@ -108,10 +108,19 @@ src/
 │                          KnowledgeBaseView、KbChatPanel、RayView、
 │                          SettingsModal、各类弹层与图标
 ├── lib/                   纯逻辑：library、tree、layout、kb-store、
-│                          kb-parse、kb-search、kb-ingest、model-client、model-providers
+│                          kb-parse、kb-search、kb-ingest、model-client、model-providers、
+│                          auth（账户会话）、sync（服务器同步）
 ├── index.css              主题 token 与全部样式
 ├── types.ts               库 / 页面 / 块类型
 └── main.tsx               入口
+server/
+├── auth-service.ts        账户服务：注册 / 登录 / 会话 / 修改密码（scrypt 加盐）
+├── sync-service.ts        按用户隔离的同步快照（旧 SYNC_TOKEN 模式兼容）
+├── file-service.ts        文件服务：账户用户目录隔离 + 旧版根目录兼容
+└── start.ts               独立服务入口（file + sync + auth）
+android/app/src/main/java/com/mindflow/app/
+├── auth/                  AuthStore（会话存储）+ AuthClient（认证请求）
+└── settings/AuthScreen.kt 登录 / 注册页
 public/
 ├── brand/                 运行期引用的品牌资源（logo / icons / ray，svg + png）
 ├── cursors/               画布鼠标样式
@@ -137,6 +146,7 @@ package.json               依赖与脚本
 | `mindflow.kb.v1` | 知识库元信息（名称、描述、创建 / 更新时间、资料数） |
 | `mindflow.model.v1` | 当前服务商、各服务商选中的模型、自定义接口地址 |
 | `mindflow.model.keys.v1` | 按服务商保存的 API key（本机明文） |
+| `mindflow.auth.v1` | 账户会话：token + userId + username（本机明文） |
 | `mindflow.library.v2` / `mindflow.doc.v1` | 旧版数据，只读用于迁移，不自动删除 |
 
 **IndexedDB**（库名 `mindflow.kb.v1`）
@@ -157,7 +167,7 @@ package.json               依赖与脚本
 - **知识库数据不随库文件导出**：`.mindflow.json` / Markdown 库 `.zip` 只包含页面 / 块 / 正文 / 文件夹等页面数据，知识库资料、片段与问答记录存在 IndexedDB，需要单独备份（目前未提供导出）
 - **模型依赖外网与 key**：没有配置模型时，问答会明确提示去设置，不会伪造回答；服务商限流、欠费、模型下线都会按错误分类提示
 - **移动端未适配**：界面按 900px 以上桌面宽度设计，窄屏只做元素收敛，没做触摸手势与移动端布局优化
-- **单机单人**：没有账号、协作、版本历史与云同步
+- **无协作与版本历史**：账户体系已提供注册 / 登录 / 修改密码与按用户隔离的同步，但仍是单人单库，没有多人协作与历史版本
 
 ## 打包与部署
 
@@ -169,9 +179,20 @@ package.json               依赖与脚本
 - `assets/ray-brand-kit` 只是设计交付物料，不参与构建与运行，可按需删除
 - 备份提醒：清除浏览器站点数据会同时清掉 localStorage 与 IndexedDB，升级或换机前先用「库文件」导出 Markdown 库（.zip）或 JSON 库
 
+## 账户体系
+
+MindFlow 的账户体系由同一台服务器上的 `/auth-api` 提供，三端（Web / Electron 桌面、Android）共用：
+
+- **注册 / 登录 / 修改密码 / 退出**：用户名 2-32 位（字母、数字、下划线、中文），密码至少 6 位；密码用 scrypt 加盐哈希，会话令牌是随机 UUID，有效期 30 天，登录时顺带清理过期会话
+- **按用户隔离**：登录后同步快照存到 `SYNC_DIR/users/<userId>/snapshot.json`，文件存到 `FILE_STORAGE_DIR/users/<userId>/`，不同账户互不可见；旧版 `SYNC_TOKEN` 共享快照继续可用（`SYNC_DIR/snapshot.json`），老客户端不会失效
+- **令牌只存本机**：Web / Electron 存 `localStorage` 的 `mindflow.auth.v1`，Android 存 SharedPreferences 的 `mindflow.android.auth.v1`；不写进源码、不进库文件、不随同步上传
+- **接口**：`POST /auth-api/register`、`POST /auth-api/login`、`GET /auth-api/verify`、`POST /auth-api/logout`、`POST /auth-api/password`（后三个需 `Authorization: Bearer <token>`）
+- **文件预览**：`<img>` / `<video>` 标签无法带请求头，渲染时由前端在 `/file-api/files/<key>` 后附加 `?token=`；存进笔记的链接不含令牌
+- **未登录也能用**：账户只影响同步与文件上传；纯本地编辑不需要登录
+
 ## 服务器同步部署
 
-同步需要一台你自己能登录的 Linux 服务器。`deploy/install.sh` 是自包含的一键脚本：装 Node、部署 `/file-api` 与 `/sync-api`、随机生成访问令牌、注册 systemd 开机自启、自测接口，最后打印一行 `MFSYNC:` 连接码。脚本可重复执行，已存在的 `SYNC_TOKEN` 会沿用，不会让已配好的客户端失效。
+同步需要一台你自己能登录的 Linux 服务器。`deploy/install.sh` 是自包含的一键脚本：装 Node、部署 `/file-api`、`/sync-api` 与 `/auth-api`、随机生成访问令牌、注册 systemd 开机自启、自测接口，最后打印一行 `MFSYNC:` 连接码。脚本可重复执行，已存在的 `SYNC_TOKEN` 会沿用，不会让已配好的客户端失效。
 
 ### 方式一：交给 AI Agent 执行
 

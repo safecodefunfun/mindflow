@@ -31,12 +31,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mindflow.app.BuildConfig
+import com.mindflow.app.auth.AuthClient
+import com.mindflow.app.auth.AuthSession
+import com.mindflow.app.auth.AuthStore
 import com.mindflow.app.ray.ModelClient
 import com.mindflow.app.ray.ModelError
 import com.mindflow.app.ray.ModelProvider
@@ -48,6 +52,7 @@ import com.mindflow.designsystem.brand.BrandIcon
 import com.mindflow.designsystem.brand.BrandImage
 import com.mindflow.designsystem.brand.BrandIcons
 import com.mindflow.designsystem.component.MindFlowGhostButton
+import com.mindflow.designsystem.component.MindFlowPrimaryButton
 import com.mindflow.designsystem.component.MindFlowSegmentedControl
 import com.mindflow.designsystem.component.SegmentOption
 import com.mindflow.designsystem.theme.MindFlowTheme
@@ -71,6 +76,12 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = MindFlowTheme.colors
+    val context = LocalContext.current
+    val authStore = remember { AuthStore(context) }
+    var authSession by remember { mutableStateOf(authStore.load()) }
+    var authOpen by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -119,19 +130,77 @@ fun SettingsScreen(
             )
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            item {
-                Column(
-                    modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    SettingsCard(
-                        title = "外观",
+        if (authOpen) {
+            AuthScreen(
+                authStore = authStore,
+                onLoggedIn = { session ->
+                    authSession = session
+                    authOpen = false
+                },
+                onBack = { authOpen = false },
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        SettingsCard(
+                            title = "账户",
+                            description = "登录后同步与文件上传按账户隔离 · 令牌只保存在本机",
+                        ) {
+                            if (authSession != null) {
+                                SettingsValueRow(
+                                    label = "当前用户",
+                                    value = authSession?.user?.username?.takeIf { it.isNotBlank() } ?: "已登录",
+                                )
+                                SettingsDivider()
+                                SettingsValueRow(label = "会话令牌", value = "mindflow.android.auth.v1")
+                                SettingsDivider()
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    MindFlowGhostButton(
+                                        text = "修改密码",
+                                        onClick = { authOpen = true },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    MindFlowGhostButton(
+                                        text = "退出登录",
+                                        onClick = {
+                                            val token = authSession?.token.orEmpty()
+                                            scope.launch {
+                                                AuthClient.logout(authStore.serverBase(), token)
+                                            }
+                                            authStore.clearSession()
+                                            authSession = null
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            } else {
+                                MindFlowPrimaryButton(
+                                    text = "登录 / 注册",
+                                    onClick = { authOpen = true },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = "账户体系已启用：注册 / 登录 / 修改密码 / 退出；" +
+                                        "服务器 ${authStore.serverBase()}，可在登录页修改。",
+                                    color = colors.faint,
+                                    style = MindFlowTheme.typography.caption,
+                                )
+                            }
+                        }
+
+                        SettingsCard(
+                            title = "外观",
                         description = "颜色、间距、字号来自 PC 端设计令牌；深色档为 Android 新增，待视觉工程师校准。",
                     ) {
                         SettingsLabel("主题")
@@ -185,7 +254,7 @@ fun SettingsScreen(
                         SettingsDivider()
                         SettingsValueRow(label = "库格式", value = "mindflow-library v4")
                         SettingsDivider()
-                        SettingsValueRow(label = "同步接口", value = "/sync-api（预留）")
+                        SettingsValueRow(label = "同步接口", value = "/sync-api · /auth-api（登录后可用）")
                         Spacer(Modifier.height(8.dp))
                         Text(
                             text = "库 JSON 字段与 PC 导出格式一致；标签只属于会话，不进入库或同步载荷。" +
@@ -244,6 +313,7 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
         }
     }
 }
