@@ -13,9 +13,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -32,9 +35,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mindflow.app.BuildConfig
@@ -157,12 +163,40 @@ fun SettingsScreen(
                             description = "登录后同步与文件上传按账户隔离 · 令牌只保存在本机",
                         ) {
                             if (authSession != null) {
-                                SettingsValueRow(
-                                    label = "当前用户",
-                                    value = authSession?.user?.username?.takeIf { it.isNotBlank() } ?: "已登录",
-                                )
-                                SettingsDivider()
-                                SettingsValueRow(label = "会话令牌", value = "mindflow.android.auth.v1")
+                                val name = authSession?.user?.username?.takeIf { it.isNotBlank() } ?: "已登录用户"
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.accentSoft),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = name.take(1).uppercase(),
+                                            color = colors.accentDeep,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = name,
+                                            color = colors.ink,
+                                            style = MindFlowTheme.typography.control,
+                                        )
+                                        Text(
+                                            text = "已登录 · 同步数据按账户隔离",
+                                            color = colors.faint,
+                                            style = MindFlowTheme.typography.caption,
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                SettingsValueRow(label = "服务器", value = authStore.serverBase())
                                 SettingsDivider()
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     MindFlowGhostButton(
@@ -172,6 +206,7 @@ fun SettingsScreen(
                                     )
                                     MindFlowGhostButton(
                                         text = "退出登录",
+                                        danger = true,
                                         onClick = {
                                             val token = authSession?.token.orEmpty()
                                             scope.launch {
@@ -184,17 +219,42 @@ fun SettingsScreen(
                                     )
                                 }
                             } else {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.surface2),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        BrandIcon(
+                                            resId = BrandIcons.Note,
+                                            contentDescription = null,
+                                            tint = colors.muted,
+                                            size = 20.dp,
+                                        )
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = "登录后跨设备同步",
+                                            color = colors.ink,
+                                            style = MindFlowTheme.typography.control,
+                                        )
+                                        Text(
+                                            text = "未登录也能本地编辑；登录后同步笔记与知识库。",
+                                            color = colors.faint,
+                                            style = MindFlowTheme.typography.caption,
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(10.dp))
                                 MindFlowPrimaryButton(
                                     text = "登录 / 注册",
                                     onClick = { authOpen = true },
                                     modifier = Modifier.fillMaxWidth(),
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                Text(
-                                    text = "账户体系已启用：注册 / 登录 / 修改密码 / 退出；" +
-                                        "服务器 ${authStore.serverBase()}，可在登录页修改。",
-                                    color = colors.faint,
-                                    style = MindFlowTheme.typography.caption,
                                 )
                             }
                         }
@@ -574,11 +634,15 @@ private fun SettingsValueRow(label: String, value: String) {
             color = colors.ink2,
             style = MindFlowTheme.typography.control,
         )
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
         Text(
             text = value,
             color = colors.muted,
             style = MindFlowTheme.typography.caption,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
         )
     }
 }

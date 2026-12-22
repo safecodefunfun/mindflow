@@ -56,6 +56,7 @@ fun MindFlowPrimaryButton(
 
 /**
  * 次按钮。对应 PC 端 `.ghost-btn`：白底细描边、墨色文字。
+ * [danger] 为真时用危险色描边与文字（如「退出登录」）。
  */
 @Composable
 fun MindFlowGhostButton(
@@ -63,6 +64,7 @@ fun MindFlowGhostButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    danger: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
 ) {
     val colors = MindFlowTheme.colors
@@ -71,10 +73,10 @@ fun MindFlowGhostButton(
         modifier = modifier.height(36.dp),
         enabled = enabled,
         shape = RoundedCornerShape(MindFlowTheme.radii.md),
-        border = BorderStroke(1.dp, colors.border),
+        border = BorderStroke(1.dp, if (danger) colors.danger.copy(alpha = 0.35f) else colors.border),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = colors.surface,
-            contentColor = colors.ink2,
+            contentColor = if (danger) colors.danger else colors.ink2,
             disabledContainerColor = colors.surface2,
             disabledContentColor = colors.faint,
         ),

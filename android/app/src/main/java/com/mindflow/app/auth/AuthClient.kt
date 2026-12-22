@@ -82,8 +82,13 @@ object AuthClient {
         body: org.json.JSONObject? = null,
         errorOf: (JSONObject) -> String?,
     ): Result<JSONObject> = withContext(Dispatchers.IO) {
-        val base = serverBase.trim().ifEmpty { return@withContext Result.failure(IOException("请先填写服务器地址")) }
-        val url = "$base/$action"
+        val base = serverBase.trim().trimEnd('/')
+        if (base.isEmpty()) {
+            return@withContext Result.failure(IOException("请先填写服务器地址"))
+        }
+        // 服务器地址可填根地址或含 /auth-api 的完整前缀，统一补全
+        val root = if (base.endsWith("/auth-api")) base else "$base/auth-api"
+        val url = "$root/$action"
         try {
             val connection = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = CONNECT_TIMEOUT_MS
@@ -113,7 +118,7 @@ object AuthClient {
                 }
             } else {
                 val payload = runCatching { JSONObject(raw) }.getOrNull()
-                val message = payload?.let(errorOf) ?: "服务器返回 HTTP $status"
+                val message = payload?.let(errorOf) ?: "服务器返回 HTTP $status（$url）"
                 Result.failure(IOException(message))
             }
         } catch (error: IOException) {
