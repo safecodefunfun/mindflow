@@ -26,9 +26,12 @@ import type { SyncSettings, SyncStatus } from '../lib/sync'
 import {
   changePassword,
   loadAuth,
+  loadAuthServer,
   login,
   logout,
   register,
+  saveAuthServer,
+  syncServerOrigin,
   type AuthUser,
 } from '../lib/auth'
 import { CheckIcon, CloseIcon, SettingsIcon } from './icons'
@@ -55,6 +58,7 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
   const [syncTesting, setSyncTesting] = useState(false)
   const [syncTest, setSyncTest] = useState<{ ok: boolean; message: string } | null>(null)
   const [authUser, setAuthUser] = useState<AuthUser | null>(() => loadAuth())
+  const [authServer, setAuthServer] = useState(() => loadAuthServer() || syncServerOrigin())
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
   const [authUsername, setAuthUsername] = useState('')
   const [authPassword, setAuthPassword] = useState('')
@@ -80,6 +84,7 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
     setSyncTest(null)
     setSyncTesting(false)
     setAuthUser(loadAuth())
+    setAuthServer(loadAuthServer() || syncServerOrigin())
     setAuthMode('login')
     setAuthUsername('')
     setAuthPassword('')
@@ -118,6 +123,19 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
     setDraft(settingsForProvider(provider))
     setTestResult(null)
     setShowKey(false)
+  }
+
+  /** 账户服务器：立即保存供认证使用，同时同步到同步服务器地址 */
+  const updateAuthServer = (value: string) => {
+    setAuthServer(value)
+    saveAuthServer(value)
+    const origin = value.trim().replace(/\/+$/, '').replace(/\/auth-api$/i, '')
+    if (origin) {
+      const next = { ...syncDraft, baseUrl: normalizeSyncBase(`${origin}/sync-api`) }
+      setSyncDraft(next)
+      saveSyncSettings(next)
+      window.dispatchEvent(new Event('mindflow:sync-settings'))
+    }
   }
 
   const runAuth = async () => {
@@ -311,6 +329,17 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
                 <strong>账户</strong>
                 <small>登录后同步与文件上传按账户隔离 · 令牌只保存在本机</small>
               </div>
+            </div>
+            <div className="kb-auth-server">
+              <label htmlFor="auth-server">服务器</label>
+              <input
+                id="auth-server"
+                value={authServer}
+                placeholder="http://服务器IP 或域名"
+                spellCheck={false}
+                onChange={(event) => updateAuthServer(event.target.value)}
+              />
+              <small>注册 / 登录与同步使用同一台服务器，可填根地址或含 /auth-api 的地址</small>
             </div>
             {authUser ? (
               <div className="kb-account">

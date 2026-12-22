@@ -9171,6 +9171,37 @@ kbd {
   gap: 8px;
 }
 
+.kb-auth-server {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.kb-auth-server label {
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.kb-auth-server input {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-1);
+  color: var(--ink);
+  font-size: 12px;
+  outline: none;
+}
+
+.kb-auth-server input:focus {
+  border-color: var(--accent-line);
+}
+
+.kb-auth-server small {
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
 .kb-auth-form {
   display: flex;
   flex-direction: column;

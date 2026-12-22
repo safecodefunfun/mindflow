@@ -17,8 +17,51 @@ interface AuthSession {
 }
 
 const SESSION_KEY = 'mindflow.auth.v1'
+const SERVER_KEY = 'mindflow.auth.server.v1'
 
 export type AuthError = string
+
+/** 账户服务器地址（根地址或含 /auth-api 的前缀）；空表示跟随同步服务器 */
+export function loadAuthServer(): string {
+  try {
+    return localStorage.getItem(SERVER_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function saveAuthServer(value: string) {
+  try {
+    const trimmed = value.trim()
+    if (trimmed) localStorage.setItem(SERVER_KEY, trimmed)
+    else localStorage.removeItem(SERVER_KEY)
+  } catch {
+    /* 隐私模式忽略 */
+  }
+}
+
+/** 从同步设置里取服务器根地址（http://host:port） */
+export function syncServerOrigin(): string {
+  try {
+    const raw = localStorage.getItem('mindflow.sync.v1')
+    if (!raw) return ''
+    const parsed = JSON.parse(raw) as { baseUrl?: string }
+    const base = (parsed.baseUrl ?? '').trim()
+    if (/^https?:\/\//i.test(base)) return new URL(base).origin
+  } catch {
+    /* 忽略 */
+  }
+  return ''
+}
+
+/** 认证接口前缀：优先账户服务器，其次同步服务器同源，最后同源 /auth-api */
+function authBaseUrl(): string {
+  const custom = loadAuthServer().replace(/\/+$/, '')
+  if (custom) return /\/auth-api$/i.test(custom) ? custom : `${custom}/auth-api`
+  const origin = syncServerOrigin()
+  if (origin) return `${origin}/auth-api`
+  return '/auth-api'
+}
 
 function readSession(): AuthSession | null {
   try {
@@ -58,7 +101,7 @@ async function request(path: string, body?: unknown): Promise<Response> {
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), 10000)
   try {
-    return await fetch(`/auth-api/${path}`, {
+    return await fetch(`${authBaseUrl()}/${path}`, {
       method: 'POST',
       signal: controller.signal,
       headers: {
@@ -71,7 +114,7 @@ async function request(path: string, body?: unknown): Promise<Response> {
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw new Error('连接认证服务超时')
     }
-    throw new Error('无法连接认证服务，请确认 /auth-api 可用')
+    throw new Error(`无法连接认证服务（${authBaseUrl()}），请检查服务器地址`)
   } finally {
     window.clearTimeout(timer)
   }
