@@ -1,10 +1,14 @@
-# MindFlow for Android · 阶段七（0.2.0）
+# MindFlow for Android · 阶段八（0.3.0）
 
-Kotlin + Jetpack Compose 的 Android 客户端。本阶段调整导航布局：把左侧深色图标栏改为**浅色底部导航**（Ray / 知识库 / 笔记），设置入口移到顶栏齿轮，并补齐手势导航 inset 与内容留白。绿色令牌、品牌资源与 PC / Electron / server 代码保持不变。
+Kotlin + Jetpack Compose 的 Android 客户端。阶段七把左侧深色图标栏改为**浅色底部导航**（Ray / 知识库 / 笔记），设置入口移到顶栏齿轮；阶段八补齐**服务器同步**与**资料库**两块能力。
 
-> 状态说明：底栏使用 `surface` 浅色底（深色主题为深色 surface）+ 顶部 1dp 分隔线，三项「图标在上、文字在下」；选中项图标与标签用 `accentDeep`，未选中用 `muted`。版本号升到 **0.2.0（versionCode 2）**，设置页「品牌与关于」显示应用版本。知识库（PDF / Word / 网页导入）与 `/sync-api` 同步仍未接入。
+> 状态说明：底栏使用 `surface` 浅色底（深色主题为深色 surface）+ 顶部 1dp 分隔线，三项「图标在上、文字在下」；选中项图标与标签用 `accentDeep`，未选中用 `muted`。版本号 **0.4.0（versionCode 4）**，设置页「品牌与关于」显示应用版本。
 >
-> 账户体系已接入：设置页新增「账户」卡片，可注册 / 登录 / 修改密码 / 退出；会话令牌存 `mindflow.android.auth.v1`，服务器地址可在登录页修改（默认 `http://111.229.195.154`）。同步本身仍待接入，账户令牌已为 `/sync-api` 预留。
+> **服务器同步已接入**：设置页「服务器同步」卡片支持连接码、测试连接、自动同步与立即同步；载荷与 PC 完全同构（Markdown 仓库 + 知识库），Android 单库映射到 `default` 仓库，三方合并逐条对齐 `src/lib/sync.ts`。已在 Windows 桌面端与 Android 模拟器之间完成双向验证。
+>
+> **资料库已接入**：底部导航「知识库」进入独立资料库页，支持粘贴文本、网页链接与本地文件（PDF / Word / Markdown / 文本 / 图片）导入，解析、切分、BM25 检索与 PC 同规则；登录后原文件上传到文件服务，资料与片段随账户同步。
+>
+> 账户体系：设置页「账户」卡片可注册 / 登录 / 修改密码 / 退出；会话令牌存 `mindflow.android.auth.v1`，服务器地址可在登录页修改（默认 `http://111.229.195.154`）。
 
 ---
 
@@ -491,3 +495,135 @@ node android/scripts/sync-brand-assets.mjs
 4. 接入 `/sync-api`：SYNC_TOKEN 鉴权、三方合并、冲突提示；与服务端同步工程师确认请求 / 响应字段后再写 DTO。
 5. 知识库资料来源与导入（PDF / Word / 网页 / 粘贴文本）：ShellDestination.KnowledgeBase 的独立模型、索引与 Ray 检索范围选择器。
 6. 视觉校准：在真机上核对深色档、触控热区、字号缩放与横屏布局。
+
+---
+
+## 9. 阶段八：服务器同步与资料库（0.3.0）
+
+### 9.1 同步实现
+
+代码在 `app/src/main/java/com/mindflow/app/sync/`，逐条对齐 PC 的 `src/lib/vault.ts` 与 `src/lib/sync.ts`：
+
+| 文件 | 职责 |
+| --- | --- |
+| `VaultData.kt` | `VaultData{files, folders, currentPath, updatedAt}` 与 JSON 编解码 |
+| `VaultCodec.kt` | `Library v4 ↔ VaultData`：页面 = 一个 `.md`，frontmatter 存 `id/view/updated/opened/collapsed`，导图用嵌套列表 + `<!--b:id-->` / `<!--note-->`，文档用 `<!--outline-->`，节点关联笔记写成 `[标题](路径.md)` |
+| `SyncModels.kt` | `SyncSettings` / `SyncPayload` / `Registry` / `BaseManifest` / `SyncRun`；`SyncPayload.fromLibrary` 把 Android 单库映射到 `VAULT_ID = "default"` |
+| `SyncStore.kt` | SharedPreferences `mindflow.android.sync.v1` + `filesDir/sync/base.json`（带 `server` 归属，换服务器即失效） |
+| `SyncClient.kt` | `GET /meta`、`GET /data`、`POST /data`，`Authorization: Bearer <账户令牌>`，409 → `Conflict` |
+| `SyncEngine.kt` | 三方合并：`mergeFolders` / `mergeVault` / `mergeByUpdatedAt` / `mergeMessages` / `mergeChunks` / `mergeRegistry` / `mergePayload`，FNV-1a 指纹与签名比较，409 重试一次 |
+| `SyncCode.kt` | 解析部署脚本输出的 `MFSYNC:` 连接码（base64 / base64url） |
+
+**与 PC 的关键一致性**
+
+- 仓库 id 固定为 `default`（PC 的 `DEFAULT_VAULT_ID`），否则两端永远合不到一起；
+- 序列化逐字符对齐 PC：`safeName` 的字符替换与 80 字截断、`<br>` 与换行的往返、`<!--note-->` 缩进、`-->` 转义；
+- 合并语义一致：删除尊重、双方修改按 frontmatter `updated` 判新旧、签名相同只更新基线、409 带合并结果重试一次；
+- 知识库按 `org.json` 原样进出，字段名与 `src/lib/kb-types.ts` 完全一致，`fromJson` 按 `sanitizeRemote` 过滤坏记录。
+
+**Android 特有的处理**
+
+- Android 没有 PC 的同源 `/sync-api`，设置里是相对地址（默认 `/sync-api`）时回退到账户服务器，登录后无需再填一次地址；
+- 基线存在 `filesDir/sync/base.json`（PC 用 IndexedDB），同样带服务器归属；
+- 账户令牌优先于设置里的访问令牌；未登录时只能用访问令牌。
+
+### 9.2 资料库实现
+
+代码在 `app/src/main/java/com/mindflow/app/kb/`，界面在 `app/src/main/java/com/mindflow/app/pages/KbScreen.kt`：
+
+| 文件 | 职责 |
+| --- | --- |
+| `KbModels.kt` | `KbMeta` / `KbSource` / `KbChunk` / `KbMessage` / `KbCitation`，字段与 PC 逐项对齐 |
+| `KbStore.kt` | `filesDir/kb/{metas,sources,chunks,messages}.json`，`.part` + rename 原子写、单线程串行；`exportAll` / `replaceAll` 与 PC 整库导出同构 |
+| `KbIngest.kt` | txt / md 去 BOM；docx 读 `word/document.xml` 按 `w:p` 抽段落；PDF 用 PDFBox-Android `PDFTextStripper`；图片不 OCR；网页抓取去噪；切分 600 字上限 / 500 字步长，正文为空时用标题做占位片段 |
+| `KbSearch.kt` | 中文二元分词 + 英文单词、BM25（k1=2.2、b=0.75、标题 +1.6）、摘要窗口 90 |
+| `KbUpload.kt` | `POST {root}/file-api/files`，`X-File-Name` + `Bearer`，返回 `key/url`；预览用 `?token=` |
+
+**界面**：底部导航「知识库」→ 资料库页；顶部搜索框即时验证 BM25；「添加资料」支持从文件导入（SAF）、粘贴文本、网页链接；点资料看解析后的正文；`⋯` 删除（连带删片段）。
+
+### 9.3 验证结论
+
+已在真机链路（Windows 桌面端 + Android 模拟器 + 部署服务器 `111.229.195.154`）完成：
+
+- **单元测试**：`:app:testDebugUnitTest` 141 个用例全绿，其中 `VaultCodecGoldenTest` 用 PC 真实实现生成的 5 组 golden fixture 逐字符比对 `serialize` / `parse`；
+- **Windows → 服务器 → Android**：桌面端推送 2 页，Android 登录同一账户后「立即同步」拉到「产品灵感地图」「使用指南」；
+- **Android → 服务器 → Windows**：模拟器新建 `Android-Sync-Page`（含正文），同步后服务器 revision 3，桌面端「立即同步」合并出 4 页 6 条资料，页面 Markdown 与 Android 写出的内容一致；
+- **资料库**：粘贴文本、`.docx`、`.pdf`、`.txt`、`.md`、`.png` 全部导入成功；PDF 文本层抽取正确；图片按 PC 语义生成占位片段；
+- **文件服务**：登录后导入 PDF 会上传到 `/var/lib/mindflow-files/users/<userId>/`，`?token=` 预览返回 `application/pdf` 与原字节；
+- **检索**：资料库搜索「PDFBox」命中 PDF 片段并给出摘要。
+
+**未验证 / 已知差异**
+
+- Ray 的检索范围仍是「笔记」，没有 PC 的「知识库」范围选择器；
+- 资料库删除只删本地记录，不删文件服务上的原文件（PC 同样只删本地记录）；
+- 网页抓取受目标站点限制，失败时保留标题与链接并给提示；
+- 中文输入未通过 adb 自动化验证（`adb shell input text` 不支持非 ASCII），中文内容由单元测试与 PC 侧覆盖。
+
+---
+
+## 10. 阶段九：视觉对齐 ima 与功能补齐（0.4.0）
+
+> 设计提案见 [`IMPROVEMENTS.md`](IMPROVEMENTS.md)。原则：**视觉上借鉴 ima 手机端的设计语言，功能上与 Windows 端保持一致。**
+
+### 10.1 设计系统（`core/designsystem`）
+
+新增令牌（`theme/Colors.kt` / `Dimens.kt` / `Typography.kt`）：
+
+| 类别 | 新增 |
+| --- | --- |
+| 颜色 | `surfaceSunken` / `surfaceSunkenBorder` / `rowDivider` / `scrimSoft` |
+| 尺寸 | `radii.inputWell`(24dp)、`spacing.groupGap`(10dp)、`sizes.thumbSm/thumbMd/avatarLg/rowSm/rowMd/rowLg/navIndicatorWidth/navIndicatorHeight`，`topBarHeight` 60→64dp |
+| 字号 | `titleLg`(18sp) / `titleMd`(16sp) / `bodyLg`(14sp) |
+
+新增组件（`component/`）：`MindFlowCircleIconButton`、`MindFlowListCard`、`MindFlowGroupHeader`、`MindFlowUnderlineTabs`、`MindFlowTextChipRow`、`MindFlowQuickChip`、`MindFlowSettingsGroup` / `MindFlowSettingsRow`、`MindFlowDrawer`、`MindFlowComposer`。
+
+### 10.2 逐屏改造
+
+| 屏 | 改造 |
+| --- | --- |
+| 底部导航 | 选中项 `accentSoft` 40×28dp pill 底片 + `accentDeep` 图标 / 标签，150ms 过渡 |
+| 顶栏 | 40dp 圆形按钮 + `titleLg` 18sp 标题；导图 / 文档页露出撤销 / 重做，搜索与设置收进「更多」；「导图 / 文档」切换移到标签栏右侧，给标题让出宽度 |
+| 列表页 | 64dp 行 + 16sp 标题 + `rowDivider`；选中行 `accentSoft` 底 + 左侧 3dp 竖条；排序改文字 chip；空状态改快捷 chip |
+| 导图页 | 节点卡片 12dp 圆角 + 选中 `accentSoft` / `accentDeep` 描边；操作条 40dp 圆形；缩放条改右下 pill；画布 16dp 点阵 |
+| 文档页 | 正文 `bodyLg`；聚焦块 2dp 竖条 + `accentSoft` 底；**新增格式工具条**（粗体 / 斜体 / 删除线 / 行内代码 / H1 / H2 / 列表 / 引用 / 链接）与 **`/` 块菜单**（21 种块，按「基本区块 / 媒体」分组，支持关键字过滤） |
+| Ray 页 | 大圆角输入区（24dp）；空状态问候语 + 3 个快捷 chip；**多会话抽屉**；**检索范围选择器**（笔记 + 各知识库） |
+| 知识库页 | 62dp 行 + 42dp 缩略图 + `rowDivider`；**多知识库切换**（新建 / 重命名 / 删除）；**类型筛选**；资料预览 |
+| 设置页 | 分组面板 + 52dp 行 + chevron；模型卡片显示**限流提示** |
+| 搜索页 | 结果卡片化；**按视图筛选**（全部 / 导图 / 文档）；分组标题 |
+
+### 10.3 功能补齐（对照 PC）
+
+| # | 功能 | 实现 |
+| --- | --- | --- |
+| F1 | 撤销 / 重做 | `data/UndoStack.kt`：80 步、700ms 同键合并、按页面隔离；顶栏按钮 |
+| F2 | 节点模式 + 笔记关联 | `notes/NoteMode.kt` + `NoteModeStore`；`linkNodeToPage` / `createNoteForNode` |
+| F3 | `/` 块菜单 | `notes/NoteBlocks.kt` 的 `BlockType`（21 项，与 PC `SLASH_ITEMS` 逐项对齐） |
+| F4 | 文档格式工具条 | `DocumentPreview` 的 `TextFieldValue` 选区包裹 / 行首切换 |
+| F5 | Ray 多会话 + 范围选择 | `ray/RaySessions.kt`；`collectRayHits` 按范围合并笔记与知识库命中 |
+| F6 | 多知识库 | `KbStore.metas/createMeta/updateMeta/deleteKb`；知识库切换菜单 |
+| F7 | 库文件导入 / 导出 | `data/LibraryTransfer.kt`：`.mindflow.json` v4 + Markdown zip，合并 / 覆盖 |
+| F8 | 搜索按视图筛选 | `SearchScreen` 的 `MindFlowTextChipRow` |
+| F11 | TeleAI 服务商 | `ModelProviders` 补 `teleai` 预设 + `rateLimit` 字段（100 RPM / 2,000,000 TPM） |
+
+### 10.4 验证结论
+
+已在 Android 模拟器（`sdk_gphone64_x86_64`，API 37，1080×2400）上逐步走查：
+
+- **构建**：`:app:assembleDebug` 通过；`:app:testDebugUnitTest` **191 个用例全绿**（新增 `UndoStackTest` 11、`LibraryTransferTest` 11、`RaySessionsTest` 7、`KbStoreMultiTest` 10、`NoteBlocksTest` 6、`ModelProvidersTest` 5）；
+- **底栏 / 顶栏**：选中态 pill、圆形按钮、18sp 标题、撤销 / 重做启用态均正常；
+- **列表页**：行高、分隔线、选中竖条、排序 chip、最近打开 chip 正常；
+- **导图页**：节点卡片、点阵画布、缩放条正常；**添加块 → 撤销** 验证块数 5 → 4、重做按钮随之启用；
+- **文档页**：阅读 / 编辑切换、格式工具条（行内代码插入已验证）、`/` 块菜单（21 项 + 搜索框 + 分组）正常；
+- **Ray 页**：大圆角输入区、快捷 chip、**会话抽屉**（新建 / 切换 / 删除）、范围选择器正常；
+- **知识库页**：行式列表、类型筛选、**知识库切换菜单**（新建 / 重命名 / 删除）正常；
+- **设置页**：分组行、主题切换（浅色 / 深色 / 跟随系统）、限流提示正常；
+- **搜索页**：即时检索、视图筛选、命中高亮正常；
+- **深色模式**：全部页面走查一遍，无对比度问题。
+
+**未验证 / 已知差异**
+
+- 未做真实模型调用（沙箱无 API Key）；流式 SSE、停止、超时分支仍只在代码层面；
+- 知识库引用的点击跳转仍提示「没有可跳转的页面」（PC 会打开原文预览）；
+- 分屏、前进 / 后退、快捷键面板本轮未做（PC 有，见 `IMPROVEMENTS.md` §3 的 F9 / F10）；
+- 导图仍不支持节点拖动排序、框选多选；
+- 中文输入未通过 adb 自动化验证。

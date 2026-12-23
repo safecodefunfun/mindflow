@@ -51,6 +51,17 @@ data class MindFlowColors(
     val success: Color,
     val warn: Color,
     val scrim: Color,
+    /**
+     * 下沉表面：输入区 / 搜索框 / 分段容器底。
+     * 对应 IMPROVEMENTS.md §1.1，浅色 `#F1F1F3`、深色 `#2C302D`。
+     */
+    val surfaceSunken: Color = Color(0xFFF1F1F3),
+    /** 输入区描边。对应 §1.1，浅色 `#E4E4E7`、深色 `#3E443F`。 */
+    val surfaceSunkenBorder: Color = Color(0xFFE4E4E7),
+    /** 列表行分隔线。对应 §1.1，浅色 `#F1F1F2`、深色 `#3A403B`。 */
+    val rowDivider: Color = Color(0xFFF1F1F2),
+    /** 抽屉遮罩。对应 §1.1，浅色 `#2E000000`、深色 `#33000000`。 */
+    val scrimSoft: Color = Color(0x2E000000),
 )
 
 /** 浅色：中性色对齐 PC，强调色按 Android 令牌 1.1.0。 */
@@ -80,6 +91,10 @@ val MindFlowLightColors = MindFlowColors(
     success = Color(0xFF15803D),
     warn = Color(0xFFB45309),
     scrim = Color(0x66171718),
+    surfaceSunken = Color(0xFFF1F1F3),
+    surfaceSunkenBorder = Color(0xFFE4E4E7),
+    rowDivider = Color(0xFFF1F1F2),
+    scrimSoft = Color(0x2E000000),
 )
 
 /**
@@ -112,4 +127,8 @@ val MindFlowDarkColors = MindFlowColors(
     success = Color(0xFF6BCB8B),
     warn = Color(0xFFF0B429),
     scrim = Color(0x99000000),
+    surfaceSunken = Color(0xFF2C302D),
+    surfaceSunkenBorder = Color(0xFF3E443F),
+    rowDivider = Color(0xFF3A403B),
+    scrimSoft = Color(0x33000000),
 )

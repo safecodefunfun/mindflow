@@ -1,6 +1,7 @@
 package com.mindflow.app.ray
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -54,6 +55,9 @@ object ModelClient {
         messages: List<ChatMessage>,
         handle: StreamHandle = StreamHandle(),
         timeoutMs: Int = READ_TIMEOUT_MS,
+        // 增量回调默认切回主线程（UI 更新气泡）；纯 JVM 单测没有 Android
+        // Looper，可传 Dispatchers.Unconfined 之类替身，避免依赖 Main。
+        mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
         onDelta: suspend (String) -> Unit = {},
     ): String = withContext(Dispatchers.IO) {
         requireConfigured(settings)
@@ -73,7 +77,7 @@ object ModelClient {
                 if (content.isBlank()) {
                     throw ModelError(ModelErrorKind.Empty, describeEmptyFinish(finishReasonOf(payload)))
                 }
-                withContext(Dispatchers.Main.immediate) { onDelta(content) }
+                withContext(mainDispatcher) { onDelta(content) }
                 return@withContext content
             }
 
@@ -93,20 +97,18 @@ object ModelClient {
                     if (payload == "[DONE]") break
                     // 心跳 / 非 JSON 行按 PC 的做法直接忽略
                     val parsed = runCatching { JSONObject(payload) }.getOrNull() ?: continue
-                    val error = payloadErrorOf(parsed)
-                    if (error != null) {
-                        streamError = error
+                    val chunk = parseStreamChunk(parsed)
+                    if (chunk.error != null) {
+                        streamError = chunk.error
                         break
                     }
-                    val reason = finishReasonOf(parsed)
-                    if (reason.isNotEmpty()) finishReason = reason
-                    val delta = contentOf(parsed)
-                    if (delta.isNotEmpty()) {
-                        full += delta
-                        withContext(Dispatchers.Main.immediate) { onDelta(full) }
+                    if (chunk.finishReason.isNotEmpty()) finishReason = chunk.finishReason
+                    if (chunk.content.isNotEmpty()) {
+                        full += chunk.content
+                        withContext(mainDispatcher) { onDelta(full) }
                     }
                     // 收到结束标记就收尾，避免个别服务端保持连接
-                    if (reason.isNotEmpty()) break
+                    if (chunk.finishReason.isNotEmpty()) break
                 }
             }
             if (full.isBlank()) {
@@ -267,8 +269,39 @@ object ModelClient {
     private fun choiceOf(payload: JSONObject): JSONObject? =
         payload.optJSONArray("choices")?.optJSONObject(0)
 
+    /**
+     * 一个 SSE 分片的解析结果。抽出来是为了能**不依赖网络**做单测：
+     * 各服务商在分片里塞 `null` 的习惯不一样，这里集中兜住。
+     */
+    internal data class StreamChunk(
+        val content: String,
+        val finishReason: String,
+        val error: String?,
+    )
+
+    internal fun parseStreamChunk(payload: JSONObject): StreamChunk = StreamChunk(
+        content = contentOf(payload),
+        finishReason = finishReasonOf(payload),
+        error = payloadErrorOf(payload),
+    )
+
+    /**
+     * 读一个字符串字段，把 JSON `null` 归一成空串。
+     *
+     * `org.json` 的 `optString(name, fallback)` **不会**在值为 `JSONObject.NULL`
+     * 时返回 fallback，而是把 `NULL.toString()` 的结果（字符串 `"null"`）返回。
+     * 流式响应里 `"finish_reason": null` 是 OpenAI 兼容服务商的普遍写法
+     * （TeleAI / DeepSeek / OpenAI 都这样），一旦按 `"null"` 处理，就会在
+     * **第一个分片**被当成「已结束」，正文还没到就 break，最终报「模型返回了空内容」。
+     * 对应 PC 端 `model-client.ts` 里 `if (reason)` 对 `null` 是 falsy 的行为。
+     */
+    private fun optStringOrNull(source: JSONObject?, name: String): String {
+        val value = source?.opt(name) ?: return ""
+        return if (value is String) value else ""
+    }
+
     private fun finishReasonOf(payload: JSONObject): String =
-        choiceOf(payload)?.optString("finish_reason", "").orEmpty()
+        optStringOrNull(choiceOf(payload), "finish_reason")
 
     /** 各服务商 content 可能是字符串、数组或多段对象，规则同 PC `contentOf`。 */
     private fun contentOf(payload: JSONObject): String {
@@ -286,7 +319,8 @@ object ModelClient {
         null -> ""
         is String -> value
         is JSONArray -> (0 until value.length()).joinToString("") { contentOfValue(value.opt(it)) }
-        is JSONObject -> value.optString("text", "")
+        // 同上：`text` 为 JSON null 时不能退回字符串 "null"，要落到 content。
+        is JSONObject -> optStringOrNull(value, "text")
             .ifEmpty { contentOfValue(value.opt("content")) }
         else -> ""
     }
@@ -296,7 +330,9 @@ object ModelClient {
         if (!payload.has("error")) return null
         val text = when (val error = payload.opt("error")) {
             is String -> error
-            is JSONObject -> error.optString("message", "").ifEmpty { error.optString("code", "") }
+            // 同上：message 为 null 时应继续看 code，而不是把 "null" 当错误文案。
+            is JSONObject -> optStringOrNull(error, "message")
+                .ifEmpty { optStringOrNull(error, "code") }
             else -> ""
         }
         return text.takeIf { it.isNotBlank() }

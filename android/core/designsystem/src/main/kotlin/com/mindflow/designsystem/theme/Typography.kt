@@ -19,12 +19,33 @@ import androidx.compose.ui.unit.sp
  * | brand        | 15px      | 品牌名 / 空状态标题           |
  * | docTitle     | 26px      | 文档视图大标题                |
  * | navLabel     | 10.5px    | 底部导航文字                  |
+ * | titleLg      | 18px      | 顶栏标题、页面大标题（§1.3）   |
+ * | titleMd      | 16px      | 卡片标题、分组标题（§1.3）     |
+ * | bodyLg       | 14px      | 描述、正文、输入占位（§1.3）   |
  *
  * 字体使用系统默认无衬线，与 PC 端 `-apple-system / Segoe UI / PingFang SC`
  * 一样走平台字体栈，不额外打包字体文件。
  */
 @Immutable
 data class MindFlowTypography(
+    /** 顶栏标题、页面大标题。对应 IMPROVEMENTS.md §1.3：18sp / 24sp / SemiBold / -0.2sp。 */
+    val titleLg: TextStyle = TextStyle(
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.2).sp,
+    ),
+    /** 卡片标题、分组标题。对应 IMPROVEMENTS.md §1.3：16sp / 22sp / SemiBold。 */
+    val titleMd: TextStyle = TextStyle(
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+        fontWeight = FontWeight.SemiBold,
+    ),
+    /** 描述、正文、输入占位。对应 IMPROVEMENTS.md §1.3：14sp / 21sp。 */
+    val bodyLg: TextStyle = TextStyle(
+        fontSize = 14.sp,
+        lineHeight = 21.sp,
+    ),
     val navLabel: TextStyle = TextStyle(
         fontSize = 10.5.sp,
         lineHeight = 13.sp,

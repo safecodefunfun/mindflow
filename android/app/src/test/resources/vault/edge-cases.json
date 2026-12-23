@@ -1,0 +1,156 @@
+{
+  "name": "edge-cases",
+  "library": {
+    "version": 4,
+    "docs": [
+      {
+        "id": "p-d1",
+        "title": "重名页面",
+        "view": "map",
+        "root": {
+          "id": "p-d1",
+          "text": "重名页面",
+          "collapsed": false,
+          "children": [
+            {
+              "id": "x1",
+              "text": "内容 --> 含注释结束符",
+              "collapsed": false,
+              "children": []
+            }
+          ]
+        },
+        "updatedAt": 1766300000000
+      },
+      {
+        "id": "p-d2",
+        "title": "重名页面",
+        "view": "map",
+        "root": {
+          "id": "p-d2",
+          "text": "重名页面",
+          "collapsed": false,
+          "children": []
+        },
+        "updatedAt": 1766300000000
+      },
+      {
+        "id": "p-d3",
+        "title": "a/b:c*d?e",
+        "view": "map",
+        "root": {
+          "id": "p-d3",
+          "text": "a/b:c*d?e",
+          "collapsed": false,
+          "children": [
+            {
+              "id": "x2",
+              "text": "折叠但没子节点",
+              "collapsed": true,
+              "children": []
+            }
+          ]
+        },
+        "updatedAt": 1766300000000
+      },
+      {
+        "id": "p-d4",
+        "title": "空页面",
+        "view": "map",
+        "root": {
+          "id": "p-d4",
+          "text": "空页面",
+          "collapsed": false,
+          "children": []
+        },
+        "updatedAt": 1766300000000
+      }
+    ],
+    "folders": [],
+    "currentDocId": "p-d4",
+    "updatedAt": 1766300000000
+  },
+  "vault": {
+    "version": 1,
+    "files": {
+      "重名页面.md": "---\nid: p-d1\nview: map\nupdated: 1766300000000\n---\n\n# 重名页面\n\n- 内容 --> 含注释结束符 <!--b:x1-->\n",
+      "重名页面 2.md": "---\nid: p-d2\nview: map\nupdated: 1766300000000\n---\n\n# 重名页面\n",
+      "a／b／c／d／e.md": "---\nid: p-d3\nview: map\nupdated: 1766300000000\n---\n\n# a/b:c*d?e\n\n- 折叠但没子节点 <!--b:x2-->\n",
+      "空页面.md": "---\nid: p-d4\nview: map\nupdated: 1766300000000\n---\n\n# 空页面\n"
+    },
+    "folders": [],
+    "currentPath": "空页面.md"
+  },
+  "parsed": {
+    "docs": [
+      {
+        "id": "p-d1",
+        "title": "重名页面",
+        "view": "map",
+        "path": "重名页面.md",
+        "folderPath": null,
+        "root": {
+          "id": "p-d1",
+          "text": "重名页面",
+          "collapsed": false,
+          "children": [
+            {
+              "id": "x1",
+              "text": "内容 --> 含注释结束符",
+              "collapsed": false,
+              "children": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "p-d2",
+        "title": "重名页面",
+        "view": "map",
+        "path": "重名页面 2.md",
+        "folderPath": null,
+        "root": {
+          "id": "p-d2",
+          "text": "重名页面",
+          "collapsed": false,
+          "children": []
+        }
+      },
+      {
+        "id": "p-d3",
+        "title": "a/b:c*d?e",
+        "view": "map",
+        "path": "a／b／c／d／e.md",
+        "folderPath": null,
+        "root": {
+          "id": "p-d3",
+          "text": "a/b:c*d?e",
+          "collapsed": false,
+          "children": [
+            {
+              "id": "x2",
+              "text": "折叠但没子节点",
+              "collapsed": false,
+              "children": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "p-d4",
+        "title": "空页面",
+        "view": "map",
+        "path": "空页面.md",
+        "folderPath": null,
+        "root": {
+          "id": "p-d4",
+          "text": "空页面",
+          "collapsed": false,
+          "children": []
+        }
+      }
+    ],
+    "folders": [],
+    "currentPath": "空页面.md"
+  }
+}

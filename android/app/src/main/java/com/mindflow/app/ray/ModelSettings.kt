@@ -17,6 +17,11 @@ data class ModelProvider(
     val models: List<String>,
     val keyHint: String,
     val tip: String? = null,
+    /**
+     * 服务商公布的限流规则，仅用于界面提示与 429 文案，不参与请求逻辑。
+     * 例如 TeleAI 的 Xing4.1-Preview 是「100 RPM / 2,000,000 TPM」。
+     */
+    val rateLimit: String? = null,
 )
 
 object ModelProviders {
@@ -69,6 +74,18 @@ object ModelProviders {
             defaultModel = "gpt-5",
             models = listOf("gpt-5", "gpt-5-mini", "gpt-4.1", "o3"),
             keyHint = "sk-…（OpenAI Platform 创建）",
+        ),
+        ModelProvider(
+            id = "teleai",
+            label = "TeleAI",
+            vendor = "TeleAI",
+            baseUrl = "https://api-maas.teleai.com.cn/v1",
+            defaultModel = "Xing4.1-Preview",
+            models = listOf("Xing4.1-Preview"),
+            keyHint = "TeleAI 平台创建的 API key",
+            rateLimit = "100 RPM / 2,000,000 TPM",
+            tip = "Xing4.1-Preview 的限流是 100 RPM（每分钟请求数）与 2,000,000 TPM（每分钟 token 数）。" +
+                "连续提问过快会返回 429，请稍后再试。",
         ),
         ModelProvider(
             id = CUSTOM_ID,
@@ -202,7 +219,9 @@ fun classifyHttpError(status: Int, detail: String, settings: ModelSettings): Mod
 
         status == 429 -> ModelError(
             ModelErrorKind.Rate,
-            "请求被限流（429）：调用过于频繁或额度不足，请稍后重试。$detail",
+            "请求被限流（429）：调用过于频繁或额度不足，请稍后重试。" +
+                (settings.provider.rateLimit?.let { "该服务商限流规则：$it。" } ?: "") +
+                detail,
             status,
         )
 

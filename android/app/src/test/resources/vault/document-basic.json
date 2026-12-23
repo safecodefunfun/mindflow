@@ -1,0 +1,92 @@
+{
+  "name": "document-basic",
+  "library": {
+    "version": 4,
+    "docs": [
+      {
+        "id": "p-doc",
+        "title": "会议纪要",
+        "view": "document",
+        "root": {
+          "id": "p-doc",
+          "text": "会议纪要",
+          "collapsed": false,
+          "children": [
+            {
+              "id": "d1",
+              "text": "议程",
+              "collapsed": false,
+              "children": [
+                {
+                  "id": "d1a",
+                  "text": "上周进展",
+                  "collapsed": false,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "d2",
+              "text": "结论",
+              "collapsed": false,
+              "children": []
+            }
+          ],
+          "body": "# 会议纪要\n\n- 第一条\n- 第二条\n\n> 引用一句\n"
+        },
+        "updatedAt": 1766300000000
+      }
+    ],
+    "folders": [],
+    "currentDocId": "p-doc",
+    "updatedAt": 1766300000000
+  },
+  "vault": {
+    "version": 1,
+    "files": {
+      "会议纪要.md": "---\nid: p-doc\nview: document\nupdated: 1766300000000\n---\n\n# 会议纪要\n\n# 会议纪要\n\n- 第一条\n- 第二条\n\n> 引用一句\n\n<!--outline\n- 议程 <!--b:d1-->\n  - 上周进展 <!--b:d1a-->\n- 结论 <!--b:d2-->\n-->\n"
+    },
+    "folders": [],
+    "currentPath": "会议纪要.md"
+  },
+  "parsed": {
+    "docs": [
+      {
+        "id": "p-doc",
+        "title": "会议纪要",
+        "view": "document",
+        "path": "会议纪要.md",
+        "folderPath": null,
+        "root": {
+          "id": "p-doc",
+          "text": "会议纪要",
+          "collapsed": false,
+          "children": [
+            {
+              "id": "d1",
+              "text": "议程",
+              "collapsed": false,
+              "children": [
+                {
+                  "id": "d1a",
+                  "text": "上周进展",
+                  "collapsed": false,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "d2",
+              "text": "结论",
+              "collapsed": false,
+              "children": []
+            }
+          ],
+          "body": "# 会议纪要\n\n- 第一条\n- 第二条\n\n> 引用一句"
+        }
+      }
+    ],
+    "folders": [],
+    "currentPath": "会议纪要.md"
+  }
+}

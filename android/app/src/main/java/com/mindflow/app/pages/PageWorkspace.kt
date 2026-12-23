@@ -1,8 +1,10 @@
 package com.mindflow.app.pages
 
+import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.mindflow.app.notes.BlockType
 import com.mindflow.app.search.SearchJump
 import com.mindflow.core.model.Page
 import com.mindflow.core.model.PageView
@@ -26,6 +28,15 @@ fun PageWorkspace(
     onToggleCollapsed: (String) -> Unit,
     modifier: Modifier = Modifier,
     searchJump: SearchJump? = null,
+    onInsertBlock: (BlockType, String?) -> Unit = { _, _ -> },
+    onToggleTodo: (String) -> Unit = {},
+    canUndo: Boolean = false,
+    canRedo: Boolean = false,
+    onUndo: () -> Unit = {},
+    onRedo: () -> Unit = {},
+    onInsertMedia: suspend (Uri, Boolean) -> Result<String> = { _, _ ->
+        Result.failure(IllegalStateException("未接入文件上传"))
+    },
 ) {
     when (page.view) {
         PageView.Map -> MapPreview(
@@ -51,6 +62,13 @@ fun PageWorkspace(
             onAddBlock = onAddBlock,
             modifier = modifier.fillMaxSize(),
             searchJump = searchJump,
+            onInsertBlock = onInsertBlock,
+            onToggleTodo = onToggleTodo,
+            canUndo = canUndo,
+            canRedo = canRedo,
+            onUndo = onUndo,
+            onRedo = onRedo,
+            onInsertMedia = onInsertMedia,
         )
     }
 }

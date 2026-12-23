@@ -12,8 +12,8 @@ android {
         applicationId = "com.mindflow.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
 
     buildTypes {
@@ -60,6 +60,9 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.json)
+
+    // PDF 解析（PDFBox-Android，最新稳定版 2.0.27.0，Maven Central）
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

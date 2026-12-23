@@ -63,6 +63,18 @@ class MainActivity : ComponentActivity() {
         viewModel.flush()
         super.onStop()
     }
+
+    /**
+     * 回到前台时补一次自动同步。
+     *
+     * 对齐 PC 端 `visibilitychange → schedule(800)`：锁屏后回来 / 切去别的 App
+     * 再回来时，不用等下一次编辑才拉取远端的改动。
+     * `scheduleAutoSync` 自己会看 auto 开关和是否配置了服务器，无条件调用即可。
+     */
+    override fun onStart() {
+        super.onStart()
+        viewModel.syncOnForeground()
+    }
 }
 
 /** 系统栏图标明暗跟随主题；透明系统栏由 enableEdgeToEdge 处理。 */

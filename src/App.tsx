@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Library, Block, Page } from './types'
 import {
   collectIds,
@@ -66,6 +66,7 @@ import type { RailSection } from './components/Ribbon'
 import { KbSidebar } from './components/KbSidebar'
 import { CreateKbModal } from './components/CreateKbModal'
 import { StatusBar } from './components/StatusBar'
+import { SyncBadge } from './components/SyncBadge'
 import { MarkdownReadingView } from './components/MarkdownReadingView'
 import { KnowledgeBaseView } from './components/KnowledgeBaseView'
 import { SettingsModal } from './components/SettingsModal'
@@ -476,9 +477,20 @@ function App() {
     }
     window.addEventListener('mindflow:sync-settings', onSettings)
     document.addEventListener('visibilitychange', onVisible)
+    // 前台定时拉取：另一端（手机）改完后，即使本端一直开着不动也能在 60 秒内看到。
+    // 之前只有切回前台 / 编辑 / 启动才触发 —— 两端同时开着时，一端的改动在另一端
+    // 不会自动出现（用户反馈：「桌面有 ZYNQ，Android 没有」，反向同理）。
+    const poll = window.setInterval(() => {
+      if (document.hidden) return
+      if (!isAutoSyncEnabled() || !isSyncConfigured()) return
+      void runSync().then((result) => {
+        if (!result.ok && !result.skipped) console.warn('自动同步失败：', result.error)
+      })
+    }, 60_000)
     schedule(2500)
     return () => {
       if (timer) window.clearTimeout(timer)
+      window.clearInterval(poll)
       offDirty()
       window.removeEventListener('mindflow:sync-settings', onSettings)
       document.removeEventListener('visibilitychange', onVisible)
@@ -2521,7 +2533,21 @@ function App() {
             chars={tabs.length ? docStats.chars : 0}
             nodes={tabs.length ? docStats.nodes : 0}
             reading={reading}
+            onOpenSync={() => {
+              setSettingsPageOpen(false)
+              setSettingsOpen(true)
+            }}
           />
+          ) : null}
+          {/* Ray / 知识库没有底部状态栏：把同一个同步徽标浮在窗口右下角 */}
+          {section !== 'notes' ? (
+            <SyncBadge
+              floating
+              onOpen={() => {
+                setSettingsPageOpen(false)
+                setSettingsOpen(true)
+              }}
+            />
           ) : null}
         </div>
       </div>

@@ -7,10 +7,11 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,10 +58,9 @@ import com.mindflow.designsystem.brand.BrandAssets
 import com.mindflow.designsystem.brand.BrandIcon
 import com.mindflow.designsystem.brand.BrandImage
 import com.mindflow.designsystem.brand.BrandIcons
-import com.mindflow.designsystem.component.MindFlowGhostButton
 import com.mindflow.designsystem.component.MindFlowPrimaryButton
-import com.mindflow.designsystem.component.MindFlowSegmentedControl
-import com.mindflow.designsystem.component.SegmentOption
+import com.mindflow.designsystem.component.MindFlowQuickChip
+import com.mindflow.designsystem.component.MindFlowTextChipRow
 import com.mindflow.designsystem.theme.MindFlowTheme
 import com.mindflow.core.model.Block
 import com.mindflow.core.model.Folder
@@ -109,6 +109,10 @@ private sealed interface LibraryRow {
  *
  * 排序只改变列表展示（名称 / 最近打开），不写回库，也不引入 PC 没有的
  * 手动顺序字段；删除与移动的语义见 `LibraryOps`。
+ *
+ * 视觉按 IMPROVEMENTS.md §2.3 改造：标题 `titleLg`、计数 `caption`、
+ * 排序改 `MindFlowTextChipRow`、行高 `sizes.rowLg`（64dp）、选中项
+ * `accentSoft` 底片 + 左侧 3dp `accentDeep` 竖条、行间 1dp `rowDivider`。
  */
 @Composable
 fun LibraryScreen(
@@ -132,6 +136,7 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = MindFlowTheme.colors
+    val spacing = MindFlowTheme.spacing
     val collator = remember {
         val raw = Collator.getInstance(Locale.CHINA)
         Comparator<String> { a, b -> raw.compare(a, b) }
@@ -170,12 +175,13 @@ fun LibraryScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    start = 12.dp,
-                    end = 12.dp,
-                    top = 12.dp,
-                    bottom = 24.dp,
+                contentPadding = PaddingValues(
+                    start = spacing.xl,
+                    end = spacing.xl,
+                    top = spacing.lg,
+                    bottom = spacing.xxl,
                 ),
+                verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
                 item {
                     LibraryHeader(
@@ -192,7 +198,6 @@ fun LibraryScreen(
                         RecentPages(
                             pages = recent,
                             onOpenPage = onOpenPage,
-                            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
                         )
                     }
                 }
@@ -230,6 +235,11 @@ fun LibraryScreen(
     }
 }
 
+/**
+ * 列表头部。对应 IMPROVEMENTS.md §2.3：
+ * 标题 `titleLg` 18sp、「N 个页面」`caption` 11sp `muted`、排序用
+ * `MindFlowTextChipRow`（名称 / 最近打开），不再使用小尺寸分段控件。
+ */
 @Composable
 private fun LibraryHeader(
     destination: ShellDestination,
@@ -239,65 +249,73 @@ private fun LibraryHeader(
     onRequestNewFolder: () -> Unit,
 ) {
     val colors = MindFlowTheme.colors
+    val spacing = MindFlowTheme.spacing
+    val sizes = MindFlowTheme.sizes
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 8.dp),
+            .padding(bottom = spacing.xs),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(
                     text = if (destination == ShellDestination.KnowledgeBase) "知识库页面" else "全部页面",
                     color = colors.ink,
-                    style = MindFlowTheme.typography.brand,
+                    style = MindFlowTheme.typography.titleLg,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = "$pageCount 个页面",
-                    color = colors.faint,
+                    color = colors.muted,
                     style = MindFlowTheme.typography.caption,
                 )
             }
-            Spacer(Modifier.weight(1f))
-            MindFlowGhostButton(
-                text = "新建文件夹",
-                onClick = onRequestNewFolder,
-                leading = {
-                    BrandIcon(
-                        resId = BrandIcons.Folder,
-                        contentDescription = null,
-                        tint = colors.ink2,
-                        size = 16.dp,
-                    )
-                },
-            )
+            Spacer(Modifier.width(spacing.md))
+            Row(
+                modifier = Modifier
+                    .height(sizes.controlHeight)
+                    .clip(RoundedCornerShape(MindFlowTheme.radii.lg))
+                    .background(colors.surfaceSunken)
+                    .clickable(onClick = onRequestNewFolder)
+                    .padding(horizontal = spacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                BrandIcon(
+                    resId = BrandIcons.Folder,
+                    contentDescription = null,
+                    tint = colors.ink2,
+                    size = sizes.iconSm,
+                )
+                Text(
+                    text = "新建文件夹",
+                    color = colors.ink2,
+                    style = MindFlowTheme.typography.control,
+                    maxLines = 1,
+                )
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "排序",
-                color = colors.faint,
-                style = MindFlowTheme.typography.micro.copy(letterSpacing = 1.sp),
-            )
-            Spacer(Modifier.weight(1f))
-            MindFlowSegmentedControl(
-                options = listOf(
-                    SegmentOption(LibrarySort.Name, "名称"),
-                    SegmentOption(LibrarySort.Recent, "最近打开"),
-                ),
-                selected = sort,
-                onSelect = onSortChange,
-                height = 28.dp,
-            )
-        }
+        Spacer(Modifier.height(spacing.xs))
+        MindFlowTextChipRow(
+            options = listOf(
+                LibrarySort.Name to "名称",
+                LibrarySort.Recent to "最近打开",
+            ),
+            selected = sort,
+            onSelect = onSortChange,
+        )
     }
 }
 
+/**
+ * 「最近打开」横向快捷行。对应 IMPROVEMENTS.md §2.3：
+ * `surfaceSunken` 底 + 无描边 + `radii.lg`，高 36dp，图标 16dp +
+ * `control` 12sp 文字。
+ */
 @Composable
 private fun RecentPages(
     pages: List<Page>,
@@ -305,34 +323,39 @@ private fun RecentPages(
     modifier: Modifier = Modifier,
 ) {
     val colors = MindFlowTheme.colors
+    val spacing = MindFlowTheme.spacing
+    val sizes = MindFlowTheme.sizes
+    val chipHeight = 36.dp
+    val shape = RoundedCornerShape(MindFlowTheme.radii.lg)
+
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = "最近打开",
-            color = colors.faint,
-            style = MindFlowTheme.typography.micro.copy(letterSpacing = 1.sp),
+            color = colors.muted,
+            style = MindFlowTheme.typography.caption,
         )
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(spacing.sm))
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
             pages.forEach { page ->
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(MindFlowTheme.radii.sm))
-                        .background(colors.surface)
-                        .border(1.dp, colors.border, RoundedCornerShape(MindFlowTheme.radii.sm))
+                        .height(chipHeight)
+                        .clip(shape)
+                        .background(colors.surfaceSunken)
                         .clickable { onOpenPage(page.id) }
-                        .padding(horizontal = 9.dp, vertical = 7.dp),
+                        .padding(horizontal = spacing.md),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 ) {
                     BrandIcon(
                         resId = if (page.view == PageView.Map) BrandIcons.Mindmap else BrandIcons.Markdown,
                         contentDescription = null,
                         tint = colors.ink3,
-                        size = 15.dp,
+                        size = sizes.iconXs,
                     )
-                    Spacer(Modifier.width(6.dp))
                     Text(
                         text = page.title.ifBlank { "未命名页面" },
                         color = colors.ink3,
@@ -347,6 +370,10 @@ private fun RecentPages(
     }
 }
 
+/**
+ * 文件夹行。对应 IMPROVEMENTS.md §2.3：行高 48dp、chevron 14dp；
+ * 展开态标题 `ink` + Medium，折叠态 `ink2`。
+ */
 @Composable
 private fun FolderRow(
     row: LibraryRow.FolderRow,
@@ -358,12 +385,14 @@ private fun FolderRow(
     onRequestDelete: () -> Unit,
 ) {
     val colors = MindFlowTheme.colors
+    val spacing = MindFlowTheme.spacing
+    val rowHeight = 48.dp
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(42.dp)
-            .clip(RoundedCornerShape(MindFlowTheme.radii.sm))
-            .padding(end = 2.dp),
+            .height(rowHeight)
+            .clip(RoundedCornerShape(MindFlowTheme.radii.md))
+            .padding(end = spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -371,27 +400,29 @@ private fun FolderRow(
                 .weight(1f)
                 .fillMaxHeight()
                 .clickable(onClick = onToggle)
-                .padding(start = (8 + row.depth * 14).dp),
+                .padding(start = spacing.sm + (row.depth * 14).dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
             BrandIcon(
                 resId = BrandIcons.Chevron,
                 contentDescription = null,
                 tint = colors.muted,
-                size = 13.dp,
+                size = 14.dp,
                 modifier = Modifier.rotate(if (row.expanded) 90f else 0f),
             )
             BrandIcon(
                 resId = BrandIcons.Folder,
                 contentDescription = null,
                 tint = colors.ink2,
-                size = 18.dp,
+                size = MindFlowTheme.sizes.iconMd,
             )
             Text(
                 text = row.folder.name,
-                color = colors.ink,
-                style = MindFlowTheme.typography.control,
+                color = if (row.expanded) colors.ink else colors.ink2,
+                style = MindFlowTheme.typography.brand.copy(
+                    fontWeight = if (row.expanded) FontWeight.Medium else FontWeight.Normal,
+                ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -400,7 +431,7 @@ private fun FolderRow(
                 Text(
                     text = row.count.toString(),
                     color = colors.faint,
-                    style = MindFlowTheme.typography.micro,
+                    style = MindFlowTheme.typography.caption,
                 )
             }
         }
@@ -430,13 +461,13 @@ private fun FolderMenu(
         IconTap(
             onClick = { expanded = true },
             description = "文件夹操作",
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(MindFlowTheme.sizes.touchTarget),
         ) {
             BrandIcon(
                 resId = BrandIcons.More,
                 contentDescription = null,
                 tint = colors.muted,
-                size = 16.dp,
+                size = MindFlowTheme.sizes.iconSm,
             )
         }
         DropdownMenu(
@@ -492,6 +523,13 @@ private fun FolderMenu(
     }
 }
 
+/**
+ * 页面行。对应 IMPROVEMENTS.md §2.3：
+ * - 行高 `sizes.rowLg`（64dp）；
+ * - 选中项 `accentSoft` 底片 + 左侧 3dp `accentDeep` 竖条；
+ * - 标题 `titleMd` 16sp，meta `control` 12sp `faint`；
+ * - 行间 1dp `rowDivider`。
+ */
 @Composable
 private fun DocRow(
     page: Page,
@@ -504,101 +542,123 @@ private fun DocRow(
     onRequestDelete: () -> Unit,
 ) {
     val colors = MindFlowTheme.colors
+    val spacing = MindFlowTheme.spacing
+    val sizes = MindFlowTheme.sizes
     var menuExpanded by remember { mutableStateOf(false) }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .clip(RoundedCornerShape(MindFlowTheme.radii.sm))
-            .background(if (active) colors.surface3 else colors.background)
-            .padding(end = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val shape = RoundedCornerShape(MindFlowTheme.radii.md)
+
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clickable(onClick = onClick)
-                .padding(start = (8 + depth * 14 + 20).dp),
+                .fillMaxWidth()
+                .height(sizes.rowLg)
+                .clip(shape)
+                .background(if (active) colors.accentSoft else colors.background)
+                .padding(end = spacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            BrandIcon(
-                resId = if (page.view == PageView.Map) BrandIcons.Mindmap else BrandIcons.Markdown,
-                contentDescription = null,
-                tint = colors.ink2,
-                size = 18.dp,
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .fillMaxHeight()
+                    .background(if (active) colors.accentDeep else colors.background),
             )
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = page.title.ifBlank { "未命名页面" },
-                    color = colors.ink,
-                    style = MindFlowTheme.typography.control,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "${listTime(page.updatedAt)} · ${docSummary(page)}",
-                    color = colors.faint,
-                    style = MindFlowTheme.typography.micro,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Box {
-            IconTap(
-                onClick = { menuExpanded = true },
-                description = "页面操作",
-                modifier = Modifier.size(36.dp),
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clickable(onClick = onClick)
+                    .padding(start = spacing.sm + (depth * 14).dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
                 BrandIcon(
-                    resId = BrandIcons.More,
+                    resId = if (page.view == PageView.Map) BrandIcons.Mindmap else BrandIcons.Markdown,
                     contentDescription = null,
-                    tint = colors.muted,
-                    size = 16.dp,
+                    tint = if (active) colors.accentDeep else colors.ink2,
+                    size = sizes.iconMd,
                 )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = page.title.ifBlank { "未命名页面" },
+                        color = colors.ink,
+                        style = MindFlowTheme.typography.titleMd,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "${listTime(page.updatedAt)} · ${docSummary(page)}",
+                        color = colors.faint,
+                        style = MindFlowTheme.typography.control,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-            DropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false },
-                modifier = Modifier
-                    .widthIn(min = 140.dp)
-                    .background(colors.raised),
-            ) {
-                DropdownMenuItem(
-                    text = { Text("重命名", color = colors.ink, style = MindFlowTheme.typography.control) },
-                    onClick = {
-                        menuExpanded = false
-                        onRequestRename()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text("移动到…", color = colors.ink, style = MindFlowTheme.typography.control) },
-                    onClick = {
-                        menuExpanded = false
-                        onRequestMove()
-                    },
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = if (canDelete) "删除页面" else "删除页面（至少保留一个）",
-                            color = if (canDelete) colors.danger else colors.faint,
-                            style = MindFlowTheme.typography.control,
-                        )
-                    },
-                    enabled = canDelete,
-                    onClick = {
-                        menuExpanded = false
-                        onRequestDelete()
-                    },
-                )
+            Box {
+                IconTap(
+                    onClick = { menuExpanded = true },
+                    description = "页面操作",
+                    modifier = Modifier.size(sizes.touchTarget),
+                ) {
+                    BrandIcon(
+                        resId = BrandIcons.More,
+                        contentDescription = null,
+                        tint = colors.muted,
+                        size = sizes.iconSm,
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    modifier = Modifier
+                        .widthIn(min = 140.dp)
+                        .background(colors.raised),
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("重命名", color = colors.ink, style = MindFlowTheme.typography.control) },
+                        onClick = {
+                            menuExpanded = false
+                            onRequestRename()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("移动到…", color = colors.ink, style = MindFlowTheme.typography.control) },
+                        onClick = {
+                            menuExpanded = false
+                            onRequestMove()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = if (canDelete) "删除页面" else "删除页面（至少保留一个）",
+                                color = if (canDelete) colors.danger else colors.faint,
+                                style = MindFlowTheme.typography.control,
+                            )
+                        },
+                        enabled = canDelete,
+                        onClick = {
+                            menuExpanded = false
+                            onRequestDelete()
+                        },
+                    )
+                }
             }
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(MindFlowTheme.strokes.hairline)
+                .background(colors.rowDivider),
+        )
     }
 }
 
+/**
+ * 空状态。对应 IMPROVEMENTS.md §2.3：插图 160dp + `titleMd` + `bodyLg` +
+ * 1 个主按钮 + 2 个 `MindFlowQuickChip`（新建导图页面 / 新建文档页面）。
+ */
 @Composable
 private fun LibraryEmptyState(
     destination: ShellDestination,
@@ -607,10 +667,11 @@ private fun LibraryEmptyState(
     modifier: Modifier = Modifier,
 ) {
     val colors = MindFlowTheme.colors
+    val spacing = MindFlowTheme.spacing
     val isKnowledgeBase = destination == ShellDestination.KnowledgeBase
     Column(
         modifier = modifier
-            .padding(horizontal = 24.dp, vertical = 32.dp),
+            .padding(horizontal = spacing.xxl, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -618,25 +679,27 @@ private fun LibraryEmptyState(
             resId = BrandAssets.RayEmpty,
             contentDescription = null,
             size = null,
-            modifier = Modifier.width(190.dp),
+            modifier = Modifier.width(160.dp),
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(spacing.lg))
         Text(
             text = if (isKnowledgeBase) "知识库还没有页面" else "还没有页面",
             color = colors.ink,
-            style = MindFlowTheme.typography.emptyTitle,
+            style = MindFlowTheme.typography.titleMd,
+            textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(spacing.sm))
         Text(
             text = "新建导图或文档页面，内容会自动保存在本机。",
             color = colors.muted,
-            style = MindFlowTheme.typography.body.copy(lineHeight = 21.sp),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            style = MindFlowTheme.typography.bodyLg,
+            textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(spacing.xl))
         Column(
-            modifier = Modifier.widthIn(max = 240.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.widthIn(max = 260.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing.md),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             MindFlowPrimaryButton(
                 text = "新建导图页面",
@@ -647,35 +710,21 @@ private fun LibraryEmptyState(
                         resId = BrandIcons.Mindmap,
                         contentDescription = null,
                         tint = colors.onAccent,
-                        size = 18.dp,
+                        size = MindFlowTheme.sizes.iconSm,
                     )
                 },
             )
-            MindFlowGhostButton(
+            MindFlowQuickChip(
                 text = "新建文档页面",
                 onClick = { onCreatePage(PageView.Document) },
                 modifier = Modifier.fillMaxWidth(),
-                leading = {
-                    BrandIcon(
-                        resId = BrandIcons.Markdown,
-                        contentDescription = null,
-                        tint = colors.ink2,
-                        size = 18.dp,
-                    )
-                },
+                iconRes = BrandIcons.Markdown,
             )
-            MindFlowGhostButton(
+            MindFlowQuickChip(
                 text = "新建文件夹",
                 onClick = onRequestNewFolder,
                 modifier = Modifier.fillMaxWidth(),
-                leading = {
-                    BrandIcon(
-                        resId = BrandIcons.Folder,
-                        contentDescription = null,
-                        tint = colors.ink2,
-                        size = 18.dp,
-                    )
-                },
+                iconRes = BrandIcons.Folder,
             )
         }
     }
@@ -750,8 +799,12 @@ fun LibraryNameDialog(
                     .fillMaxWidth()
                     .focusRequester(focusRequester)
                     .clip(RoundedCornerShape(MindFlowTheme.radii.md))
-                    .background(colors.surface2)
-                    .border(1.dp, colors.border, RoundedCornerShape(MindFlowTheme.radii.md))
+                    .background(colors.surfaceSunken)
+                    .border(
+                        1.dp,
+                        colors.surfaceSunkenBorder,
+                        RoundedCornerShape(MindFlowTheme.radii.md),
+                    )
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 decorationBox = { inner ->
                     Box {
@@ -975,7 +1028,7 @@ private fun MoveTargetRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(MindFlowTheme.radii.sm))
+            .clip(RoundedCornerShape(MindFlowTheme.radii.md))
             .clickable(onClick = onClick)
             .padding(start = (8 + depth * 14).dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

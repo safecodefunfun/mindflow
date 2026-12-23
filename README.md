@@ -118,8 +118,11 @@ server/
 ├── sync-service.ts        按用户隔离的同步快照（旧 SYNC_TOKEN 模式兼容）
 ├── file-service.ts        文件服务：账户用户目录隔离 + 旧版根目录兼容
 └── start.ts               独立服务入口（file + sync + auth）
-android/app/src/main/java/com/mindflow/app/
+ android/app/src/main/java/com/mindflow/app/
 ├── auth/                  AuthStore（会话存储）+ AuthClient（认证请求）
+├── sync/                  VaultCodec（Markdown 仓库编解码）+ SyncClient + SyncEngine（三方合并）
+├── kb/                    KbStore / KbIngest / KbSearch / KbUpload（资料库核心）
+├── pages/KbScreen.kt      资料库界面
 └── settings/AuthScreen.kt 登录 / 注册页
 public/
 ├── brand/                 运行期引用的品牌资源（logo / icons / ray，svg + png）
@@ -167,6 +170,7 @@ package.json               依赖与脚本
 - **知识库数据不随库文件导出**：`.mindflow.json` / Markdown 库 `.zip` 只包含页面 / 块 / 正文 / 文件夹等页面数据，知识库资料、片段与问答记录存在 IndexedDB，需要单独备份（目前未提供导出）
 - **模型依赖外网与 key**：没有配置模型时，问答会明确提示去设置，不会伪造回答；服务商限流、欠费、模型下线都会按错误分类提示
 - **移动端未适配**：界面按 900px 以上桌面宽度设计，窄屏只做元素收敛，没做触摸手势与移动端布局优化
+- **Android 客户端**：`android/` 是独立的 Kotlin + Jetpack Compose 客户端，已实现与 PC 同构的 Markdown 仓库同步（`/sync-api` 三方合并）与资料库（PDF / Word / 文本 / 图片 / 网页导入、BM25 检索、文件服务上传），详见 `android/README.md`；上面这条「移动端未适配」指的是 Web 构建本身
 - **无协作与版本历史**：账户体系已提供注册 / 登录 / 修改密码与按用户隔离的同步，但仍是单人单库，没有多人协作与历史版本
 
 ## 打包与部署

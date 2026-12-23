@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,15 +55,23 @@ import com.mindflow.app.ray.ModelProvider
 import com.mindflow.app.ray.ModelProviders
 import com.mindflow.app.ray.ModelSettings
 import com.mindflow.app.shell.IconTap
+import com.mindflow.app.shell.MindFlowViewModel
+import com.mindflow.app.sync.SyncCode
+import com.mindflow.app.sync.SyncSettings
+import com.mindflow.app.sync.SyncStatus
 import com.mindflow.designsystem.brand.BrandAssets
 import com.mindflow.designsystem.brand.BrandIcon
 import com.mindflow.designsystem.brand.BrandImage
 import com.mindflow.designsystem.brand.BrandIcons
+import com.mindflow.designsystem.component.MindFlowCircleIconButton
 import com.mindflow.designsystem.component.MindFlowGhostButton
 import com.mindflow.designsystem.component.MindFlowPrimaryButton
 import com.mindflow.designsystem.component.MindFlowSegmentedControl
 import com.mindflow.designsystem.component.SegmentOption
 import com.mindflow.designsystem.theme.MindFlowTheme
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 /**
@@ -75,6 +85,7 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     settings: UserSettings,
     onSettingsChange: (UserSettings) -> Unit,
+    viewModel: MindFlowViewModel,
     modelSettings: ModelSettings,
     onModelSettingsChange: (ModelSettings) -> Unit,
     onSelectModelProvider: (ModelProvider) -> Unit,
@@ -101,17 +112,20 @@ fun SettingsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(60.dp)
+                    .height(MindFlowTheme.sizes.topBarHeight)
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                IconTap(onClick = onBack, description = "返回") {
+                MindFlowCircleIconButton(
+                    onClick = onBack,
+                    contentDescription = "返回",
+                ) {
                     BrandIcon(
                         resId = BrandIcons.Chevron,
                         contentDescription = null,
                         tint = colors.ink2,
-                        size = 18.dp,
+                        size = 20.dp,
                         modifier = Modifier.rotate(180f),
                     )
                 }
@@ -119,7 +133,7 @@ fun SettingsScreen(
                     Text(
                         text = "设置",
                         color = colors.ink,
-                        style = MindFlowTheme.typography.emptyTitle,
+                        style = MindFlowTheme.typography.titleLg,
                     )
                     Text(
                         text = "MindFlow for Android · 本地编辑",
@@ -142,6 +156,8 @@ fun SettingsScreen(
                 onLoggedIn = { session ->
                     authSession = session
                     authOpen = false
+                    // 登录即默认开启自动同步并补一次：不用再手动拨开关 / 点「立即同步」。
+                    viewModel.enableAutoSyncAfterLogin()
                 },
                 onBack = { authOpen = false },
                 modifier = Modifier.fillMaxSize(),
@@ -296,6 +312,12 @@ fun SettingsScreen(
                         onSelectModelProvider = onSelectModelProvider,
                     )
 
+                    SyncSettingsCard(
+                        viewModel = viewModel,
+                        authSession = authSession,
+                        accountServer = authStore.serverBase(),
+                    )
+
                     SettingsCard(
                         title = "存储与同步",
                         description = "页面、块、文件夹与标签保存在本机；主题与字号保存在 SharedPreferences。",
@@ -310,7 +332,7 @@ fun SettingsScreen(
                         SettingsDivider()
                         SettingsValueRow(label = "API Key", value = "noBackupFilesDir")
                         SettingsDivider()
-                        SettingsValueRow(label = "Ray 会话", value = "ray/thread.json")
+                        SettingsValueRow(label = "Ray 会话", value = "ray/sessions.json")
                         SettingsDivider()
                         SettingsValueRow(label = "库格式", value = "mindflow-library v4")
                         SettingsDivider()
@@ -428,6 +450,24 @@ private fun ModelSettingsCard(
                 color = colors.faint,
                 style = MindFlowTheme.typography.caption.copy(lineHeight = 17.sp),
             )
+        }
+        // 限流提示：对应 IMPROVEMENTS.md §2.8。TeleAI 的 Xing4.1-Preview 是 100 RPM / 2,000,000 TPM。
+        provider.rateLimit?.let { limit ->
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(colors.warn),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "限流：$limit，连续提问过快会返回 429",
+                    color = colors.muted,
+                    style = MindFlowTheme.typography.caption,
+                )
+            }
         }
 
         Spacer(Modifier.height(12.dp))
@@ -581,6 +621,11 @@ private fun SettingsTextField(
     )
 }
 
+/**
+ * 设置分组面板。对应 IMPROVEMENTS.md §2.8 / §3.9：
+ * 全宽 `surface` 面板 + `radii.xl` 圆角、无描边，标题 `titleMd`、说明 `bodyLg`，
+ * 行内容由调用方用 [SettingsValueRow] / `SettingsTextField` 组织。
+ */
 @Composable
 private fun SettingsCard(
     title: String,
@@ -588,61 +633,72 @@ private fun SettingsCard(
     content: @Composable () -> Unit,
 ) {
     val colors = MindFlowTheme.colors
-    val shape = RoundedCornerShape(MindFlowTheme.radii.xxl)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, colors.border, shape)
-            .background(colors.surface, shape)
-            .padding(16.dp),
+            .clip(RoundedCornerShape(MindFlowTheme.radii.xl))
+            .background(colors.surface)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Text(
             text = title,
             color = colors.ink,
-            style = MindFlowTheme.typography.brand.copy(fontSize = 14.sp),
+            style = MindFlowTheme.typography.titleMd,
         )
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = description,
-            color = colors.faint,
-            style = MindFlowTheme.typography.caption.copy(lineHeight = 17.sp),
+            color = colors.muted,
+            style = MindFlowTheme.typography.bodyLg.copy(fontSize = 12.sp, lineHeight = 18.sp),
         )
         Spacer(Modifier.height(14.dp))
         content()
     }
 }
 
+/** 分组内的小节标签：`caption` + 字距，对应 ima 的分组标题。 */
 @Composable
 private fun SettingsLabel(text: String) {
     Text(
         text = text,
-        color = MindFlowTheme.colors.ink2,
-        style = MindFlowTheme.typography.control,
+        color = MindFlowTheme.colors.muted,
+        style = MindFlowTheme.typography.caption.copy(letterSpacing = 0.6.sp),
         modifier = Modifier.padding(bottom = 7.dp),
     )
 }
 
+/** 分组行：52dp 高、15sp 标题、右侧 value + chevron，行间 1dp `rowDivider`。 */
 @Composable
 private fun SettingsValueRow(label: String, value: String) {
     val colors = MindFlowTheme.colors
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MindFlowTheme.sizes.rowSm)
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            color = colors.ink2,
-            style = MindFlowTheme.typography.control,
+            color = colors.ink,
+            style = MindFlowTheme.typography.bodyLg,
         )
         Spacer(Modifier.width(12.dp))
         Text(
             text = value,
             color = colors.muted,
-            style = MindFlowTheme.typography.caption,
+            style = MindFlowTheme.typography.control,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(6.dp))
+        BrandIcon(
+            resId = BrandIcons.Chevron,
+            contentDescription = null,
+            tint = colors.faint,
+            size = 16.dp,
         )
     }
 }
@@ -655,4 +711,189 @@ private fun SettingsDivider() {
             .height(1.dp)
             .background(MindFlowTheme.colors.divider),
     )
+}
+
+/**
+ * 服务器同步卡片。与 PC 端设置页「服务器同步」同一套语义：
+ * 连接码 → 测试连接 → 自动同步 / 立即同步 → 同步状态。
+ *
+ * 令牌优先使用账户会话（登录后按用户隔离），没有会话时才用这里填的访问令牌。
+ */
+@Composable
+private fun SyncSettingsCard(
+    viewModel: MindFlowViewModel,
+    authSession: AuthSession?,
+    accountServer: String,
+) {
+    val colors = MindFlowTheme.colors
+    val scope = rememberCoroutineScope()
+    val settings: SyncSettings = viewModel.syncSettings
+    val status: SyncStatus = viewModel.syncStatus
+    var code by remember { mutableStateOf("") }
+    var codeMessage by remember { mutableStateOf<String?>(null) }
+    var testing by remember { mutableStateOf(false) }
+    var testResult by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var syncing by remember { mutableStateOf(false) }
+    var syncResult by remember { mutableStateOf<String?>(null) }
+
+    SettingsCard(
+        title = "服务器同步",
+        description = "页面与知识库自动双向同步；地址与令牌只保存在本机，登录后使用账户令牌。",
+    ) {
+        SettingsLabel("连接码（推荐）")
+        SettingsTextField(
+            value = code,
+            placeholder = "粘贴部署完成后输出的 MFSYNC:...",
+            onValueChange = { code = it },
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            MindFlowGhostButton(
+                text = "解析连接码",
+                enabled = code.isNotBlank(),
+                onClick = {
+                    val parsed = SyncCode.parse(code)
+                    if (parsed == null) {
+                        codeMessage = "连接码格式不正确，请确认整行复制"
+                    } else {
+                        viewModel.updateSyncSettings(
+                            settings.copy(baseUrl = parsed.baseUrl, token = parsed.token),
+                        )
+                        codeMessage = "已填入服务器地址与令牌，建议先点「测试连接」"
+                    }
+                },
+            )
+            codeMessage?.let { message ->
+                Text(
+                    text = message,
+                    color = colors.muted,
+                    style = MindFlowTheme.typography.caption.copy(lineHeight = 17.sp),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        SettingsLabel("同步服务器")
+        SettingsTextField(
+            value = settings.baseUrl,
+            placeholder = accountServer.ifBlank { "http://服务器IP 或 /sync-api" },
+            onValueChange = { viewModel.updateSyncSettings(settings.copy(baseUrl = it)) },
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            // Android 没有同源 /sync-api：相对地址时回退到账户服务器
+            text = "实际使用：${viewModel.syncServer.ifBlank { "未配置" }}",
+            color = colors.faint,
+            style = MindFlowTheme.typography.micro,
+        )
+
+        Spacer(Modifier.height(10.dp))
+        SettingsLabel("访问令牌（可选）")
+        SettingsTextField(
+            value = settings.token,
+            placeholder = "服务端启用 SYNC_TOKEN 时填写；账户登录后可不填",
+            onValueChange = { viewModel.updateSyncSettings(settings.copy(token = it)) },
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = if (authSession != null) {
+                "已登录 ${authSession.user.username}：同步使用账户令牌，数据按用户隔离。"
+            } else {
+                "未登录：只能使用上面的访问令牌；登录后同步与文件上传按账户隔离。"
+            },
+            color = colors.faint,
+            style = MindFlowTheme.typography.caption.copy(lineHeight = 17.sp),
+        )
+
+        Spacer(Modifier.height(12.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "自动同步",
+                color = colors.ink2,
+                style = MindFlowTheme.typography.control,
+            )
+            Spacer(Modifier.weight(1f))
+            Switch(
+                checked = settings.auto,
+                onCheckedChange = { viewModel.setAutoSync(it) },
+            )
+        }
+        Text(
+            text = "开启后编辑停止约 6 秒自动合并上传，启动应用时也会自动拉取一次。",
+            color = colors.faint,
+            style = MindFlowTheme.typography.micro.copy(lineHeight = 15.sp),
+        )
+
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SettingsLabel("同步状态")
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = status.lastRevision?.let { "r$it" }.orEmpty(),
+                color = colors.faint,
+                style = MindFlowTheme.typography.micro,
+            )
+        }
+        Text(
+            text = syncStatusText(status, syncResult),
+            color = if (status.lastError != null) colors.danger else colors.ink2,
+            style = MindFlowTheme.typography.caption.copy(lineHeight = 18.sp),
+        )
+
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MindFlowGhostButton(
+                text = if (testing) "测试中…" else "测试连接",
+                enabled = !testing && !syncing,
+                onClick = {
+                    testing = true
+                    testResult = null
+                    scope.launch {
+                        testResult = viewModel.testSyncConnection()
+                        testing = false
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            )
+            MindFlowPrimaryButton(
+                text = if (syncing) "同步中…" else "立即同步",
+                enabled = !testing && !syncing && viewModel.syncConfigured,
+                onClick = {
+                    syncing = true
+                    syncResult = null
+                    scope.launch {
+                        syncResult = viewModel.runSyncNow()
+                        syncing = false
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        testResult?.let { (ok, message) ->
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = message,
+                color = if (ok) colors.success else colors.danger,
+                style = MindFlowTheme.typography.caption.copy(lineHeight = 17.sp),
+            )
+        }
+    }
+}
+
+/** 同步状态文案：运行中 / 出错 / 上次结果 / 尚未同步。 */
+private fun syncStatusText(status: SyncStatus, override: String?): String {
+    if (override != null) return override
+    if (status.running) return "正在同步…"
+    status.lastError?.let { return it }
+    val at = status.lastSyncAt?.let {
+        SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.CHINA).format(Date(it))
+    }
+    val message = status.lastMessage ?: "尚未同步"
+    return if (at != null) "$at · $message" else message
 }

@@ -1,0 +1,144 @@
+{
+  "name": "map-basic",
+  "library": {
+    "version": 4,
+    "docs": [
+      {
+        "id": "p-map",
+        "title": "产品灵感地图",
+        "view": "map",
+        "root": {
+          "id": "p-map",
+          "text": "产品灵感地图",
+          "collapsed": false,
+          "children": [
+            {
+              "id": "b1",
+              "text": "捕捉想法",
+              "collapsed": true,
+              "children": [
+                {
+                  "id": "b1a",
+                  "text": "双击节点即可重命名",
+                  "collapsed": false,
+                  "children": [],
+                  "body": "块正文第一行\n块正文第二行"
+                },
+                {
+                  "id": "b1b",
+                  "text": "Tab 快速添加子节点",
+                  "collapsed": false,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "b2",
+              "text": "整理内容",
+              "collapsed": false,
+              "children": [
+                {
+                  "id": "b2a",
+                  "text": "空格折叠 / 展开分支",
+                  "collapsed": false,
+                  "children": []
+                },
+                {
+                  "id": "b2b",
+                  "text": "多行\n标题用 <br> 保存",
+                  "collapsed": false,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "b3",
+              "text": "页面双视图",
+              "collapsed": false,
+              "children": []
+            }
+          ],
+          "body": "根节点正文\n第二行"
+        },
+        "updatedAt": 1766300000000
+      }
+    ],
+    "folders": [],
+    "currentDocId": "p-map",
+    "updatedAt": 1766300000000
+  },
+  "vault": {
+    "version": 1,
+    "files": {
+      "产品灵感地图.md": "---\nid: p-map\nview: map\nupdated: 1766300000000\ncollapsed: b1\n---\n\n# 产品灵感地图\n\n<!--body\n根节点正文\n第二行\n-->\n\n- 捕捉想法 <!--b:b1 c-->\n  - 双击节点即可重命名 <!--b:b1a-->\n    <!--note\n    块正文第一行\n    块正文第二行\n    -->\n  - Tab 快速添加子节点 <!--b:b1b-->\n- 整理内容 <!--b:b2-->\n  - 空格折叠 / 展开分支 <!--b:b2a-->\n  - 多行<br>标题用 <br> 保存 <!--b:b2b-->\n- 页面双视图 <!--b:b3-->\n"
+    },
+    "folders": [],
+    "currentPath": "产品灵感地图.md"
+  },
+  "parsed": {
+    "docs": [
+      {
+        "id": "p-map",
+        "title": "产品灵感地图",
+        "view": "map",
+        "path": "产品灵感地图.md",
+        "folderPath": null,
+        "root": {
+          "id": "p-map",
+          "text": "产品灵感地图",
+          "collapsed": false,
+          "children": [
+            {
+              "id": "b1",
+              "text": "捕捉想法",
+              "collapsed": true,
+              "children": [
+                {
+                  "id": "b1a",
+                  "text": "双击节点即可重命名",
+                  "collapsed": false,
+                  "children": [],
+                  "body": "块正文第一行\n块正文第二行"
+                },
+                {
+                  "id": "b1b",
+                  "text": "Tab 快速添加子节点",
+                  "collapsed": false,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "b2",
+              "text": "整理内容",
+              "collapsed": false,
+              "children": [
+                {
+                  "id": "b2a",
+                  "text": "空格折叠 / 展开分支",
+                  "collapsed": false,
+                  "children": []
+                },
+                {
+                  "id": "b2b",
+                  "text": "多行\n标题用 \n 保存",
+                  "collapsed": false,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "b3",
+              "text": "页面双视图",
+              "collapsed": false,
+              "children": []
+            }
+          ],
+          "body": "根节点正文\n第二行"
+        }
+      }
+    ],
+    "folders": [],
+    "currentPath": "产品灵感地图.md"
+  }
+}

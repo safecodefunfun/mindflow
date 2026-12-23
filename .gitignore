@@ -30,3 +30,8 @@ electron/bridge.cjs
 *.njsproj
 *.sln
 *.sw?
+
+
+# Local temp backups / drafts (not committed)
+.tmp/
+android/local.properties

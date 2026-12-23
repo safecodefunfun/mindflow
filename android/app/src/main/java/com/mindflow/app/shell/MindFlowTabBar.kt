@@ -97,10 +97,4 @@ fun MindFlowTabBar(
             }
         }
     }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(colors.divider),
-    )
 }

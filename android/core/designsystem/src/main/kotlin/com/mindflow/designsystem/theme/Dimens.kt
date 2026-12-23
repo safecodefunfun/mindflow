@@ -17,6 +17,8 @@ data class MindFlowSpacing(
     val lg: Dp = 12.dp,
     val xl: Dp = 16.dp,
     val xxl: Dp = 22.dp,
+    /** 分组间隔。对应 IMPROVEMENTS.md §1.2。 */
+    val groupGap: Dp = 10.dp,
 )
 
 /**
@@ -32,18 +34,20 @@ data class MindFlowRadii(
     val xl: Dp = 12.dp,
     val xxl: Dp = 16.dp,
     val pill: Dp = 999.dp,
+    /** 大圆角输入区。对应 IMPROVEMENTS.md §1.2。 */
+    val inputWell: Dp = 24.dp,
 )
 
 /**
  * 尺寸 token。
- * 数值优先取自 PC 端既有结构：bottombar 56 / topbar 60 / tabbar 集成在
- * 34 的标签行 / statusbar 26 / 图标 24（设计基准）。
+ * 数值优先取自 PC 端既有结构：bottombar 56 / topbar 64（§1.2 由 60 调整）/
+ * tabbar 集成在 34 的标签行 / statusbar 26 / 图标 24（设计基准）。
  * 触控项在 Android 上通过点击热区扩展到 48dp，视觉尺寸保持 PC 比例。
  */
 @Immutable
 data class MindFlowSizes(
     val bottomBarHeight: Dp = 56.dp,
-    val topBarHeight: Dp = 60.dp,
+    val topBarHeight: Dp = 64.dp,
     val tabBarHeight: Dp = 34.dp,
     val statusBarHeight: Dp = 26.dp,
     val controlHeight: Dp = 28.dp,
@@ -53,6 +57,22 @@ data class MindFlowSizes(
     val iconLg: Dp = 24.dp,
     val iconXl: Dp = 32.dp,
     val touchTarget: Dp = 48.dp,
+    /** 行缩略图。对应 IMPROVEMENTS.md §1.2。 */
+    val thumbSm: Dp = 42.dp,
+    /** 卡片缩略图。对应 IMPROVEMENTS.md §1.2。 */
+    val thumbMd: Dp = 62.dp,
+    /** 头像。对应 IMPROVEMENTS.md §1.2。 */
+    val avatarLg: Dp = 56.dp,
+    /** 设置行高。对应 IMPROVEMENTS.md §1.2。 */
+    val rowSm: Dp = 50.dp,
+    /** 知识库行高。对应 IMPROVEMENTS.md §1.2。 */
+    val rowMd: Dp = 62.dp,
+    /** 页面行高。对应 IMPROVEMENTS.md §1.2。 */
+    val rowLg: Dp = 64.dp,
+    /** 底栏选中底片宽。对应 IMPROVEMENTS.md §1.2。 */
+    val navIndicatorWidth: Dp = 40.dp,
+    /** 底栏选中底片高。对应 IMPROVEMENTS.md §1.2。 */
+    val navIndicatorHeight: Dp = 28.dp,
 )
 
 /**

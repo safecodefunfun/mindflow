@@ -25,6 +25,14 @@ export const FILE_API_PREFIX = '/file-api/files'
 
 const STORAGE_ROOT = path.resolve(process.env.FILE_STORAGE_DIR ?? 'storage/files')
 const LEGACY_TOKEN = (process.env.SYNC_TOKEN ?? '').trim()
+/**
+ * 桌面端本地文件服务专用：没有账户体系（USERS_DIR 里没有用户），
+ * 允许匿名上传并把文件归到固定的本地身份目录下，否则桌面端离线时
+ * 上传永远 401「上传文件需要先登录账户」。只有 Electron 启动本地服务时
+ * 才设置这个开关，部署到服务器时保持关闭。
+ */
+const ALLOW_ANONYMOUS = (process.env.FILE_SERVICE_ALLOW_ANONYMOUS ?? '') === '1'
+const LOCAL_IDENTITY: AuthIdentity = { userId: 'local', username: '本地' }
 const MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 const KEY_PATTERN = /^[a-z0-9]{8,40}$/
 
@@ -66,6 +74,7 @@ async function identityOf(req: IncomingMessage): Promise<AuthIdentity | 'legacy'
   const auth = headerText(req.headers.authorization).trim()
   if (/^Bearer\s+/i.test(auth) && auth.replace(/^Bearer\s+/i, '').trim() === LEGACY_TOKEN) return 'legacy'
   if (headerText(req.headers['x-sync-token']).trim() === LEGACY_TOKEN) return 'legacy'
+  if (ALLOW_ANONYMOUS) return LOCAL_IDENTITY
   return null
 }
 

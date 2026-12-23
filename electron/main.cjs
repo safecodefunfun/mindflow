@@ -51,7 +51,20 @@ let appUrl = ''
 /** bridge.cjs 由 scripts/build-electron.mjs 生成，启动本地服务时载入 */
 let bridge = null
 
-app.setAppUserModelId(APP_ID)
+/**
+ * 远端文件服务地址（http(s)://host[:port]）。
+ *
+ * 桌面端本地 /file-api 没有账户体系（USERS_DIR 里没有用户），带上远端账户令牌
+ * 上传会被判 401「上传文件需要先登录账户」—— 于是资料能解析、正文能检索，
+ * 但「原文件未上传」的警告会跟着知识库一起同步到手机。
+ * 登录了远端服务器时，/file-api 改走远端：文件落在账户目录下，手机用同一账户
+ * 就能取到，预览 / 删除也一致。没有远端地址时仍用本地文件服务。
+ */
+let remoteFileOrigin = ''
+let remoteFileOriginCheckedAt = 0
+const REMOTE_FILE_ORIGIN_TTL_MS = 1500
+
+  app.setAppUserModelId(APP_ID)
 
 const singleInstance = app.requestSingleInstanceLock()
 if (!singleInstance) {
@@ -76,6 +89,10 @@ async function start() {
   Menu.setApplicationMenu(null)
   // 上传文件放在用户数据目录：卸载 / 升级应用不会丢文件，也不会写安装目录
   process.env.FILE_STORAGE_DIR = path.join(app.getPath('userData'), 'files')
+  // 本地文件服务没有账户体系（USERS_DIR 里没有用户）：允许匿名上传，
+  // 否则桌面端离线时上传永远 401「上传文件需要先登录账户」。
+  // 只绑 127.0.0.1、数据在 userData；登录了远端服务器时 /file-api 会改走远端。
+  process.env.FILE_SERVICE_ALLOW_ANONYMOUS = '1'
 
   const server = await startLocalServer()
   const address = server.address()
@@ -118,7 +135,7 @@ async function startLocalServer() {
     }
 
     if (url.pathname.startsWith('/file-api')) {
-      void bridge.fileServiceHandler(req, res, () => sendJson(res, 404, { error: 'Not Found' }))
+      void handleFileApi(req, res, url)
       return
     }
 
@@ -132,6 +149,121 @@ async function startLocalServer() {
 
   await listenOnPort(server, PREFERRED_PORT)
   return server
+}
+
+/**
+ * /file-api：登录了远端服务器就转发到远端，否则用桌面端本地文件服务。
+ * 远端地址从渲染进程的 localStorage 读（`mindflow.auth.server.v1` / 同步地址），
+ * 缓存 1.5 秒，避免每次上传 / 预览都执行一次 JS。
+ */
+async function handleFileApi(req, res, url) {
+  const origin = await resolveRemoteFileOrigin()
+  if (origin) {
+    proxyToOrigin(req, res, origin, url.pathname + (url.search || ''))
+    return
+  }
+  void bridge.fileServiceHandler(req, res, () => sendJson(res, 404, { error: 'Not Found' }))
+}
+
+async function resolveRemoteFileOrigin() {
+  const now = Date.now()
+  if (now - remoteFileOriginCheckedAt < REMOTE_FILE_ORIGIN_TTL_MS) return remoteFileOrigin
+  remoteFileOriginCheckedAt = now
+  remoteFileOrigin = await readRemoteOriginFromRenderer()
+  return remoteFileOrigin
+}
+
+async function readRemoteOriginFromRenderer() {
+  const win = mainWindow
+  if (!win || win.isDestroyed()) return ''
+  try {
+    const raw = await win.webContents.executeJavaScript(
+      `(() => {
+        const pick = (key) => { try { return localStorage.getItem(key) || '' } catch { return '' } }
+        const authServer = pick('mindflow.auth.server.v1')
+        if (authServer) return authServer
+        try {
+          const sync = JSON.parse(pick('mindflow.sync.v1') || '{}')
+          return sync.baseUrl || ''
+        } catch { return '' }
+      })()`,
+      true,
+    )
+    return originOf(String(raw || ''))
+  } catch {
+    // 页面还没加载完 / 正在导航：这次按本地处理，下一次请求再试
+    return ''
+  }
+}
+
+/** 取 http(s) origin；空串 / 非法 / 非 http(s) 一律返回空串 */
+function originOf(value) {
+  const raw = value.trim().replace(/\/+$/, '')
+  if (!raw) return ''
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return ''
+    return url.origin
+  } catch {
+    return ''
+  }
+}
+
+/** 把 /file-api 请求原样转发到远端（含上传请求体），响应流式回传 */
+function proxyToOrigin(req, res, origin, upstreamPath) {
+  const target = new URL(origin)
+  const headers = { ...req.headers, host: target.host }
+  delete headers.origin
+  delete headers.referer
+  delete headers.connection
+
+  const client = target.protocol === 'https:' ? https : http
+  const agent = target.protocol === 'https:' ? bridge.upstreamAgentFor(target.origin) : undefined
+  let upstreamFinished = false
+
+  const fail = (error) => {
+    upstreamFinished = true
+    if (res.headersSent) {
+      res.destroy()
+      return
+    }
+    sendJson(res, 502, {
+      error: `文件服务不可达（${target.origin}）：${error?.message || '网络错误'}`,
+    })
+  }
+
+  const upstream = client.request(
+    {
+      protocol: target.protocol,
+      hostname: target.hostname,
+      port: target.port || (target.protocol === 'http:' ? 80 : 443),
+      method: req.method,
+      path: upstreamPath,
+      headers,
+      agent,
+    },
+    (upstreamRes) => {
+      const responseHeaders = { ...upstreamRes.headers }
+      delete responseHeaders.connection
+      delete responseHeaders['transfer-encoding']
+      res.writeHead(upstreamRes.statusCode || 502, responseHeaders)
+      upstreamRes.pipe(res)
+      upstreamRes.on('end', () => {
+        upstreamFinished = true
+      })
+      upstreamRes.on('error', () => {
+        upstreamFinished = true
+        res.destroy()
+      })
+    },
+  )
+
+  upstream.on('error', fail)
+  res.on('close', () => {
+    if (!res.writableEnded && !upstreamFinished) upstream.destroy()
+  })
+
+  req.pipe(upstream)
 }
 
 /**

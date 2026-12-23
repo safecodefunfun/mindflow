@@ -1,0 +1,147 @@
+{
+  "name": "note-links",
+  "library": {
+    "version": 4,
+    "docs": [
+      {
+        "id": "p-1",
+        "title": "总览",
+        "view": "map",
+        "root": {
+          "id": "p-1",
+          "text": "总览",
+          "collapsed": false,
+          "children": [
+            {
+              "id": "n1",
+              "text": "关联到笔记一",
+              "collapsed": false,
+              "children": [],
+              "noteId": "p-2"
+            },
+            {
+              "id": "n2",
+              "text": "关联到笔记二",
+              "collapsed": false,
+              "children": [],
+              "noteId": "p-3"
+            }
+          ]
+        },
+        "updatedAt": 1766300000000
+      },
+      {
+        "id": "p-2",
+        "title": "笔记一",
+        "view": "map",
+        "root": {
+          "id": "p-2",
+          "text": "笔记一",
+          "collapsed": false,
+          "children": []
+        },
+        "updatedAt": 1766300000000,
+        "folderId": "f-1"
+      },
+      {
+        "id": "p-3",
+        "title": "笔记二",
+        "view": "document",
+        "root": {
+          "id": "p-3",
+          "text": "笔记二",
+          "collapsed": false,
+          "children": [],
+          "body": "正文"
+        },
+        "updatedAt": 1766300000000,
+        "folderId": "f-1"
+      }
+    ],
+    "folders": [
+      {
+        "id": "f-1",
+        "name": "笔记库",
+        "parentId": null,
+        "createdAt": 1766300000000
+      }
+    ],
+    "currentDocId": "p-1",
+    "updatedAt": 1766300000000
+  },
+  "vault": {
+    "version": 1,
+    "files": {
+      "总览.md": "---\nid: p-1\nview: map\nupdated: 1766300000000\n---\n\n# 总览\n\n- [关联到笔记一](笔记库/笔记一.md) <!--b:n1-->\n- [关联到笔记二](笔记库/笔记二.md) <!--b:n2-->\n",
+      "笔记库/笔记一.md": "---\nid: p-2\nview: map\nupdated: 1766300000000\n---\n\n# 笔记一\n",
+      "笔记库/笔记二.md": "---\nid: p-3\nview: document\nupdated: 1766300000000\n---\n\n# 笔记二\n\n正文\n"
+    },
+    "folders": [
+      "笔记库"
+    ],
+    "currentPath": "总览.md"
+  },
+  "parsed": {
+    "docs": [
+      {
+        "id": "p-1",
+        "title": "总览",
+        "view": "map",
+        "path": "总览.md",
+        "folderPath": null,
+        "root": {
+          "id": "p-1",
+          "text": "总览",
+          "collapsed": false,
+          "children": [
+            {
+              "id": "n1",
+              "text": "关联到笔记一",
+              "collapsed": false,
+              "children": [],
+              "noteId": "p-2"
+            },
+            {
+              "id": "n2",
+              "text": "关联到笔记二",
+              "collapsed": false,
+              "children": [],
+              "noteId": "p-3"
+            }
+          ]
+        }
+      },
+      {
+        "id": "p-2",
+        "title": "笔记一",
+        "view": "map",
+        "path": "笔记库/笔记一.md",
+        "folderPath": "笔记库",
+        "root": {
+          "id": "p-2",
+          "text": "笔记一",
+          "collapsed": false,
+          "children": []
+        }
+      },
+      {
+        "id": "p-3",
+        "title": "笔记二",
+        "view": "document",
+        "path": "笔记库/笔记二.md",
+        "folderPath": "笔记库",
+        "root": {
+          "id": "p-3",
+          "text": "笔记二",
+          "collapsed": false,
+          "children": [],
+          "body": "正文"
+        }
+      }
+    ],
+    "folders": [
+      "笔记库"
+    ],
+    "currentPath": "总览.md"
+  }
+}

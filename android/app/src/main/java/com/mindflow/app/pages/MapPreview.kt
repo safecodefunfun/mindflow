@@ -1,5 +1,6 @@
 package com.mindflow.app.pages
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,6 +54,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -295,6 +297,19 @@ fun MapPreview(
                 .height(worldHeight),
         ) {
             Canvas(Modifier.matchParentSize()) {
+                // §2.4：画布 16dp 点阵，faint 10% 透明度。
+                val step = 16.dp.toPx()
+                val dotRadius = 1.dp.toPx()
+                val dotColor = colors.faint.copy(alpha = 0.1f)
+                var dotX = 0f
+                while (dotX <= size.width) {
+                    var dotY = 0f
+                    while (dotY <= size.height) {
+                        drawCircle(color = dotColor, radius = dotRadius, center = Offset(dotX, dotY))
+                        dotY += step
+                    }
+                    dotX += step
+                }
                 layout.edges.forEach { (from, to) ->
                     val x1 = (from.x + from.width) * density.density
                     val y1 = (from.y + from.height / 2f) * density.density
@@ -458,15 +473,16 @@ private fun MapNodeCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = MindFlowTheme.colors
-    val shape = RoundedCornerShape(if (node.depth == 0) 10.dp else 8.dp)
+    val shape = RoundedCornerShape(MindFlowTheme.radii.xl)
     val focusRequester = remember(node.block.id) { FocusRequester() }
     val focusManager = LocalFocusManager.current
+    // §2.4：标题统一 13sp，中心主题加粗。
     val textStyle = if (node.depth == 0) {
         MindFlowTheme.typography.label.copy(
             color = colors.ink,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
             textAlign = TextAlign.Center,
         )
     } else {
@@ -492,13 +508,13 @@ private fun MapNodeCard(
                 clip = false,
             )
             .clip(shape)
-            .background(colors.raised)
+            .background(if (selected) colors.accentSoft else colors.raised)
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
                 color = if (selected) colors.accentDeep else colors.border,
                 shape = shape,
             )
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(10.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -552,6 +568,17 @@ private fun MapNodeCard(
             }
         }
 
+        // §2.4 / F2：节点关联了笔记（noteId 非空）时显示笔记图标。
+        if (!editing && node.block.noteId != null) {
+            BrandIcon(
+                resId = BrandIcons.Note,
+                contentDescription = "关联笔记",
+                tint = colors.accentDeep,
+                size = 12.dp,
+                modifier = Modifier.align(Alignment.TopEnd),
+            )
+        }
+
         if (!editing && node.hasChildren && node.block.collapsed) {
             Row(
                 modifier = Modifier
@@ -579,6 +606,13 @@ private fun MapNodeCard(
     }
 }
 
+/**
+ * 选中节点的操作条。对应 IMPROVEMENTS.md §2.4。
+ *
+ * 按钮为 40dp 圆形、`surfaceSunken` 底、图标 20dp、间距 8dp。
+ * 品牌图标里没有铅笔 / 对勾，因此「编辑 / 完成」用 `Markdown` / `Reading`
+ * 两个文档类图标表达，其余动作沿用 `Plus` / `Chevron`。
+ */
 @Composable
 private fun MapActionBar(
     node: Block,
@@ -590,27 +624,34 @@ private fun MapActionBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = MindFlowTheme.colors
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(MindFlowTheme.radii.pill)
     Row(
         modifier = modifier
             .shadow(3.dp, shape, clip = false)
             .clip(shape)
-            .background(colors.raised)
-            .border(1.dp, colors.borderStrong, shape)
-            .padding(3.dp),
+            .background(colors.surface)
+            .border(1.dp, colors.border, shape)
+            .padding(6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         MapActionButton(
-            text = if (editing) "完成" else "编辑",
+            label = if (editing) "完成" else "编辑",
+            icon = if (editing) BrandIcons.Reading else BrandIcons.Markdown,
             accent = editing,
             onClick = if (editing) onDone else onEdit,
         )
         if (!editing) {
-            MapActionButton(text = "子节点", onClick = onAddChild)
+            MapActionButton(
+                label = "子节点",
+                icon = BrandIcons.Plus,
+                onClick = onAddChild,
+            )
             if (node.children.isNotEmpty()) {
                 MapActionButton(
-                    text = if (node.collapsed) "展开" else "收起",
+                    label = if (node.collapsed) "展开" else "收起",
+                    icon = BrandIcons.Chevron,
+                    rotationZ = if (node.collapsed) 0f else 180f,
                     onClick = onToggle,
                 )
             }
@@ -620,22 +661,32 @@ private fun MapActionBar(
 
 @Composable
 private fun MapActionButton(
-    text: String,
+    label: String,
+    @DrawableRes icon: Int,
     onClick: () -> Unit,
     accent: Boolean = false,
+    rotationZ: Float = 0f,
 ) {
     val colors = MindFlowTheme.colors
-    Text(
-        text = text,
-        color = if (accent) colors.accentDeep else colors.ink2,
-        style = MindFlowTheme.typography.control,
+    Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(7.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-    )
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(colors.surfaceSunken)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        BrandIcon(
+            resId = icon,
+            contentDescription = label,
+            tint = if (accent) colors.accentDeep else colors.ink2,
+            size = 20.dp,
+            modifier = Modifier.graphicsLayer { this.rotationZ = rotationZ },
+        )
+    }
 }
 
+/** 右下角缩放浮层。对应 IMPROVEMENTS.md §2.4：pill 浮层、高 36dp、按钮 32dp。 */
 @Composable
 private fun MapZoomBar(
     scale: Float,
@@ -646,12 +697,14 @@ private fun MapZoomBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = MindFlowTheme.colors
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(MindFlowTheme.radii.pill)
     Row(
         modifier = modifier
+            .height(36.dp)
             .clip(shape)
-            .background(colors.surface2)
-            .border(1.dp, colors.border, shape),
+            .background(colors.surface)
+            .border(1.dp, colors.border, shape)
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MapZoomButton(text = "−", onClick = onZoomOut)
@@ -660,9 +713,9 @@ private fun MapZoomBar(
             color = colors.muted,
             style = MindFlowTheme.typography.micro,
             modifier = Modifier
-                .clip(RoundedCornerShape(5.dp))
-                .clickable(onClick = onReset)
-                .padding(horizontal = 7.dp, vertical = 9.dp),
+                .clip(RoundedCornerShape(MindFlowTheme.radii.pill))
+                .clickable(role = Role.Button, onClick = onReset)
+                .padding(horizontal = 6.dp, vertical = 9.dp),
         )
         MapZoomButton(text = "＋", onClick = onZoomIn)
         Box(
@@ -671,7 +724,7 @@ private fun MapZoomBar(
                 .height(16.dp)
                 .background(colors.border),
         )
-        MapZoomButton(text = "适应", onClick = onFit, horizontal = 7.dp)
+        MapZoomButton(text = "适应", onClick = onFit)
     }
 }
 
@@ -679,16 +732,19 @@ private fun MapZoomBar(
 private fun MapZoomButton(
     text: String,
     onClick: () -> Unit,
-    horizontal: androidx.compose.ui.unit.Dp = 8.dp,
 ) {
     val colors = MindFlowTheme.colors
-    Text(
-        text = text,
-        color = colors.ink2,
-        style = MindFlowTheme.typography.micro,
+    Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(5.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = horizontal, vertical = 9.dp),
-    )
+            .size(32.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = colors.ink2,
+            style = MindFlowTheme.typography.micro,
+        )
+    }
 }

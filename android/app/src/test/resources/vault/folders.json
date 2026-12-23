@@ -1,0 +1,121 @@
+{
+  "name": "folders",
+  "library": {
+    "version": 4,
+    "docs": [
+      {
+        "id": "p-a",
+        "title": "页面甲",
+        "view": "map",
+        "root": {
+          "id": "p-a",
+          "text": "页面甲",
+          "collapsed": false,
+          "children": [
+            {
+              "id": "a1",
+              "text": "子节点",
+              "collapsed": false,
+              "children": []
+            }
+          ]
+        },
+        "updatedAt": 1766300000000,
+        "folderId": "f-1"
+      },
+      {
+        "id": "p-b",
+        "title": "页面乙",
+        "view": "document",
+        "root": {
+          "id": "p-b",
+          "text": "页面乙",
+          "collapsed": false,
+          "children": [],
+          "body": "正文"
+        },
+        "updatedAt": 1766300000000,
+        "folderId": "f-2"
+      }
+    ],
+    "folders": [
+      {
+        "id": "f-1",
+        "name": "产品",
+        "parentId": null,
+        "createdAt": 1766300000000
+      },
+      {
+        "id": "f-2",
+        "name": "笔记",
+        "parentId": "f-1",
+        "createdAt": 1766300000000
+      },
+      {
+        "id": "f-3",
+        "name": "空文件夹",
+        "parentId": null,
+        "createdAt": 1766300000000
+      }
+    ],
+    "currentDocId": "p-b",
+    "updatedAt": 1766300000000
+  },
+  "vault": {
+    "version": 1,
+    "files": {
+      "产品/页面甲.md": "---\nid: p-a\nview: map\nupdated: 1766300000000\n---\n\n# 页面甲\n\n- 子节点 <!--b:a1-->\n",
+      "产品/笔记/页面乙.md": "---\nid: p-b\nview: document\nupdated: 1766300000000\n---\n\n# 页面乙\n\n正文\n"
+    },
+    "folders": [
+      "产品",
+      "产品/笔记",
+      "空文件夹"
+    ],
+    "currentPath": "产品/笔记/页面乙.md"
+  },
+  "parsed": {
+    "docs": [
+      {
+        "id": "p-a",
+        "title": "页面甲",
+        "view": "map",
+        "path": "产品/页面甲.md",
+        "folderPath": "产品",
+        "root": {
+          "id": "p-a",
+          "text": "页面甲",
+          "collapsed": false,
+          "children": [
+            {
+              "id": "a1",
+              "text": "子节点",
+              "collapsed": false,
+              "children": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "p-b",
+        "title": "页面乙",
+        "view": "document",
+        "path": "产品/笔记/页面乙.md",
+        "folderPath": "产品/笔记",
+        "root": {
+          "id": "p-b",
+          "text": "页面乙",
+          "collapsed": false,
+          "children": [],
+          "body": "正文"
+        }
+      }
+    ],
+    "folders": [
+      "产品",
+      "产品/笔记",
+      "空文件夹"
+    ],
+    "currentPath": "产品/笔记/页面乙.md"
+  }
+}

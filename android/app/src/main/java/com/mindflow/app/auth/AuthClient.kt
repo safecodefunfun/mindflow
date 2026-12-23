@@ -22,7 +22,8 @@ object AuthClient {
             serverBase,
             "register",
             body = JSONObject().put("username", username).put("password", password),
-        ) { it.optString("error", "注册失败") }.map { }
+            fallback = "注册失败",
+        ).map { }
     }
 
     suspend fun login(serverBase: String, username: String, password: String): Result<AuthSession> {
@@ -31,7 +32,8 @@ object AuthClient {
             serverBase,
             "login",
             body = JSONObject().put("username", username).put("password", password),
-        ) { it.optString("error", "登录失败") }
+            fallback = "用户名或密码不正确",
+        )
             .mapCatching { payload ->
                 val token = payload.optString("token")
                 val userId = payload.optString("userId")
@@ -43,11 +45,11 @@ object AuthClient {
     }
 
     suspend fun verify(serverBase: String, token: String): Result<Unit> =
-        call(serverBase, "verify", token = token) { it.optString("error", "认证令牌无效或已过期") }
+        call(serverBase, "verify", token = token, fallback = "认证令牌无效或已过期")
             .map { }
 
     suspend fun logout(serverBase: String, token: String) {
-        call(serverBase, "logout", token = token) { null }
+        call(serverBase, "logout", token = token, fallback = "退出登录失败")
     }
 
     suspend fun changePassword(
@@ -60,7 +62,8 @@ object AuthClient {
         "password",
         token = token,
         body = JSONObject().put("oldPassword", oldPassword).put("newPassword", newPassword),
-    ) { it.optString("error", "修改密码失败") }.map { }
+        fallback = "修改密码失败",
+    ).map { }
 
     /** 与 PC 端同一套校验规则，返回错误文案；null 表示通过 */
     private fun validate(username: String, password: String): String? {
@@ -80,7 +83,7 @@ object AuthClient {
         action: String,
         token: String? = null,
         body: org.json.JSONObject? = null,
-        errorOf: (JSONObject) -> String?,
+        fallback: String,
     ): Result<JSONObject> = withContext(Dispatchers.IO) {
         val base = serverBase.trim().trimEnd('/')
         if (base.isEmpty()) {
@@ -104,8 +107,13 @@ object AuthClient {
                 }
             }
             val status = connection.responseCode
+            // 非 2xx 时 HttpURLConnection 的 inputStream 会直接抛 IOException，
+            // 服务端的 {"error": "..."} 在 errorStream 里。之前只读 inputStream，
+            // 导致 409「用户名已存在」被 runCatching 吞成空串，界面只剩
+            // 「服务器返回 HTTP 409（url）」这句没有信息量的兜底文案。
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val raw = runCatching {
-                connection.inputStream.bufferedReader().use { it.readText() }
+                stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             }.getOrElse { "" }
             connection.disconnect()
             if (status in 200..299) {
@@ -118,7 +126,16 @@ object AuthClient {
                 }
             } else {
                 val payload = runCatching { JSONObject(raw) }.getOrNull()
-                val message = payload?.let(errorOf) ?: "服务器返回 HTTP $status（$url）"
+                val serverMessage = payload?.optString("error").orEmpty().trim()
+                // 与 PC `extractError` 对齐：服务端文案优先；没有正文时按状态码兜底，
+                // 至少给出人能看懂的 409 / 401 语义。
+                val message = serverMessage.ifEmpty {
+                    when (status) {
+                        409 -> "用户名已存在"
+                        401 -> fallback
+                        else -> "服务器返回 HTTP $status（$url）"
+                    }
+                }
                 Result.failure(IOException(message))
             }
         } catch (error: IOException) {

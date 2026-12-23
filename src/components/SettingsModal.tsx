@@ -164,6 +164,17 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: SettingsModal
     setAuthUser(loadAuth())
     setAuthPassword('')
     onToast(`已登录：${loadAuth()?.username ?? ''}`)
+
+    // 登录后默认开启自动同步：不用再手动勾「自动同步」、再点「立即同步」。
+    // 只在已经配了真实同步服务器地址（http/https）时开启，避免把相对路径
+    // 当作可同步的服务器（桌面端 /sync-api 没有后端时会一直报错）。
+    const afterLogin = loadSyncSettings()
+    if (/^https?:\/\//i.test(afterLogin.baseUrl) && !afterLogin.auto) {
+      const next = { ...afterLogin, auto: true }
+      saveSyncSettings(next)
+      setSyncDraft(next)
+      window.dispatchEvent(new Event('mindflow:sync-settings'))
+    }
   }
 
   const runLogout = async () => {

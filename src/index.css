@@ -7106,6 +7106,86 @@ kbd {
   box-shadow: none;
 }
 
+/* ---------- 同步状态徽标（右下角） ---------- */
+/* 笔记页放在底部状态栏右侧（右下角）；Ray / 知识库没有状态栏，用 .is-floating 浮在窗口右下角。 */
+.sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 19px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sync-badge:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.sync-badge-glyph {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.sync-badge-glyph.is-spinning {
+  transform-origin: center;
+  animation: sync-badge-spin 0.9s linear infinite;
+}
+
+@keyframes sync-badge-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 绿圈对勾 = 已同步（用户给的参考图形） */
+.sync-badge.tone-ok {
+  color: #17a45a;
+}
+
+.sync-badge.tone-ok:hover {
+  color: #0f8a49;
+}
+
+.sync-badge.tone-busy {
+  color: var(--ink-3);
+}
+
+.sync-badge.tone-err {
+  color: var(--danger);
+}
+
+.sync-badge.tone-idle,
+.sync-badge.tone-off {
+  color: var(--faint);
+}
+
+.sync-badge.is-floating {
+  position: fixed;
+  right: 16px;
+  bottom: 14px;
+  z-index: 45;
+  height: 28px;
+  padding: 0 10px;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.1);
+  font-size: 12px;
+}
+
+.sync-badge.is-floating:hover {
+  border-color: var(--border-strong, var(--border));
+}
+
 /* ---------- 分屏 ---------- */
 .panes {
   position: relative;
