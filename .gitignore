@@ -35,3 +35,6 @@ electron/bridge.cjs
 # Local temp backups / drafts (not committed)
 .tmp/
 android/local.properties
+
+# Android debug APK (published via GitHub Releases)
+*.apk
